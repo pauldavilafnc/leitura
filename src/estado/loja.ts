@@ -24,10 +24,10 @@ export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now(
 
 /* ---------- avisos ---------- */
 let nAviso = 0;
-export function avisar(texto: string, tipo: Aviso['tipo'] = 'ok', acao?: Aviso['acao']) {
+export function avisar(texto: string, tipo: Aviso['tipo'] = 'ok', acao?: Aviso['acao'], ms = acao ? 7000 : tipo === 'erro' ? 6000 : 3200) {
   const id = ++nAviso;
   mudar({ avisos: [...estado.avisos.slice(-1), { id, texto, tipo, acao }] });
-  setTimeout(() => dispensar(id), acao ? 7000 : tipo === 'erro' ? 6000 : 3200);
+  setTimeout(() => dispensar(id), ms);
 }
 export const dispensar = (id: number) => mudar({ avisos: estado.avisos.filter((a) => a.id !== id) });
 /** Executa uma gravação e transforma falhas em mensagem clara. */

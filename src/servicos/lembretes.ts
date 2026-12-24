@@ -1,5 +1,6 @@
 import type { Lembrete } from '../tipos/modelos';
 import { avisar, pegar, salvarLembrete, tentar } from '../estado/loja';
+import { ir } from '../nav/rota';
 import { CONFIG } from '../config';
 import { paginasPorDia } from './calculos';
 import { diaDe, hoje } from './datas';
@@ -35,7 +36,7 @@ export function vigiarLembretes(): () => void {
     for (const l of e.lembretes.filter((x) => vencido(x))) {
       await tentar(() => salvarLembrete({ ...l, avisadoEm: hoje() })); const lidas = paginasPorDia(e.sessoes).get(hoje()) ?? 0; if (lidas >= e.ajustes.metaDiaria) continue;
       const falta = e.ajustes.metaDiaria - lidas, corpo = `Faltam ${falta} ${falta === 1 ? 'página' : 'páginas'} para a meta de hoje.`;
-      if (document.visibilityState === 'visible' || !(await notificar(l.titulo, corpo))) avisar(`${l.titulo}. ${corpo}`);
+      if (document.visibilityState === 'visible' || !(await notificar(l.titulo, corpo))) avisar(`${l.titulo}. ${corpo}`, 'ok', { nome: 'Ler', fazer: () => { const x = e.livros.find((y) => y.status === 'lendo'); ir(x ? (x.arquivo ? `/ler/${x.id}` : `/livro/${x.id}`) : '/biblioteca'); } }, 20_000);
     }
   };
   void olhar(); if (permissao() === 'granted') void registrarFundo();
