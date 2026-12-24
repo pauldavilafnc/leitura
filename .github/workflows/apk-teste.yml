@@ -20,12 +20,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-          SDK=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-35;google_apis;x86_64'
+          SDK=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-34;google_apis;x86_64'
           yes | $SDK/sdkmanager --install "$I" emulator platform-tools > /dev/null || true
           echo no | $SDK/avdmanager create avd -n t -k "$I" -d pixel_4a --force
           printf 'hw.lcd.width=720\nhw.lcd.height=1640\nhw.lcd.density=280\nhw.ramSize=3072\nhw.keyboard=yes\n' >> ~/.android/avd/t.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > /tmp/emulador.log 2>&1 &
-          $ANDROID_HOME/platform-tools/adb wait-for-device; for i in $(seq 90); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 25; $ANDROID_HOME/platform-tools/adb devices
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -feature -Vulkan -memory 4096 > /tmp/emulador.log 2>&1 &
+          $ANDROID_HOME/platform-tools/adb wait-for-device; for i in $(seq 90); do pgrep -f qemu-system >/dev/null || { echo "emulador caiu"; tail -30 /tmp/emulador.log; exit 1; }; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 25; $ANDROID_HOME/platform-tools/adb devices
           export PATH=$ANDROID_HOME/platform-tools:$PATH; node testes/apk.mjs /tmp/a.apk /tmp/b.apk || { echo '--- emulador'; pgrep -af qemu | cut -c1-120; free -m; tail -40 /tmp/emulador.log; exit 1; }
       - name: Guardar as capturas no ramo telas-apk
         if: always()
