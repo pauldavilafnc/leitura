@@ -11,7 +11,7 @@ jobs:
         with: { node-version: 22 }
       - run: sudo apt-get update -q && sudo apt-get install -yq calibre
       - run: |
-          node testes/gerar-amostras.mjs testes/amostras
+          mkdir -p testes/amostras; node testes/gerar-amostras.mjs testes/amostras
           cd testes/amostras
           ebook-convert pensao.epub antigo.mobi --mobi-file-type old
           ebook-convert pensao.epub ambos.mobi --mobi-file-type both
