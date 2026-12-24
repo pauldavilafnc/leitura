@@ -6,7 +6,7 @@ permissions: { contents: write }
 concurrency: { group: apk-teste, cancel-in-progress: true }
 jobs:
   emulador:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -24,9 +24,9 @@ jobs:
           yes | $SDK/sdkmanager --install "$I" emulator platform-tools > /dev/null || true
           echo no | $SDK/avdmanager create avd -n t -k "$I" -d pixel_4a --force
           printf 'hw.lcd.width=720\nhw.lcd.height=1640\nhw.lcd.density=280\nhw.ramSize=3072\nhw.keyboard=yes\n' >> ~/.android/avd/t.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -feature -Vulkan -memory 4096 > /tmp/emulador.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -verbose > /tmp/emulador.log 2>&1 &
           $ANDROID_HOME/platform-tools/adb wait-for-device; for i in $(seq 90); do pgrep -f qemu-system >/dev/null || { echo "emulador caiu"; tail -30 /tmp/emulador.log; exit 1; }; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 25; $ANDROID_HOME/platform-tools/adb devices
-          export PATH=$ANDROID_HOME/platform-tools:$PATH; node testes/apk.mjs /tmp/a.apk /tmp/b.apk || { echo '--- emulador'; pgrep -af qemu | cut -c1-120; free -m; tail -40 /tmp/emulador.log; exit 1; }
+          export PATH=$ANDROID_HOME/platform-tools:$PATH; node testes/apk.mjs /tmp/a.apk /tmp/b.apk || { echo '--- emulador'; pgrep -af qemu | cut -c1-120; free -m; tail -40 /tmp/emulador.log | cut -c1-200; sudo dmesg | tail -15; ls -la /tmp/android-*/ 2>/dev/null | head; exit 1; }
       - name: Guardar as capturas no ramo telas-apk
         if: always()
         run: |
