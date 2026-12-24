@@ -85,7 +85,7 @@ function Dados() {
 function Aplicativo() {
   const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null), [apk, setApk] = useState<Apk | null>(null), [baixando, setBaixando] = useState(false), mb = apk ? `${Math.max(1, Math.round(apk.bytes / 1e6))} MB` : '';
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
-  useEffect(() => { void apkPublicado().then(setApk); const f = (e: Event) => { setBaixando(false); if ((e as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
+  useEffect(() => { void apkPublicado().then(setApk); const f = () => setBaixando(false); addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
   return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={92} height={92} /><Letreiro /><p>{CONFIG.slogan}</p></section>
     <Quadro>{android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${apk.versao}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
       : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`APK ${apk.versao}, ${mb}`} fazer={() => abrirFolha('apk')} />
