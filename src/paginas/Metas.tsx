@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { avisar, excluirLembrete, novoId, salvarLembrete, tentar, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha } from '../nav/rota';
 import type { Lembrete } from '../tipos/modelos';
@@ -8,6 +8,7 @@ import { hoje, num } from '../servicos/datas';
 import { salvarArquivo } from '../servicos/aparelho';
 import { Cabeca, Folha } from '../componentes/Pecas';
 import { Tinteiro } from '../componentes/Tinteiro';
+import { android } from '../servicos/nativo';
 import { Icone } from '../componentes/Icone';
 const ouvintes = new Set<() => void>();
 const usePermissao = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, permissao);
@@ -15,6 +16,7 @@ const usePermissao = () => useSyncExternalStore((f) => { ouvintes.add(f); return
 export function Metas() {
   const { lembretes, sessoes, ajustes } = useEstado(), [ed, setEd] = useState<Lembrete | null>(null), perm = usePermissao(), dias = paginasPorDia(sessoes), dia = dias.get(hoje()) ?? 0, semana = paginasNaSemana(dias);
   const abrir = (l?: Lembrete) => { setEd(l ?? { id: novoId(), titulo: 'Hora de ler', hora: '21:00', dias: [0, 1, 2, 3, 4, 5, 6], ativo: true, avisadoEm: null, criadoEm: Date.now() }); abrirFolha('lembrete'); };
+  useEffect(() => { const f = () => ouvintes.forEach((g) => g()); addEventListener('android-volta', f); return () => removeEventListener('android-volta', f); }, []);
   const ordem = [...lembretes].sort((a, b) => a.hora.localeCompare(b.hora));
   return (
     <main className="pagina metas"><Cabeca titulo="Metas" />
@@ -24,6 +26,7 @@ export function Metas() {
         : <div className="nada"><p>Nenhum lembrete.</p></div>}
       {ordem.length > 0 && <section className="aviso-perm">
         {perm === 'granted' ? <button className="botao texto" onClick={() => void testar().then((ok) => { if (!ok) avisar('O celular não mostrou o aviso. Confira as notificações nas configurações do Android.', 'erro'); })}>Testar notificação</button>
+          : perm === 'denied' && android ? <button className="botao vidro" onClick={() => void pedirPermissao()}>Liberar notificações</button>
           : perm === 'denied' ? <p className="folha-texto centro">Notificações bloqueadas. Libere nas permissões do site.</p>
           : perm === 'sem' ? <p className="folha-texto centro">Este navegador não tem notificações. O lembrete aparece só aqui dentro.</p>
           : <button className="botao vidro" onClick={() => void pedirPermissao().then((r) => { ouvintes.forEach((f) => f()); if (r !== 'granted') avisar('Sem a permissão, o lembrete aparece só dentro do aplicativo'); })}>Permitir notificações</button>}</section>}

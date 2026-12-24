@@ -4,8 +4,10 @@ import { ir } from '../nav/rota';
 import { CONFIG } from '../config';
 import { paginasPorDia } from './calculos';
 import { diaDe, hoje } from './datas';
+import { android, resposta } from './nativo';
 /**
  * Avisos de leitura. Com o aplicativo aberto (mesmo em segundo plano), o relógio daqui resolve.
+ * No aplicativo Android quem toca é o despertador do sistema (nativo.ts).
  * Fechado, um site não tem como acordar o celular na hora certa: por isso existe a opção de pôr na agenda.
  */
 export const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -20,19 +22,22 @@ export const resumoDias = (d: number[]) => (d.length === 7 ? 'Todos os dias' : d
 export function vencido(l: Lembrete, agora = new Date()): boolean {
   const [h, m] = l.hora.split(':').map(Number), min = agora.getHours() * 60 + agora.getMinutes() - h * 60 - m; return l.ativo && l.dias.includes(agora.getDay()) && l.avisadoEm !== diaDe(agora) && min >= 0 && min < 180;
 }
-export const permissao = (): NotificationPermission | 'sem' => ('Notification' in window ? Notification.permission : 'sem');
-export async function pedirPermissao() { const p = await Notification.requestPermission(); if (p === 'granted') void registrarFundo(); return p; }
+export const permissao = (): NotificationPermission | 'sem' => (android ? android.avisos() : 'Notification' in window ? Notification.permission : 'sem');
+export async function pedirPermissao(): Promise<NotificationPermission> {
+  if (android) { if (android.avisos() !== 'default') { android.pedirAvisos(); return android.avisos(); } const r = resposta('avisos'); android.pedirAvisos(); return (await r) as NotificationPermission; } const p = await Notification.requestPermission(); if (p === 'granted') void registrarFundo(); return p; }
 async function notificar(titulo: string, corpo: string): Promise<boolean> {
   if (permissao() !== 'granted') return false;
+  if (android) return android.notificar(titulo, corpo);
   try { const r = await navigator.serviceWorker?.getRegistration(); if (!r) return false; await r.showNotification(titulo, { body: corpo, icon: './icone-192.png', badge: './icone-192.png', tag: 'leitura' }); return true; } catch { return false; }
 }
 export const testar = () => notificar('Assim chega o seu aviso', 'Na hora marcada, é assim.');
 /** O Chrome pode acordar o aplicativo instalado algumas vezes por dia. É um reforço, sem hora garantida. */
-async function registrarFundo() { try { const r = (await navigator.serviceWorker.ready) as unknown as { periodicSync?: { register(t: string, o: { minInterval: number }): Promise<void> } }; await r.periodicSync?.register('lembretes', { minInterval: 3_600_000 }); } catch { /* só funciona instalado e em alguns navegadores */ } }
+async function registrarFundo() { if (android) return; try { const r = (await navigator.serviceWorker.ready) as unknown as { periodicSync?: { register(t: string, o: { minInterval: number }): Promise<void> } }; await r.periodicSync?.register('lembretes', { minInterval: 3_600_000 }); } catch { /* só funciona instalado e em alguns navegadores */ } }
 
 export function vigiarLembretes(): () => void {
   const olhar = async () => {
     const e = pegar(); if (e.fase !== 'pronto' || !e.perfil) return;
+    if (android && permissao() === 'granted') return; // o despertador do Android já cuida disso
     for (const l of e.lembretes.filter((x) => vencido(x))) {
       await tentar(() => salvarLembrete({ ...l, avisadoEm: hoje() })); const lidas = paginasPorDia(e.sessoes).get(hoje()) ?? 0; if (lidas >= e.ajustes.metaDiaria) continue;
       const falta = e.ajustes.metaDiaria - lidas, corpo = `Faltam ${falta} ${falta === 1 ? 'página' : 'páginas'} para a meta de hoje.`;

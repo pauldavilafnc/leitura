@@ -1,0 +1,31 @@
+name: Testar o APK em um Android
+on:
+  push: { branches: [android] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: apk-teste, cancel-in-progress: true }
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run tipos && npm run build
+      - run: android/montar.sh /tmp/a.apk 1 1.0.1 /tmp/chave-teste && android/montar.sh /tmp/b.apk 2 1.0.2 /tmp/chave-teste && ls -l /tmp/*.apk
+      - name: Ligar o Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          SDK=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-35;google_apis;x86_64'
+          yes | $SDK/sdkmanager --install "$I" emulator platform-tools > /dev/null || true
+          echo no | $SDK/avdmanager create avd -n t -k "$I" -d pixel_4a --force
+          printf 'hw.lcd.width=720\nhw.lcd.height=1640\nhw.lcd.density=280\nhw.ramSize=4096\nhw.keyboard=yes\n' >> ~/.android/avd/t.avd/config.ini
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emulador.log 2>&1 &
+          $ANDROID_HOME/platform-tools/adb wait-for-device; for i in $(seq 90); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; $ANDROID_HOME/platform-tools/adb devices
+      - run: PATH=$ANDROID_HOME/platform-tools:$PATH node testes/apk.mjs /tmp/a.apk /tmp/b.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: telas, path: /tmp/telas }

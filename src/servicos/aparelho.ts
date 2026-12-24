@@ -1,3 +1,4 @@
+import { android, salvarNoAndroid } from './nativo';
 /** Conversa com o navegador: salvar arquivo, instalar, armazenamento protegido, vibração. */
 interface PedidoInstalar extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 interface PonteClaude { use(n: 'downloads'): Promise<{ save(a: { filename: string; data: Blob }): Promise<unknown> } | null> }
@@ -6,15 +7,18 @@ declare global { interface Window { claude?: PonteClaude } const __PREVIA__: boo
 /** Na prévia em página única não há instalação nem service worker. */
 export const PREVIA = __PREVIA__;
 
-export async function salvarArquivo(nome: string, dados: Blob): Promise<void> {
+/** Devolve false se a pessoa desistiu de escolher a pasta. */
+export async function salvarArquivo(nome: string, dados: Blob): Promise<boolean> {
+  if (android) return salvarNoAndroid(android, nome, dados);
   if (window.claude?.use) {
     const d = await window.claude.use('downloads');
     if (!d) throw new Error('Esta prévia não consegue baixar arquivos.');
-    await d.save({ filename: nome, data: dados }); return;
+    await d.save({ filename: nome, data: dados }); return true;
   }
   const url = URL.createObjectURL(dados), a = document.createElement('a');
   a.href = url; a.download = nome; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return true;
 }
 let pedido: PedidoInstalar | null = null;
 const ouvintes = new Set<() => void>();
@@ -28,10 +32,10 @@ export async function instalar() { const p = pedido; if (!p) return false; await
 /** Pede ao Chrome para não apagar os dados quando faltar espaço. */
 export async function protegerDados() { try { return (await navigator.storage?.persisted?.()) || (await navigator.storage?.persist?.()) || false; } catch { return false; } }
 export async function espacoUsado(): Promise<number | null> { try { return (await navigator.storage.estimate()).usage ?? null; } catch { return null; } }
-export const vibrar = (ms = 12) => { try { navigator.vibrate?.(ms); } catch { /* sem suporte */ } };
+export const vibrar = (ms = 12) => { try { if (android) { android.vibrar(ms); return; } navigator.vibrate?.(ms); } catch { /* sem suporte */ } };
 
 export function registrarSW(aoAtualizar: (aplicar: () => void) => void) {
-  if (PREVIA || !('serviceWorker' in navigator)) return;
+  if (PREVIA || android || !('serviceWorker' in navigator)) return;
   const tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').then((r) => {
     const ver = (w: ServiceWorker | null) => w?.addEventListener('statechange', () => {

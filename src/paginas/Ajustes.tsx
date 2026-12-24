@@ -17,6 +17,7 @@ import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { diaDe, hoje, diaBonito } from '../servicos/datas';
+import { android, apkPublicado, instalada, temNova, type Apk } from '../servicos/nativo';
 import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
 
 const AREAS: { id: string; nome: string; icone: NomeIcone }[] = [
@@ -70,7 +71,7 @@ function Dados() {
     if (indo) return; setIndo(true);
     await tentar(async () => {
       const e = pegar(), agora = Date.now(), b = await gerarBackup(e.perfil, { ...e.ajustes, ultimoBackup: agora }, e.livros, e.sessoes, e.marcas), nome = `${CONFIG.nome.toLowerCase()}-${completo ? 'completo' : 'backup'}-${hoje()}`;
-      await salvarArquivo(completo ? `${nome}.zip` : `${nome}.json`, completo ? await gerarPacote(b, e.livros, (id) => ler<ArquivoLivro>('arquivos', id)) : b);
+      const foi = await salvarArquivo(completo ? `${nome}.zip` : `${nome}.json`, completo ? await gerarPacote(b, e.livros, (id) => ler<ArquivoLivro>('arquivos', id)) : b); if (!foi) return;
       await ajustar({ ultimoBackup: agora }); avisar('Backup exportado');
     });
     setIndo(false);
@@ -82,10 +83,15 @@ function Dados() {
     <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, notas, lembretes, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta.</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha></>;
 }
 function Aplicativo() {
-  const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null);
+  const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null), [apk, setApk] = useState<Apk | null>(null), [baixando, setBaixando] = useState(false), mb = apk ? `${Math.max(1, Math.round(apk.bytes / 1e6))} MB` : '';
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
+  useEffect(() => { void apkPublicado().then(setApk); const f = (e: Event) => { setBaixando(false); if ((e as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
   return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={92} height={92} /><Letreiro /><p>{CONFIG.slogan}</p></section>
-    <Quadro>{!instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}<dl className="linha-bloco"><div><dt>Versão</dt><dd>{CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
+    <Quadro>{android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${apk.versao}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
+      : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`APK ${apk.versao}, ${mb}`} fazer={() => abrirFolha('apk')} />
+      : !instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}
+      <dl className="linha-bloco"><div><dt>Versão</dt><dd>{instalada?.nome ?? CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
+    <Folha nome="apk" titulo="Ravenhall para Android"><div className="pilha"><ol className="passos"><li>Baixe e abra o arquivo.</li><li>Se o Android pedir, permita instalar deste navegador.</li>{livros.length > 0 && <li>O aplicativo começa vazio. Leve seus livros com um backup.</li>}</ol><a className="botao cor" href={`./ravenhall.apk?v=${apk?.codigo ?? 0}`} download={`ravenhall-${apk?.versao ?? ''}.apk`}><Icone n="baixar" t={20} />Baixar APK</a>{livros.length > 0 && <button className="botao vidro" onClick={() => trocar('/ajustes/dados')}>Fazer backup</button>}</div></Folha>
     <Folha nome="instalar" titulo="Instalar no celular"><ol className="passos"><li>Toque nos três pontos do navegador.</li><li>Escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.</li></ol></Folha></>;
 }
 function TrocarSenha({ exige, modo }: { exige: boolean; modo: 'trocar' | 'remover' }) {

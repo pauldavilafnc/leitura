@@ -20,6 +20,7 @@ import { EditarNota } from './paginas/EditarNota';
 import { Metas } from './paginas/Metas';
 import { Estatisticas } from './paginas/Estatisticas';
 import { FaixaCronometro } from './componentes/Cronometro';
+import { android, apkPublicado, sincronizarLembretes, temNova } from './servicos/nativo';
 import { vigiarLembretes } from './servicos/lembretes';
 
 const rolagens = new Map<string, number>();
@@ -27,6 +28,8 @@ export function App() {
   const e = useEstado(), rota = useRota(), [a = '', b] = rota.partes;
   useEffect(() => registrarSW((aplicar) => avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: aplicar })), []);
   useEffect(vigiarLembretes, []);
+  useEffect(() => { if (e.fase === 'pronto') sincronizarLembretes(e.lembretes, e.sessoes, e.ajustes); }, [e.fase, e.lembretes, e.sessoes, e.ajustes]);
+  useEffect(() => { if (android) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => ir('/ajustes/aplicativo') }); }); }, []);
   // cada tela lembra a posição de rolagem; a troca de folha não mexe nela
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => rolagens.set(c, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 

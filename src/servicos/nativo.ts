@@ -1,0 +1,42 @@
+import type { Ajustes, Lembrete, Sessao } from '../tipos/modelos';
+import { paginasPorDia } from './calculos';
+import { hoje } from './datas';
+/** Conversa com o aplicativo Android (android/). No navegador, `android` é indefinido e tudo segue pelas funções da web. */
+interface Ponte {
+  versao(): string; tema(r: number, g: number, b: number, escuro: boolean): void; emTelaCheia(): boolean; telaCheia(v: boolean): void; telaAcesa(v: boolean): void; orientacao(o: string): void; vibrar(ms: number): void;
+  arquivoInicio(): boolean; arquivoParte(b64: string): boolean; arquivoFim(nome: string, tipo: string): boolean;
+  avisos(): NotificationPermission; pedirAvisos(): void; notificar(titulo: string, texto: string): boolean; lembretes(json: string): void; atualizar(versao: string): boolean;
+}
+declare global { interface Window { RavenhallAndroid?: Ponte } }
+export const android = window.RavenhallAndroid;
+/** Espera uma resposta do Android, que chega como evento. */
+export const resposta = (nome: string) => new Promise<string>((ok) => addEventListener(`android-${nome}`, (e) => ok((e as CustomEvent<{ estado: string }>).detail.estado), { once: true }));
+
+export async function salvarNoAndroid(p: Ponte, nome: string, dados: Blob): Promise<boolean> {
+  const falhou = () => new Error('Não consegui salvar o arquivo. Veja se há espaço no celular.');
+  if (!p.arquivoInicio()) throw falhou();
+  // em pedaços múltiplos de 3 bytes, para um pacote grande não ocupar a memória toda
+  for (let i = 0, n = 3 * 262_144; i < dados.size; i += n) {
+    const url = await new Promise<string>((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => erro(r.error); r.readAsDataURL(dados.slice(i, i + n)); });
+    if (!p.arquivoParte(url.slice(url.indexOf(',') + 1))) throw falhou();
+  }
+  const r = resposta('salvo'); if (!p.arquivoFim(nome, dados.type)) throw falhou();
+  const e = await r; if (e === 'erro') throw falhou(); return e === 'salvo';
+}
+/** Entrega os lembretes ao despertador do Android. */
+let ultimo = '';
+export function sincronizarLembretes(lista: Lembrete[], sessoes: Sessao[], a: Ajustes) {
+  if (!android) return;
+  const dia = hoje(), json = JSON.stringify({ lista: lista.map(({ titulo, hora, dias, ativo }) => ({ titulo, hora, dias, ativo })), cumprida: (paginasPorDia(sessoes).get(dia) ?? 0) >= a.metaDiaria ? dia : '' });
+  if (json !== ultimo) { ultimo = json; android.lembretes(json); }
+}
+
+/* ---------- versão publicada ---------- */
+export interface Apk { versao: string; codigo: number; bytes: number }
+const PUBLICADO = 'https://pauldavilafnc.github.io/leitura/';
+export const instalada: { nome: string; codigo: number } | null = android ? JSON.parse(android.versao()) : null;
+/** O APK que está no site agora. Sem internet, ou antes do primeiro APK, devolve null. */
+export async function apkPublicado(): Promise<Apk | null> {
+  try { const r = await fetch(`${android ? PUBLICADO : './'}apk.json`, { cache: 'no-store' }); if (!r.ok) return null; const j = (await r.json()) as Apk; return j.codigo > 0 && typeof j.versao === 'string' ? j : null; } catch { return null; }
+}
+export const temNova = (a: Apk | null): a is Apk => !!a && !!instalada && a.codigo > instalada.codigo;

@@ -1,0 +1,273 @@
+package io.github.pauldavilafnc.ravenhall;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import org.json.JSONObject;
+
+/**
+ * Tela do Ravenhall. O aplicativo inteiro está dentro do APK (assets/site) e é entregue daqui mesmo,
+ * num endereço interno seguro. A internet só é usada para saber se existe versão nova e para links externos.
+ */
+public class Principal extends Activity {
+    static final String CASA = "appassets.androidplatform.net", ENTRADA = "https://" + CASA + "/";
+    static final String PUBLICADO = "https://pauldavilafnc.github.io/leitura/";
+    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12;
+    private FrameLayout raiz;
+    private WebView tela;
+    private ValueCallback<Uri[]> escolha;
+    private File rascunho;
+    private OutputStream escrita;
+    private long baixando = -1;
+    private int cima, baixo;
+    private boolean cheia;
+
+    private final BroadcastReceiver baixou = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2) == baixando) instalar(); }
+    };
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        raiz = new FrameLayout(this);
+        raiz.setBackgroundColor(getColor(R.color.noite));
+        setContentView(raiz);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(Color.TRANSPARENT); getWindow().setNavigationBarContrastEnforced(false);
+            raiz.setOnApplyWindowInsetsListener((v, w) -> {
+                Insets s = w.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), t = w.getInsets(WindowInsets.Type.ime());
+                boolean teclado = t.bottom > s.bottom;
+                raiz.setPadding(s.left, 0, s.right, teclado ? t.bottom : 0);
+                cima = s.top; baixo = teclado ? 0 : s.bottom; margens();
+                return WindowInsets.CONSUMED;
+            });
+        }
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(baixou, f, Context.RECEIVER_EXPORTED); else registerReceiver(baixou, f);
+        abrir(b == null ? "" : b.getString("rota", ""));
+    }
+
+    private void abrir(String rota) {
+        tela = new WebView(this);
+        tela.setBackgroundColor(getColor(R.color.noite));
+        tela.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings s = tela.getSettings();
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100);
+        s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setSupportMultipleWindows(false); s.setGeolocationEnabled(false);
+        tela.setWebViewClient(new Cliente()); tela.setWebChromeClient(new Janelas());
+        tela.addJavascriptInterface(new Ponte(), "RavenhallAndroid");
+        raiz.addView(tela, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        tela.loadUrl(ENTRADA + rota);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        String u = tela.getUrl();
+        if (u != null && u.contains("#")) b.putString("rota", u.substring(u.indexOf('#')));
+    }
+    @Override protected void onPause() { super.onPause(); tela.onPause(); }
+    @Override protected void onResume() { super.onResume(); tela.onResume(); avisar("volta", "{}"); }
+    @Override protected void onDestroy() { unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
+    @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (tela.canGoBack()) tela.goBack(); else super.onBackPressed(); }
+
+    /** Espaço da barra de status e da barra de gestos, em pontos da página. */
+    private void margens() {
+        if (tela == null || Build.VERSION.SDK_INT < 30) return;
+        float d = getResources().getDisplayMetrics().density;
+        tela.evaluateJavascript(String.format(Locale.ROOT, "(function(e){if(!e)return;e.style.setProperty('--cima','%.1fpx');e.style.setProperty('--baixo','%.1fpx')})(document.documentElement)", cima / d, baixo / d), null);
+    }
+    private void avisar(String nome, String json) { tela.evaluateJavascript("window.dispatchEvent(new CustomEvent('android-" + nome + "',{detail:" + json + "}))", null); }
+
+    private class Cliente extends WebViewClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if (!CASA.equals(u.getHost())) return null;
+            String c = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+            Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-cache");
+            try {
+                if (c.contains("..")) throw new java.io.IOException();
+                InputStream e = getAssets().open("site" + c);
+                String t = tipo(c);
+                return new WebResourceResponse(t, t.startsWith("text/") || t.endsWith("json") ? "utf-8" : null, 200, "OK", h, e);
+            } catch (java.io.IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0])); }
+        }
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+            if (CASA.equals(r.getUrl().getHost())) return false;
+            fora(r.getUrl()); return true;
+        }
+        @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) { margens(); }
+        @Override public void onPageFinished(WebView v, String u) { margens(); }
+        /** O Android pode encerrar o motor da tela por falta de memória: volta para onde a pessoa estava. */
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            String u = v.getUrl(); raiz.removeView(v); v.destroy();
+            abrir(u != null && u.contains("#") ? u.substring(u.indexOf('#')) : ""); return true;
+        }
+    }
+    private static String tipo(String c) {
+        switch (c.substring(c.lastIndexOf('.') + 1)) {
+            case "html": return "text/html"; case "js": return "text/javascript"; case "css": return "text/css"; case "json": case "webmanifest": return "application/json";
+            case "webp": return "image/webp"; case "png": return "image/png"; case "woff2": return "font/woff2"; case "wasm": return "application/wasm"; default: return "application/octet-stream";
+        }
+    }
+    private void fora(Uri u) {
+        String s = u.getScheme();
+        if (!"https".equals(s) && !"http".equals(s) && !"mailto".equals(s)) return;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { /* nenhum aplicativo abre esse link */ }
+    }
+
+    private class Janelas extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
+            if (escolha != null) escolha.onReceiveValue(null);
+            escolha = r;
+            boolean imagem = true;
+            for (String a : p.getAcceptTypes()) imagem &= a.startsWith("image/");
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(imagem && p.getAcceptTypes().length > 0 ? "image/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try { startActivityForResult(i, ESCOLHER); return true; } catch (Exception e) { escolha = null; return false; }
+        }
+    }
+
+    @Override protected void onActivityResult(int q, int ok, Intent i) {
+        if (q == ESCOLHER && escolha != null) {
+            Uri[] u = null;
+            if (ok == RESULT_OK && i != null) {
+                ClipData c = i.getClipData();
+                if (c != null) { u = new Uri[c.getItemCount()]; for (int n = 0; n < u.length; n++) u[n] = c.getItemAt(n).getUri(); }
+                else if (i.getData() != null) u = new Uri[] { i.getData() };
+            }
+            escolha.onReceiveValue(u); escolha = null;
+        } else if (q == SALVAR) {
+            final File de = rascunho; rascunho = null;
+            final Uri para = ok == RESULT_OK && i != null ? i.getData() : null;
+            if (para == null || de == null) { if (de != null) de.delete(); avisar("salvo", "{\"estado\":\"cancelado\"}"); return; }
+            new Thread(() -> {
+                String e = "salvo";
+                try (InputStream a = new FileInputStream(de); OutputStream s = getContentResolver().openOutputStream(para, "w")) { byte[] b = new byte[1 << 16]; for (int n; (n = a.read(b)) > 0; ) s.write(b, 0, n); } catch (Exception x) { e = "erro"; }
+                de.delete(); final String f = e;
+                runOnUiThread(() -> avisar("salvo", "{\"estado\":\"" + f + "\"}"));
+            }).start();
+        } else super.onActivityResult(q, ok, i);
+    }
+
+    private String avisos() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            return Lembretes.guardado(this).getBoolean("pediu", false) && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ? "denied" : "default";
+        return getSystemService(NotificationManager.class).areNotificationsEnabled() ? "granted" : "denied";
+    }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) {
+        super.onRequestPermissionsResult(q, p, r);
+        if (q == AVISOS) { Lembretes.guardado(this).edit().putBoolean("pediu", true).apply(); avisar("avisos", "{\"estado\":\"" + avisos() + "\"}"); }
+    }
+    private void instalar() {
+        Uri u = getSystemService(DownloadManager.class).getUriForDownloadedFile(baixando); baixando = -1;
+        if (u == null) { avisar("atualizacao", "{\"estado\":\"erro\"}"); return; }
+        avisar("atualizacao", "{\"estado\":\"pronta\"}");
+        try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { avisar("atualizacao", "{\"estado\":\"erro\"}"); }
+    }
+
+    /** O que a tela pode pedir ao Android. Só o conteúdo do próprio APK é carregado aqui. */
+    private class Ponte {
+        @JavascriptInterface public String versao() {
+            try { return new JSONObject().put("nome", getPackageManager().getPackageInfo(getPackageName(), 0).versionName).put("codigo", getPackageManager().getPackageInfo(getPackageName(), 0).versionCode).toString(); } catch (Exception e) { return "{}"; }
+        }
+        @JavascriptInterface public void tema(int r, int g, int b, boolean escuro) {
+            runOnUiThread(() -> {
+                int cor = Color.rgb(r, g, b); raiz.setBackgroundColor(cor); tela.setBackgroundColor(cor);
+                if (Build.VERSION.SDK_INT >= 30) {
+                    int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    getWindow().getInsetsController().setSystemBarsAppearance(escuro ? 0 : m, m);
+                } else {
+                    getWindow().setStatusBarColor(cor); getWindow().setNavigationBarColor(cor);
+                    raiz.setSystemUiVisibility(escuro ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                }
+            });
+        }
+        @JavascriptInterface public boolean emTelaCheia() { return cheia; }
+        @JavascriptInterface public void telaCheia(boolean v) {
+            cheia = v;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    WindowInsetsController k = getWindow().getInsetsController();
+                    k.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    if (v) k.hide(WindowInsets.Type.systemBars()); else k.show(WindowInsets.Type.systemBars());
+                } else getWindow().getDecorView().setSystemUiVisibility(v ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : 0);
+                avisar("cheia", "{}");
+            });
+        }
+        @JavascriptInterface public void telaAcesa(boolean v) { runOnUiThread(() -> { if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+        @JavascriptInterface public void orientacao(String o) { runOnUiThread(() -> setRequestedOrientation("vertical".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : "horizontal".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)); }
+        @JavascriptInterface public void vibrar(int ms) { Vibrator v = getSystemService(Vibrator.class); if (v != null && ms > 0) v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 200), VibrationEffect.DEFAULT_AMPLITUDE)); }
+
+        // salvar arquivo: chega em pedaços, vai para um rascunho e a pessoa escolhe a pasta
+        @JavascriptInterface public synchronized boolean arquivoInicio() {
+            try { if (escrita != null) escrita.close(); if (rascunho != null) rascunho.delete(); rascunho = File.createTempFile("saida", null, getCacheDir()); escrita = new FileOutputStream(rascunho); return true; } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public synchronized boolean arquivoParte(String b64) { try { escrita.write(Base64.decode(b64, Base64.DEFAULT)); return true; } catch (Exception e) { return false; } }
+        @JavascriptInterface public synchronized boolean arquivoFim(String nome, String tipo) {
+            try { escrita.close(); escrita = null; startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); return true; } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface public String avisos() { return Principal.this.avisos(); }
+        @JavascriptInterface public void pedirAvisos() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && "default".equals(Principal.this.avisos())) requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, AVISOS);
+                else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            });
+        }
+        @JavascriptInterface public boolean notificar(String titulo, String texto) { if (!"granted".equals(Principal.this.avisos())) return false; Lembretes.mostrar(Principal.this, titulo, texto); return true; }
+        @JavascriptInterface public void lembretes(String json) { Lembretes.guardar(Principal.this, json); }
+
+        /** Baixa a versão nova publicada e abre o instalador do Android, que confere se a assinatura é a mesma. */
+        @JavascriptInterface public boolean atualizar(String versao) {
+            if (baixando != -1) return true;
+            try {
+                File d = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "ravenhall.apk"); d.delete();
+                baixando = getSystemService(DownloadManager.class).enqueue(new DownloadManager.Request(Uri.parse(PUBLICADO + "ravenhall.apk?v=" + Uri.encode(versao))).setTitle("Ravenhall " + versao).setMimeType("application/vnd.android.package-archive").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE).setDestinationUri(Uri.fromFile(d)));
+                return true;
+            } catch (Exception e) { return false; }
+        }
+    }
+}

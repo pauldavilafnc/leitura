@@ -1,5 +1,6 @@
 import type { Ajustes } from '../tipos/modelos';
 import { paleta, variaveis } from './cores';
+import { android } from '../servicos/nativo';
 import { desenharCenario, desenharPapel, moldura } from './cenario';
 
 const sistemaEscuro = matchMedia('(prefers-color-scheme: dark)');
@@ -18,6 +19,7 @@ export function aplicarTema(a: Ajustes) {
   raiz.dataset.vidro = a.vidro;
   raiz.dataset.movimento = a.movimento && !menosMovimento.matches ? 'sim' : 'nao';
   raiz.style.colorScheme = escuro ? 'dark' : 'light';
+  android?.tema(p.fundo[0], p.fundo[1], p.fundo[2], escuro);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa
   try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('movimento', raiz.dataset.movimento); } catch { /* modo privado */ }
