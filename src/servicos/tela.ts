@@ -4,6 +4,7 @@ import { android } from './nativo';
 export const temTelaCheia = () => !!android || !!document.documentElement.requestFullscreen;
 export const emTelaCheia = () => (android ? android.emTelaCheia() : !!document.fullscreenElement);
 export async function alternarTelaCheia() { if (android) android.telaCheia(!android.emTelaCheia()); else if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); }
+export function sairTelaCheia() { if (android) { if (android.emTelaCheia()) android.telaCheia(false); } else if (document.fullscreenElement) void document.exitFullscreen().catch(() => 0); }
 type Trava = { lock?(o: string): Promise<void>; unlock?(): void };
 export async function travarOrientacao(o: Orientacao): Promise<boolean> {
   if (android) { android.orientacao(o); return true; }

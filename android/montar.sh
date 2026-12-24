@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SAIDA=$1 CODIGO=$2 VERSAO=$3 TESTE=${4:-}
-BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -v -- '-' | sort -V | tail -1) JAR=$(ls -d "$ANDROID_HOME"/platforms/android-3[5-9]/android.jar | sort -V | tail -1)
+BT=$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)/
+JAR=$(ls -d "$ANDROID_HOME"/platforms/android-3[5-9]/android.jar | sort -V | tail -1)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/assets" "$T/java" "$T/classes"
 cp -r dist "$T/assets/site"; rm -f "$T/assets/site/"{sw.js,ravenhall.apk,apk.json}

@@ -7,7 +7,7 @@ import { CORES_DESTAQUE, FONTES, lugarDaPagina, paginaDe, PAPEIS, type ArquivoLi
 import { abrirLivro, preparar } from '../leitor/formatos';
 import { Motor, temRealce, type Situacao } from '../leitor/motor';
 import { buscar, type Resultado } from '../leitor/buscar';
-import { alternarTelaCheia, manterAcesa, temTelaCheia, travarOrientacao } from '../servicos/tela';
+import { alternarTelaCheia, manterAcesa, sairTelaCheia, temTelaCheia, travarOrientacao } from '../servicos/tela';
 import { hoje, num } from '../servicos/datas';
 import { paginasPorDia } from '../servicos/calculos';
 import { Chave, Folha } from '../componentes/Pecas';
@@ -85,7 +85,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
     const sair = () => { if (document.hidden) void gravar(); }, escolher = () => { clearTimeout(esperaSel); esperaSel = window.setTimeout(() => setSel(m.selecao()), 250); }; let esperaSel = 0;
     const tecla = (e: KeyboardEvent) => { if (document.querySelector('dialog[open]') || (e.target as Element).closest?.('input,textarea')) return; if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); m.avancar(1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); m.avancar(-1); } };
     document.addEventListener('visibilitychange', sair); document.addEventListener('selectionchange', escolher); addEventListener('keydown', tecla);
-    return () => { clearInterval(tique); clearTimeout(esperaSel); document.removeEventListener('visibilitychange', sair); document.removeEventListener('selectionchange', escolher); removeEventListener('keydown', tecla); void gravar(); m.fechar(); motor.current = null; void travarOrientacao('auto'); if (document.fullscreenElement) void document.exitFullscreen().catch(() => 0); };
+    return () => { clearInterval(tique); clearTimeout(esperaSel); document.removeEventListener('visibilitychange', sair); document.removeEventListener('selectionchange', escolher); removeEventListener('keydown', tecla); void gravar(); m.fechar(); motor.current = null; void travarOrientacao('auto'); sairTelaCheia(); };
   }, []);
   useEffect(() => { void motor.current?.aplicar(prefs); }, [prefs]);
   useEffect(() => { motor.current?.marcar(marcas); }, [marcas]);
