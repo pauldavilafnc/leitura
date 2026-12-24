@@ -1,0 +1,13 @@
+import type { NomeIcone } from '../componentes/Icone';
+import { RECURSOS } from '../config';
+/** Seções da navegação. Uma seção só aparece quando `pronta` for verdadeira: nada de botão que não faz nada. */
+export interface Secao { id: string; caminho: string; nome: string; icone: NomeIcone; pronta: boolean; barra: boolean }
+export const SECOES: Secao[] = [
+  { id: 'inicio', caminho: '/', nome: 'Início', icone: 'inicio', pronta: true, barra: true },
+  { id: 'biblioteca', caminho: '/biblioteca', nome: 'Biblioteca', icone: 'livros', pronta: true, barra: true },
+  { id: 'adicionar', caminho: '/adicionar', nome: 'Adicionar', icone: 'mais', pronta: true, barra: true },
+  { id: 'notas', caminho: '/notas', nome: 'Notas', icone: 'lapis', pronta: RECURSOS.notas, barra: true },
+  { id: 'lembretes', caminho: '/lembretes', nome: 'Lembretes', icone: 'relogio', pronta: RECURSOS.lembretes, barra: false },
+  { id: 'estatisticas', caminho: '/estatisticas', nome: 'Estatísticas', icone: 'grade', pronta: RECURSOS.estatisticas, barra: false },
+  { id: 'ajustes', caminho: '/ajustes', nome: 'Ajustes', icone: 'ajustes', pronta: true, barra: true },
+];

@@ -1,0 +1,94 @@
+// Usa o aplicativo de verdade em um Chrome com a tela do Moto G06. Uso: npm run build && node testes/navegador.mjs
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import os from 'node:os'; import path from 'node:path';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(process.env.NODE_PATH ? process.env.NODE_PATH + '/' : import.meta.url)('playwright');
+const PORTA = 5188, U = `http://localhost:${PORTA}/`, tmp = mkdtempSync(path.join(os.tmpdir(), 'leitura-'));
+const srv = spawn('node', ['build.mjs', '--servir'], { env: { ...process.env, PORT: String(PORTA) }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((r) => srv.stdout.on('data', (d) => String(d).includes('localhost') && r()));
+const b = await chromium.launch(), erros = []; let n = 0, falhas = 0;
+const MOTO = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', acceptDownloads: true };
+const nova = async (o = {}) => { const c = await b.newContext({ ...MOTO, ...o }); const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => erros.push(e.message)); return p; };
+const t = async (nome, f) => { try { await f(); n++; console.log('ok', nome); } catch (e) { falhas++; console.log('FALHOU', nome, '\n   ', String(e.message).split('\n').slice(0, 6).join('\n    ')); } };
+const bt = (p, name, exact = true) => p.getByRole('button', { name, exact }), cx = (p, name) => p.getByRole('textbox', { name, exact: true });
+const ir = (p, r) => p.evaluate((x) => { location.hash = x; }, r).then(() => p.waitForTimeout(150));
+const entrar = async (p) => { await p.goto(U); await bt(p, 'Conhecer').click(); await bt(p, 'Pular').click(); await cx(p, 'Seu nome').fill('Paul'); await bt(p, 'Continuar').click(); await bt(p, 'Continuar').click(); await bt(p, 'Entrar sem senha').click(); await p.getByRole('heading', { name: 'Paul' }).waitFor(); };
+const add = async (p, titulo, { paginas, status = 'Quero ler', atual, capa } = {}) => {
+  await ir(p, '#/adicionar'); await cx(p, 'Nome do livro').fill(titulo); if (paginas) await cx(p, 'Total de páginas').fill(String(paginas));
+  await p.getByRole('group', { name: 'Status de leitura' }).getByRole('button', { name: status }).click(); if (atual) await cx(p, 'Página atual').fill(String(atual));
+  if (capa) { await p.getByLabel('Arquivo da capa').setInputFiles(capa); await p.getByAltText('Imagem em ajuste').waitFor(); await p.waitForTimeout(400); await bt(p, 'Usar imagem').click(); await p.getByAltText('Capa escolhida').waitFor(); }
+  await bt(p, 'Adicionar à estante').click(); await p.getByRole('heading', { name: titulo, level: 1 }).waitFor();
+};
+const banco = (p) => p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('app-leitura'); r.onsuccess = async () => { const db = r.result, o = {}; for (const s of db.objectStoreNames) o[s] = await new Promise((k) => { const q = db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => k(q.result); }); db.close(); ok(JSON.stringify(o)); }; }));
+// imagens de teste desenhadas na hora
+const p = await nova(); await p.goto(U);
+const img = async (l, a, tipo) => { const d = await p.evaluate(([l, a, tipo]) => { const c = document.createElement('canvas'); c.width = l; c.height = a; const g = c.getContext('2d'); g.fillStyle = '#c00'; g.fillRect(0, 0, l / 2, a); g.fillStyle = '#00c'; g.fillRect(l / 2, 0, l / 2, a); return c.toDataURL(tipo); }, [l, a, tipo]); const f = path.join(tmp, `img${l}.${tipo.split('/')[1]}`); writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); return f; };
+const jpg = await img(3000, 1200, 'image/jpeg'), png = await img(300, 900, 'image/png'); let bk = '';
+
+await t('primeiro acesso, introdução e entrada sem senha', () => entrar(p));
+await t('cadastro com capa JPG', async () => { await add(p, 'Dom Casmurro', { paginas: 350, status: 'Lendo', atual: 100, capa: jpg }); await p.locator('.detalhe-topo .capa img').waitFor(); assert.equal(await p.evaluate(() => scrollY), 0); });
+await t('formulário recusa livro sem nome e página maior que o total', async () => { await ir(p, '#/adicionar'); await bt(p, 'Adicionar à estante').click(); await p.getByText('Digite o nome do livro.').waitFor(); await cx(p, 'Nome do livro').fill('X'); await cx(p, 'Total de páginas').fill('10'); await p.getByRole('group', { name: 'Status de leitura' }).getByRole('button', { name: 'Lendo' }).click(); await cx(p, 'Página atual').fill('20'); await bt(p, 'Adicionar à estante').click(); await p.getByText('Maior que o total de páginas.').waitFor(); });
+await t('rascunho do cadastro sobrevive a recarregar', async () => { await p.reload(); assert.equal(await cx(p, 'Nome do livro').inputValue(), 'X'); await bt(p, 'Limpar').click(); await p.getByRole('dialog').getByRole('button', { name: 'Limpar' }).click(); assert.equal(await cx(p, 'Nome do livro').inputValue(), ''); });
+await t('atualizar página: 125 de 350 dá 35,7%, com botões +10 e +1', async () => {
+  await ir(p, '#/'); await bt(p, 'Registrar leitura').click(); const d = p.getByRole('dialog'); await bt(d, 'Aumentar 10').first().click(); await bt(d, 'Aumentar 10').first().click(); for (let i = 0; i < 5; i++) await bt(d, 'Aumentar 1').click();
+  await d.getByText('35,7%').waitFor(); await d.getByText('25 páginas lidas desta vez').waitFor(); await bt(d, 'Salvar').click(); await p.getByText('25 páginas hoje.').waitFor(); await bt(p, 'Continuar').click(); await p.locator('.destaque').getByText('página 125 de 350').waitFor(); assert.match(await p.locator('.sequencia').innerText(), /1\s*dia/);
+});
+await t('Voltar do Android fecha o painel sem sair da tela', async () => { await bt(p, 'Registrar leitura').click(); await p.getByRole('dialog').waitFor(); await p.goBack(); await p.getByRole('dialog').waitFor({ state: 'detached' }); await p.getByRole('heading', { name: 'Paul' }).waitFor(); });
+await t('livro, capa e progresso continuam após recarregar', async () => { await p.reload(); await p.locator('.destaque').getByText('página 125 de 350').waitFor(); await p.locator('.destaque-capa img').waitFor(); assert.ok(await p.locator('.destaque-capa img').evaluate((i) => i.decode().then(() => i.naturalWidth === 720 && i.naturalHeight === 1080))); });
+await t('trocar por PNG, ajustar, remover a capa', async () => {
+  await p.locator('.destaque-capa').click(); await bt(p, 'Editar').click(); await p.getByLabel('Arquivo da capa').setInputFiles(png); await p.getByAltText('Imagem em ajuste').waitFor(); await p.getByRole('slider').fill('3'); await bt(p, 'Usar imagem').click(); await p.getByAltText('Capa escolhida').waitFor(); await bt(p, 'Salvar alterações').click(); await p.locator('.detalhe-topo .capa img').waitFor();
+  await bt(p, 'Editar').click(); await bt(p, 'Ajustar').click(); await p.getByAltText('Imagem em ajuste').waitFor(); await p.goBack(); await p.getByRole('dialog').waitFor({ state: 'detached' }); await bt(p, 'Remover').click(); await bt(p, 'Salvar alterações').click(); await p.locator('.detalhe-topo .capa-gerada').waitFor(); assert.ok(!JSON.parse(await banco(p)).capas.length);
+});
+await t('arquivo que não é imagem é recusado com mensagem', async () => { await bt(p, 'Editar').click(); const f = path.join(tmp, 'ruim.jpg'); writeFileSync(f, 'isto nao e imagem'); await p.getByLabel('Arquivo da capa').setInputFiles(f); await p.getByText('Essa imagem não abriu').waitFor(); await p.getByLabel('Arquivo da capa').setInputFiles(jpg); await bt(p, 'Usar imagem').click(); await p.getByAltText('Capa escolhida').waitFor(); await bt(p, 'Salvar alterações').click(); });
+await t('favorito, nota e status', async () => { await bt(p, 'Favorito').click(); await p.getByRole('radio', { name: '4 de 5' }).click(); await p.locator('button.status').click(); await p.getByRole('dialog').getByRole('button', { name: 'Pausado' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached' }); const l = JSON.parse(await banco(p)).livros[0]; assert.deepEqual([l.favorito, l.avaliacao, l.status], [true, 4, 'pausado']); });
+await t('terminar o livro, comemorar e desfazer', async () => { await bt(p, 'Registrar leitura').click(); await bt(p, 'Terminei o livro').click(); await p.getByText('Você terminou').waitFor(); let l = JSON.parse(await banco(p)).livros[0]; assert.deepEqual([l.paginaAtual, l.status], [350, 'concluido']); await bt(p, 'Marquei sem querer, desfazer').click(); await p.waitForTimeout(400); l = JSON.parse(await banco(p)).livros[0]; assert.deepEqual([l.paginaAtual, l.status, l.fim], [125, 'pausado', null]); });
+await t('busca sem acento, filtro de status, ordem e as três exibições', async () => {
+  await add(p, 'Memórias Póstumas de Brás Cubas', { paginas: 256 }); await add(p, 'O Cortiço', { paginas: 304, status: 'Concluído' }); await ir(p, '#/biblioteca'); await p.getByRole('searchbox').fill('memorias bras'); await p.getByText('1 de 3').waitFor(); await p.waitForTimeout(450); await p.getByRole('searchbox').fill(''); await p.getByText('3 livros').waitFor();
+  await p.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Concluído' }).click(); assert.equal(await p.locator('.grade > *').count(), 1); await p.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Todos' }).click();
+  await bt(p, 'Filtros e ordem').click(); await bt(p, 'Título').click(); await bt(p, 'Ver 3 livros').click(); assert.match(await p.locator('.grade > *').first().innerText(), /Dom Casmurro/);
+  await p.getByRole('radio', { name: 'Lista' }).click(); assert.equal(await p.locator('.lista li').count(), 3); await p.getByRole('radio', { name: 'Estante' }).click(); assert.equal(await p.locator('.estante section').count(), 3);
+});
+await t('tema e cor ficam salvos', async () => { await ir(p, '#/ajustes'); await bt(p, 'Tema e cor', false).click(); await p.getByRole('radio', { name: 'Escuro' }).click(); await p.getByRole('radio', { name: 'Verde' }).click(); await p.reload(); assert.equal(await p.locator('html').getAttribute('data-tema'), 'escuro'); assert.ok(await p.getByRole('radio', { name: 'Verde' }).isChecked()); await p.goBack(); });
+await t('exportar backup JSON completo', async () => { await ir(p, '#/ajustes'); const d = p.waitForEvent('download'); await bt(p, 'Exportar backup JSON', false).click(); bk = path.join(tmp, 'b.json'); await (await d).saveAs(bk); const j = JSON.parse(readFileSync(bk, 'utf8')); assert.equal(j.livros.length, 3); assert.equal(Object.keys(j.capas).length, 1); assert.ok(j.sessoes.length === 1 && !('seguranca' in j)); });
+await t('restaurar em aparelho novo traz tudo', async () => { const q = await nova(); await q.goto(U); await bt(q, 'Já tenho um backup').click(); await q.locator('input[type=file]').setInputFiles(bk); await q.getByText('3 livro(s), 1 capa(s) e 1 registro(s)').waitFor(); await bt(q, 'Restaurar').click(); await q.getByRole('heading', { name: 'Paul' }).waitFor(); await ir(q, '#/biblioteca'); await q.locator('.capa img').first().waitFor(); assert.equal(await q.locator('html').getAttribute('data-tema'), 'escuro'); await q.context().close(); });
+await t('backup corrompido não altera nada; juntar preserva o que já existe', async () => {
+  const antes = await banco(p), f = path.join(tmp, 'r.json'); writeFileSync(f, readFileSync(bk, 'utf8').slice(0, 900)); await add(p, 'Livro Novo'); const meio = await banco(p); assert.notEqual(antes, meio);
+  await ir(p, '#/ajustes'); await bt(p, 'Restaurar backup', false).click(); const i = p.getByRole('dialog').locator('input[type=file]'); await i.setInputFiles(f); await p.getByText('não é um JSON válido').waitFor(); assert.equal(await banco(p), meio); await i.setInputFiles(bk); await bt(p, 'Juntar com o que já tenho').click(); await p.getByText('0 livro(s) novo(s)').waitFor(); assert.equal(JSON.parse(await banco(p)).livros.length, 4);
+});
+let codigo = '';
+await t('criar senha, bloquear, recusar errada, aceitar certa', async () => {
+  await ir(p, '#/ajustes'); await bt(p, 'Criar senha', false).click(); await cx(p, 'Senha').fill('corvo123'); await cx(p, 'Repita a senha').fill('corvo123'); await p.getByRole('dialog').getByRole('button', { name: 'Criar senha' }).click(); codigo = await p.locator('.codigo').innerText(); await bt(p, 'Já guardei').click();
+  const db = await banco(p); assert.ok(!db.includes('corvo123') && !db.includes(codigo)); await bt(p, 'Bloquear agora').click(); await cx(p, 'Senha').fill('errada'); await bt(p, 'Entrar').click(); await p.getByText('Senha incorreta.').waitFor(); assert.equal(await p.getByText('Dom Casmurro').count(), 0); await cx(p, 'Senha').fill('corvo123'); await bt(p, 'Entrar').click(); await p.getByRole('heading', { name: 'Ajustes' }).waitFor();
+});
+await t('esqueci a senha: código de recuperação cria outra', async () => { await bt(p, 'Bloquear agora').click(); await bt(p, 'Esqueci a senha').click(); await cx(p, 'Código de recuperação').fill(codigo.toLowerCase()); await bt(p, 'Entrar').click(); await cx(p, 'Senha').fill('nova1'); await cx(p, 'Repita a senha').fill('nova1'); await bt(p, 'Criar senha').click(); await bt(p, 'Já guardei').click({ timeout: 4000 }); await p.getByRole('heading', { name: 'Ajustes' }).waitFor(); });
+await t('remover senha', async () => { await bt(p, 'Remover senha', false).click(); await cx(p, 'Senha atual').fill('nova1'); await p.getByRole('dialog').getByRole('button', { name: 'Remover senha' }).click(); await p.getByText('Senha removida').waitFor(); });
+await t('abre e grava sem internet', async () => { await p.evaluate(() => navigator.serviceWorker.ready.then(() => 0)); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.context().setOffline(true); await p.goto(U); await p.getByRole('heading', { name: 'Paul' }).waitFor(); await add(p, 'Escrito offline'); await p.reload(); await ir(p, '#/biblioteca'); await p.getByText('5 livros').waitFor(); assert.ok(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px Gelasio')))); await p.context().setOffline(false); });
+await t('excluir livro e limpar biblioteca pedem confirmação', async () => { await p.getByRole('radio', { name: 'Lista' }).click(); await p.locator('.lista button', { hasText: 'Escrito offline' }).click(); await bt(p, 'Excluir livro').click(); await bt(p, 'Cancelar').click(); await bt(p, 'Excluir livro').click(); await bt(p, 'Excluir').click(); await p.getByText('4 livros').waitFor(); await ir(p, '#/ajustes'); await bt(p, 'Limpar biblioteca', false).click(); await p.getByRole('dialog').getByRole('button', { name: 'Limpar biblioteca' }).click(); await p.getByText('Biblioteca limpa').waitFor(); const d = JSON.parse(await banco(p)); assert.equal(d.livros.length + d.capas.length + d.sessoes.length, 0); });
+await t('excluir todos os dados volta ao primeiro acesso', async () => { await bt(p, 'Excluir todos os dados', false).click(); assert.ok(await bt(p, 'Excluir tudo').isDisabled()); await cx(p, 'Digite APAGAR para confirmar').fill('apagar'); await bt(p, 'Excluir tudo').click(); await bt(p, 'Conhecer').waitFor(); });
+
+await t('nenhuma tela vaza na lateral e todo botão tem 44 px ou mais, de 320 a 1280 px', async () => {
+  const ruins = [];
+  for (const [w, h] of [[320, 568], [360, 740], [412, 915], [740, 360], [800, 1280], [1280, 800]]) {
+    const q = await nova({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }); await entrar(q); await add(q, 'Um título muito comprido para testar a quebra de linhas do livro', { paginas: 1200, status: 'Lendo', atual: 7 }); const id = q.url().split('/livro/')[1];
+    for (const r of ['#/', '#/biblioteca', '#/adicionar', '#/ajustes', `#/livro/${id}`, `#/?f=progresso&livro=${id}`, '#/biblioteca?f=filtros', '#/ajustes?f=aparencia', '#/?f=meta']) {
+      await ir(q, r); await q.waitForTimeout(320);
+      ruins.push(...await q.evaluate((onde) => { const o = []; if (document.documentElement.scrollWidth > innerWidth) o.push(`${onde}: largura ${document.documentElement.scrollWidth}`);
+        for (const e of document.querySelectorAll('button,input:not([type=file]):not([hidden]),textarea')) { const k = e.getBoundingClientRect(); if (k.width && (k.height < 43.5 || k.width < 40)) o.push(`${onde}: ${e.className || e.getAttribute('aria-label') || e.textContent} ${k.width.toFixed(0)}x${k.height.toFixed(0)}`); if (k.width && !e.closest('.trilho') && (k.left < -1 || k.right > innerWidth + 1)) o.push(`${onde}: fora da tela ${e.textContent}`); } return o; }, `${w}px ${r.slice(0, 22)}`));
+    }
+    await q.context().close();
+  }
+  assert.deepEqual([...new Set(ruins)], []);
+});
+await t('movimento reduzido do sistema desliga animações', async () => { const q = await nova({ reducedMotion: 'reduce' }); await q.goto(U); await bt(q, 'Conhecer').waitFor(); assert.equal(await q.locator('html').getAttribute('data-movimento'), 'nao'); assert.equal(await q.evaluate(() => document.getAnimations().length), 0); await q.context().close(); });
+await t('500 livros com processador 6x mais lento', async () => {
+  const q = await nova(); await entrar(q);
+  await q.evaluate(() => new Promise((ok) => { const r = indexedDB.open('app-leitura'); r.onsuccess = () => { const x = r.result.transaction('livros', 'readwrite'), s = x.objectStore('livros'); for (let i = 0; i < 500; i++) s.put({ id: 'l' + i, titulo: 'Livro ' + i, autor: 'Autor ' + i % 40, descricao: '', genero: 'G' + i % 9, editora: '', ano: null, paginas: 300, paginaAtual: i % 300, inicio: null, fim: null, status: ['quero', 'lendo', 'concluido'][i % 3], avaliacao: 0, favorito: false, observacoes: '', tipo: 'fisico', capa: 0, criadoEm: i, atualizadoEm: i }); x.oncomplete = () => { r.result.close(); ok(); }; }; }));
+  const c = await q.context().newCDPSession(q); await c.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  let t0 = Date.now(); await q.reload(); await q.locator('.destaque').first().waitFor(); const abre = Date.now() - t0; t0 = Date.now(); await bt(q, 'Biblioteca').click(); await q.locator('.grade > *').nth(499).waitFor({ state: 'attached' }); const bib = Date.now() - t0;
+  const lentos = await q.evaluate(() => new Promise((ok) => { const f = []; let u = performance.now(), i = 0; const passo = () => { const a = performance.now(); f.push(a - u); u = a; scrollBy(0, 60); if (++i < 90) requestAnimationFrame(passo); else ok(f.slice(3).sort((x, y) => x - y)); }; requestAnimationFrame(passo); }));
+  console.log(`   abre em ${abre} ms, biblioteca em ${bib} ms, quadro típico ${lentos[43].toFixed(0)} ms, pior 5% ${lentos[82].toFixed(0)} ms`); assert.ok(abre < 6000 && bib < 5000); await q.context().close();
+});
+await t('nenhum erro de JavaScript durante os testes', async () => assert.deepEqual(erros, []));
+console.log(`\n${n} passaram, ${falhas} falharam`); await b.close(); srv.kill(); process.exit(falhas ? 1 : 0);

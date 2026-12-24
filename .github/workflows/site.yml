@@ -1,0 +1,31 @@
+name: Testar e publicar
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: site, cancel-in-progress: true }
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run tipos
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run teste
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  publicar:
+    # o GitHub Pages gratuito só funciona em repositório público
+    if: ${{ !github.event.repository.private }}
+    needs: testar
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.site.outputs.page_url }}" }
+    steps:
+      - id: site
+        uses: actions/deploy-pages@v4

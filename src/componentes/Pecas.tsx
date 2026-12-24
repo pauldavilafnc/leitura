@@ -1,0 +1,69 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Icone, type NomeIcone } from './Icone';
+import { fecharFolha, useRota, voltar } from '../nav/rota';
+import { dispensar, useEstado } from '../estado/loja';
+import { porcentagem, textoPorcentagem } from '../servicos/calculos';
+import type { Livro } from '../tipos/modelos';
+import { useUrl } from '../servicos/capas';
+
+export function Topo({ titulo, reserva = '/', children }: { titulo: string; reserva?: string; children?: ReactNode }) {
+  return <header className="topo"><button className="redondo" onClick={() => voltar(reserva)} aria-label="Voltar"><Icone n="voltar" /></button><h1>{titulo}</h1><div className="topo-acoes">{children}</div></header>;
+}
+export function Barra({ livro, grossa }: { livro: Pick<Livro, 'paginas' | 'paginaAtual' | 'titulo'>; grossa?: boolean }) {
+  const p = porcentagem(livro);
+  return <div className={`barra${grossa ? ' grossa' : ''}`} role="progressbar" aria-label={`Progresso de ${livro.titulo}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(p ?? 0)} aria-valuetext={textoPorcentagem(livro)}><span style={{ transform: `scaleX(${(p ?? 0) / 100})` }} /></div>;
+}
+/** Painel que sobe da borda inferior. A rota diz se está aberto; Voltar e Esc fecham. */
+export function Folha({ nome, titulo, children, className = '' }: { nome: string; titulo: string; children: ReactNode; className?: string }) {
+  return useRota().folha === nome ? <FolhaAberta titulo={titulo} className={className}>{children}</FolhaAberta> : null;
+}
+function FolhaAberta({ titulo, children, className }: { titulo: string; children: ReactNode; className: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  return (
+    <dialog ref={ref} className={`folha ${className}`} aria-label={titulo} onCancel={(e) => { e.preventDefault(); fecharFolha(); }} onClick={(e) => { if (e.target === e.currentTarget) fecharFolha(); }}>
+      <div className="folha-corpo"><div className="folha-topo"><h2>{titulo}</h2><button className="redondo pequeno" onClick={fecharFolha} aria-label="Fechar"><Icone n="fechar" t={18} /></button></div>{children}</div>
+    </dialog>
+  );
+}
+export function Confirmar({ nome, titulo, texto, botao, fazer }: { nome: string; titulo: string; texto: ReactNode; botao: string; fazer: () => void }) {
+  return <Folha nome={nome} titulo={titulo}><p className="folha-texto">{texto}</p><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" onClick={fazer}>{botao}</button></div></Folha>;
+}
+export function Segmentos<T extends string>({ opcoes, valor, mudar, rotulo }: { opcoes: { id: T; nome: string; icone?: NomeIcone }[]; valor: T; mudar: (v: T) => void; rotulo: string }) {
+  const i = Math.max(0, opcoes.findIndex((o) => o.id === valor));
+  return (
+    <div className="segmentos" role="radiogroup" aria-label={rotulo} style={{ '--n': opcoes.length, '--i': i } as never}>
+      <span className="segmentos-marca" aria-hidden="true" />
+      {opcoes.map((o) => <button key={o.id} role="radio" aria-checked={o.id === valor} onClick={() => mudar(o.id)}>{o.icone && <Icone n={o.icone} t={18} />}<span>{o.nome}</span></button>)}
+    </div>
+  );
+}
+export function Chave({ nome, ajuda, valor, mudar }: { nome: string; ajuda?: string; valor: boolean; mudar: (v: boolean) => void }) {
+  return <button className="linha" role="switch" aria-checked={valor} onClick={() => mudar(!valor)}><span className="linha-texto"><b>{nome}</b>{ajuda && <small>{ajuda}</small>}</span><span className="chave" aria-hidden="true" /></button>;
+}
+export function Linha({ icone, nome, ajuda, fazer, perigo, fim }: { icone?: NomeIcone; nome: string; ajuda?: ReactNode; fazer: () => void; perigo?: boolean; fim?: ReactNode }) {
+  return <button className={`linha${perigo ? ' perigosa' : ''}`} onClick={fazer}>{icone && <span className="linha-icone"><Icone n={icone} t={20} /></span>}<span className="linha-texto"><b>{nome}</b>{ajuda && <small>{ajuda}</small>}</span>{fim ?? <Icone n="seta" t={18} />}</button>;
+}
+export function Contador({ valor, mudar, min = 0, max = 99999, rotulo, passos = [1] }: { valor: number; mudar: (n: number) => void; min?: number; max?: number; rotulo: string; passos?: number[] }) {
+  const por = (n: number) => mudar(Math.min(max, Math.max(min, n)));
+  return (
+    <div className="contador">
+      {[...passos].reverse().map((p) => <button key={-p} type="button" onClick={() => por(valor - p)} disabled={valor <= min} aria-label={`Diminuir ${p}`}>−{p}</button>)}
+      <input inputMode="numeric" aria-label={rotulo} value={valor} onFocus={(e) => e.currentTarget.select()} onChange={(e) => por(Number(e.currentTarget.value.replace(/\D/g, '').slice(0, 5)) || 0)} />
+      {passos.map((p) => <button key={p} type="button" onClick={() => por(valor + p)} disabled={valor >= max} aria-label={`Aumentar ${p}`}>+{p}</button>)}
+    </div>
+  );
+}
+export function Estrelas({ valor, mudar }: { valor: number; mudar?: (n: number) => void }) {
+  return <div className="estrelas" role={mudar ? 'radiogroup' : 'img'} aria-label={mudar ? 'Avaliação' : `Nota ${valor} de 5`}>{[1, 2, 3, 4, 5].map((n) => mudar
+    ? <button key={n} type="button" role="radio" aria-checked={n === valor} aria-label={`${n} de 5`} className={n <= valor ? 'acesa' : ''} onClick={() => mudar(n === valor ? 0 : n)}><Icone n="estrela" t={28} cheio={n <= valor} /></button>
+    : <span key={n} className={n <= valor ? 'acesa' : ''}><Icone n="estrela" t={14} cheio={n <= valor} /></span>)}</div>;
+}
+export function Avatar({ tam = 46 }: { tam?: number }) {
+  const { perfil } = useEstado(); const url = useUrl(perfil?.foto);
+  return <span className="avatar" style={{ width: tam, height: tam, fontSize: tam * .42 }}>{url ? <img src={url} alt="" /> : perfil?.nome ? perfil.nome.trim()[0].toUpperCase() : <Icone n="pessoa" />}</span>;
+}
+export function Avisos() {
+  const { avisos } = useEstado();
+  return <div className="avisos" role="status" aria-live="polite">{avisos.map((a) => <div key={a.id} className={`aviso ${a.tipo}`}><Icone n={a.tipo === 'ok' ? 'ok' : 'fechar'} t={18} /><span>{a.texto}</span>{a.acao && <button onClick={() => { a.acao!.fazer(); dispensar(a.id); }}>{a.acao.nome}</button>}</div>)}</div>;
+}
