@@ -4,6 +4,16 @@ Um refúgio para leitores.
 
 Aplicativo de leitura pessoal em React e TypeScript. Tudo fica no aparelho, em IndexedDB.
 
+## Aplicativo Android
+
+[**Baixar o APK**](https://github.com/pauldavilafnc/leitura/releases/latest/download/ravenhall.apk) (também em Ajustes, Aplicativo, no site).
+
+O aplicativo tem todos os arquivos dentro dele e não usa o navegador. O código nativo fica em `android/` e é montado por `android/montar.sh`, só com as ferramentas do Android SDK. A cada publicação do site, um APK novo é montado, assinado e publicado; o aplicativo instalado avisa e se atualiza.
+
+A assinatura vem do segredo `CHAVE_APK` (Settings, Secrets and variables, Actions). Sem ele, o site é publicado sem APK. **Nunca troque nem perca essa chave**: com outra, o Android não aceita atualizar por cima.
+
+`testes/apk.mjs` instala e usa o aplicativo em um Android 15 virtual; roda no ramo `android` ou pelo botão em Actions.
+
 ## Publicar
 
 Cada envio para a branch `main` roda os testes e, se todos passarem, publica o site no GitHub Pages sozinho (`.github/workflows/site.yml`). Isso exige o repositório público e, em Settings, Pages, a opção Source em "GitHub Actions".

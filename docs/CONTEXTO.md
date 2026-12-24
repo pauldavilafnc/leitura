@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.1.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.2.0.
 
 ## Links
 
@@ -60,6 +60,14 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Ordem e seções da tela inicial podem ser escolhidas em Ajustes.
 - O leitor registra sozinho página e tempo. Pular pelo índice, pela busca ou pelo controle não conta como leitura.
 
+## Aplicativo Android
+
+- APK próprio em `android/` (Java, sem bibliotecas), com o aplicativo inteiro dentro dele. A tela é desenhada pelo componente WebView do Android; não abre Chrome nem depende do site.
+- Partes nativas: lembretes pelo despertador (tocam com o aplicativo fechado), escolha e gravação de arquivos, tela cheia, tela acesa, rotação, vibração, notificações e atualização.
+- Atualiza junto com o site: `.github/workflows/site.yml` monta, assina e publica no site (`ravenhall.apk`, `apk.json`) e em Releases.
+- Os dados do APK são separados dos do navegador. A passagem é por backup.
+- `src/servicos/nativo.ts` é a única porta entre a interface e o Android.
+
 ## Decisões que devem ser mantidas
 
 1. Nenhum botão sem função. Seções não prontas ficam fora do menu, controladas por `RECURSOS` em `src/config.ts`.
@@ -101,7 +109,7 @@ React 19, TypeScript, CSS próprio, esbuild e PDF.js. A leitura de EPUB e de ZIP
 | `src/temas/` | cores, contraste, fundo e corvo |
 | `src/leitor/` | motor de leitura, busca, importação e formatos |
 | `src/componentes/`, `src/paginas/`, `src/estilos/` | interface |
-| `testes/` | 19 testes de cálculo, 30 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
+| `testes/` | 19 testes de cálculo, 31 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
 
 Cada envio à branch `main` roda os testes e só publica se todos passarem.
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { primeiroAcesso, semIntro } from './apoio.mjs';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import os from 'node:os'; import path from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.NODE_PATH ? process.env.NODE_PATH + '/' : import.meta.url)('playwright');
@@ -100,6 +100,12 @@ await t('cinco cores quadradas sem nome; cor antiga vira a padrão; foto do perf
   const q = await nova(); await entrar(q); await ir(q, '#/ajustes/aparencia'); const g = q.getByRole('radiogroup', { name: 'Cor principal' }); assert.equal(await g.getByRole('radio').count(), 5); assert.equal((await g.innerText()).trim(), ''); await g.getByRole('radio', { name: 'Azul' }).click(); await q.waitForTimeout(200);
   await q.evaluate(() => new Promise((ok) => { const r = indexedDB.open('app-leitura'); r.onsuccess = () => { const s = r.result.transaction('chaves', 'readwrite').objectStore('chaves'), x = s.get('ajustes'); x.onsuccess = () => { s.put({ ...x.result, cor: 'dourado' }, 'ajustes').onsuccess = () => { r.result.close(); ok(); }; }; }; })); await q.reload(); assert.ok(await q.getByRole('radio', { name: 'Ravenhall' }).isChecked());
   await ir(q, '#/ajustes?f=perfil'); for (const l of [320, 360, 800]) { await q.setViewportSize({ width: l, height: 740 }); const [a, b2] = [await bt(q, 'Escolher foto').boundingBox(), await q.locator('.folha-corpo').boundingBox()]; assert.ok(Math.abs(a.x + a.width / 2 - b2.x - b2.width / 2) < 1.5, `${l}: fora do centro`); } await q.context().close();
+});
+await t('Ajustes oferece o APK publicado e o arquivo baixado é o próprio APK', async () => {
+  const q = await nova(); await entrar(q); await q.evaluate(() => navigator.serviceWorker.ready.then(() => 0)); await q.reload(); await ir(q, '#/ajustes/aplicativo'); await bt(q, 'Instalar no celular').waitFor();
+  writeFileSync('dist/apk.json', JSON.stringify({ versao: '9.9.9.7', codigo: 7, bytes: 3_600_000 })); writeFileSync('dist/ravenhall.apk', 'PK-de-teste');
+  try { await ir(q, '#/ajustes'); await bt(q, 'Aplicativo').click(); await q.getByText('APK 9.9.9.7, 4 MB').waitFor(); await bt(q, 'Baixar para Android', false).click(); if (process.env.FOTO) await q.screenshot({ path: `${process.env.FOTO}/apk.png` }); const d = q.waitForEvent('download'); await q.getByRole('link', { name: 'Baixar APK' }).click(); const f = path.join(tmp, 'x.apk'); await (await d).saveAs(f); assert.equal(readFileSync(f, 'utf8'), 'PK-de-teste'); assert.equal((await d).suggestedFilename(), 'ravenhall-9.9.9.7.apk'); }
+  finally { rmSync('dist/apk.json'); rmSync('dist/ravenhall.apk'); } await q.context().close();
 });
 await t('movimento reduzido do sistema desliga animações', async () => { const q = await nova({ reducedMotion: 'reduce' }); await q.goto(U); await bt(q, 'Começar').waitFor(); assert.equal(await q.locator('html').getAttribute('data-movimento'), 'nao'); assert.equal(await q.evaluate(() => document.getAnimations().length), 0); await q.context().close(); });
 await t('500 livros com processador 6x mais lento', async () => {

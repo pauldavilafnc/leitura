@@ -17,6 +17,17 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run teste
+      # O aplicativo Android sai do mesmo código do site, com o número da publicação como código de versão.
+      - name: Montar e assinar o APK
+        env: { CHAVE_APK: "${{ secrets.CHAVE_APK }}" }
+        run: |
+          if [ -z "$CHAVE_APK" ]; then echo "::warning::Falta o segredo CHAVE_APK. O site será publicado sem o APK."; exit 0; fi
+          V=$(sed -n "s/.*versao: '\([0-9.]*\)'.*/\1/p" src/config.ts).${{ github.run_number }}
+          android/montar.sh "$RUNNER_TEMP/ravenhall.apk" ${{ github.run_number }} "$V"
+          mv "$RUNNER_TEMP/ravenhall.apk" dist/ravenhall.apk
+          printf '{"versao":"%s","codigo":%s,"bytes":%s}' "$V" ${{ github.run_number }} "$(stat -c %s dist/ravenhall.apk)" > dist/apk.json; cat dist/apk.json
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: "dist/*apk*", if-no-files-found: ignore }
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   publicar:
@@ -29,3 +40,19 @@ jobs:
     steps:
       - id: site
         uses: actions/deploy-pages@v4
+  lancar:
+    # deixa o mesmo APK em Releases, sempre no mesmo endereço
+    needs: publicar
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: apk }
+      - run: |
+          [ -f ravenhall.apk ] || { echo "Sem APK nesta publicação."; exit 0; }
+          V=$(jq -r .versao apk.json); NOTA="Aplicativo Android do Ravenhall, versão $V. Baixe o arquivo ravenhall.apk e abra no celular. Funciona do Android 8 em diante."
+          gh release view android >/dev/null 2>&1 || gh release create android --target main --title "Ravenhall para Android" --notes "$NOTA"
+          gh release upload android ravenhall.apk --clobber
+          gh release edit android --title "Ravenhall para Android $V" --notes "$NOTA" --latest
