@@ -1,6 +1,6 @@
 import type { Ajustes } from '../tipos/modelos';
 import { paleta, variaveis } from './cores';
-import { desenharFita } from './fita';
+import { desenharFita, desenharPapel } from './fita';
 
 const sistemaEscuro = matchMedia('(prefers-color-scheme: dark)');
 const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,6 +20,7 @@ export function aplicarTema(a: Ajustes) {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa
   try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); } catch { /* modo privado */ }
+  if (!raiz.style.getPropertyValue('--grao')) for (const [k, t] of [['--grao', 128], ['--textura', 256]] as const) raiz.style.setProperty(k, `url("${desenharPapel(t, k === '--textura')}")`);
   const chave = `${a.cor}-${escuro}`;
   if (chave !== chaveFita) {
     chaveFita = chave;

@@ -10,6 +10,7 @@ import { vibrar } from '../servicos/aparelho';
 import { Confirmar, Estrelas, Folha, Segmentos, Topo, Chave } from '../componentes/Pecas';
 import { Capa } from '../componentes/Capa';
 import { Recorte } from '../componentes/Recorte';
+import { Importar } from '../componentes/Importar';
 import { Icone } from '../componentes/Icone';
 
 const GENEROS = ['Romance', 'Fantasia', 'Ficção científica', 'Suspense', 'Terror', 'Policial', 'Aventura', 'Biografia', 'História', 'Autoajuda', 'Negócios', 'Religião', 'Poesia', 'HQ e mangá', 'Clássico', 'Técnico'];
@@ -50,6 +51,7 @@ export function FormLivro({ id }: { id?: string }) {
   const lido = l.status !== 'quero';
   return (
     <main className="pagina form"><Topo titulo={id ? 'Editar livro' : 'Adicionar livro'} reserva="/biblioteca">{!id && l.titulo && <button className="botao texto" onClick={() => abrirFolha('limpar')}>Limpar</button>}</Topo>
+      {!id && <><Importar /><h2 className="ou">Ou cadastre à mão</h2></>}
       <form onSubmit={(e) => { e.preventDefault(); void salvar(); }}>
         <section className="form-capa cartao">
           {capa ? <span className="capa">{url && <img src={url} alt="Capa escolhida" />}</span> : <Capa tam="cheia" livro={{ ...l, titulo: l.titulo || 'Nome do livro', autor: l.autor, capa: capa === null ? 0 : l.capa }} />}

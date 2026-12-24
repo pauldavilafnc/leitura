@@ -1,15 +1,15 @@
 {
   "name": "app-de-leitura",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node build.mjs --servir",
     "build": "node build.mjs",
     "tipos": "tsc --noEmit",
-    "teste": "node testes/unidade.mjs && node testes/navegador.mjs"
+    "teste": "node testes/unidade.mjs && node testes/navegador.mjs && node testes/leitor.mjs"
   },
-  "dependencies": { "react": "19.2.8", "react-dom": "19.2.8" },
+  "dependencies": { "pdfjs-dist": "6.2.108", "react": "19.2.8", "react-dom": "19.2.8" },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

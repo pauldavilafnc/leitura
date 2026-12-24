@@ -1,3 +1,5 @@
+import { PREFS_PADRAO, type Formato, type PrefsLeitor } from '../leitor/tipos';
+
 export type StatusLivro = 'quero' | 'lendo' | 'pausado' | 'abandonado' | 'concluido';
 export type Dia = string; // AAAA-MM-DD, no fuso do aparelho
 
@@ -20,6 +22,8 @@ export interface Livro {
   tipo: 'fisico' | 'digital';
   /** Muda a cada troca de capa; 0 = sem capa personalizada. */
   capa: number;
+  /** Presente quando há um arquivo para ler no aplicativo. */
+  arquivo?: { formato: Formato; nome: string; tamanho: number };
   criadoEm: number;
   atualizadoEm: number;
 }
@@ -60,6 +64,7 @@ export interface Ajustes {
   /** Ordem das seções da tela inicial, pronta para ser personalizada. */
   secoesInicio: string[];
   ultimoBackup: number;
+  leitor: PrefsLeitor;
 }
 
 export interface Perfil { nome: string; foto: Blob | null; criadoEm: number }
@@ -81,5 +86,5 @@ export const nomeStatus = (s: StatusLivro) => STATUS.find((x) => x.id === s)!.no
 export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', movimento: true, mascote: true, metaDiaria: 20,
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
-  secoesInicio: ['continuar', 'meta', 'resumo', 'recentes', 'favoritos', 'atividade'], ultimoBackup: 0,
+  secoesInicio: ['continuar', 'meta', 'resumo', 'recentes', 'favoritos', 'atividade'], ultimoBackup: 0, leitor: PREFS_PADRAO,
 };

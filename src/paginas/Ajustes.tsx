@@ -11,7 +11,10 @@ import { Corvo } from '../componentes/Corvo';
 import { CORES } from '../temas/cores';
 import { cortar, prepararImagem, TIPOS_IMAGEM } from '../servicos/imagem';
 import { conferirSenha } from '../servicos/senha';
-import { gerarBackup } from '../servicos/backup';
+import { gerarBackup, gerarPacote } from '../servicos/backup';
+import { ler } from '../db/banco';
+import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
+import { PainelLeitor } from '../componentes/PainelLeitor';
 import { diaDe, hoje, diaBonito } from '../servicos/datas';
 import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
 
@@ -22,11 +25,13 @@ export function Ajustes() {
   const [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), [indo, setIndo] = useState(false), [espaco, setEspaco] = useState<number | null>(null), [frase, setFrase] = useState('');
   const arq = useRef<HTMLInputElement>(null), pode = useSyncExternalStore(assinarInstalacao, podeInstalar);
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
-  const exportar = async () => {
+  const comArquivo = livros.filter((l) => l.arquivo).length;
+  const exportar = async (completo = false) => {
     setIndo(true);
     await tentar(async () => {
-      const e = pegar(), agora = Date.now(), b = await gerarBackup(e.perfil, { ...e.ajustes, ultimoBackup: agora }, e.livros, e.sessoes);
-      await salvarArquivo(`${CONFIG.nome.toLowerCase()}-backup-${hoje()}.json`, b);
+      const e = pegar(), agora = Date.now(), b = await gerarBackup(e.perfil, { ...e.ajustes, ultimoBackup: agora }, e.livros, e.sessoes, e.marcas);
+      const nome = `${CONFIG.nome.toLowerCase()}-${completo ? 'completo' : 'backup'}-${hoje()}`;
+      await salvarArquivo(completo ? `${nome}.zip` : `${nome}.json`, completo ? await gerarPacote(b, e.livros, (id) => ler<ArquivoLivro>('arquivos', id)) : b);
       await ajustar({ ultimoBackup: agora }); avisar('Backup exportado');
     });
     setIndo(false);
@@ -37,12 +42,12 @@ export function Ajustes() {
       <Grupo titulo="Aparência"><Linha icone="paleta" nome="Tema e cor" ajuda={`${{ claro: 'Claro', escuro: 'Escuro', sistema: 'Igual ao celular' }[ajustes.tema]}, ${CORES.find((c) => c.id === ajustes.cor)!.nome.toLowerCase()}`} fazer={() => abrirFolha('aparencia')} />
         <div className="linha-bloco"><b>Efeito de vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /><small>{{ leve: 'Sem desfoque. O mais rápido em celulares simples.', equilibrado: 'Desfoque só na barra e nos painéis.', intenso: 'Desfoque também nos cartões. Pode pesar em celulares simples.' }[ajustes.vidro]}</small></div>
         <Chave nome="Animações" ajuda="Desligue para reduzir os movimentos" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome={`Mostrar ${CONFIG.mascote}, o corvo`} valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Grupo>
-      <Grupo titulo="Leitura"><Linha icone="gota" nome="Meta diária" ajuda={`${ajustes.metaDiaria} páginas por dia`} fazer={() => abrirFolha('meta')} /></Grupo>
+      <Grupo titulo="Leitura"><Linha icone="gota" nome="Meta diária" ajuda={`${ajustes.metaDiaria} páginas por dia`} fazer={() => abrirFolha('meta')} /><Linha icone="livro" nome="Leitor" ajuda="Letra, cores, margens e virada de página" fazer={() => abrirFolha('leitor')} /></Grupo>
       <Grupo titulo="Segurança">{seguranca ? <>
         <Linha icone="cadeado" nome="Alterar senha" fazer={() => abrirFolha('senha')} /><Linha icone="fechar" nome="Remover senha" ajuda="O aplicativo passa a abrir direto" fazer={() => abrirFolha('sem-senha')} />
         <div className="linha-bloco"><b>Pedir a senha de novo</b><div className="opcoes">{([[0, 'Ao sair'], [5, 'Após 5 min'], [30, 'Após 30 min'], [-1, 'Só ao abrir']] as const).map(([v, n]) => <button key={v} aria-pressed={ajustes.bloquearApos === v} onClick={() => ajustar({ bloquearApos: v })}>{n}</button>)}</div></div>
         <Linha icone="olhoFechado" nome="Bloquear agora" fazer={bloquear} /></> : <Linha icone="cadeado" nome="Criar senha" ajuda="Pede uma senha para abrir o aplicativo" fazer={() => abrirFolha('senha')} />}</Grupo>
-      <Grupo titulo="Dados"><Linha icone="baixar" nome={indo ? 'Preparando backup…' : 'Exportar backup JSON'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : 'Você ainda não fez nenhum'} fazer={() => { if (!indo) void exportar(); }} /><Linha icone="subir" nome="Restaurar backup" ajuda="Juntar com o atual ou substituir" fazer={() => abrirFolha('restaurar')} /><Linha icone="livros" nome="Limpar biblioteca" ajuda="Apaga livros, capas e histórico" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" ajuda="Volta ao primeiro acesso" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Grupo>
+      <Grupo titulo="Dados"><Linha icone="baixar" nome={indo ? 'Preparando backup…' : 'Exportar backup JSON'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : 'Você ainda não fez nenhum'} fazer={() => { if (!indo) void exportar(); }} />{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando pacote…' : 'Exportar pacote completo'} ajuda={`ZIP com o backup e ${comArquivo === 1 ? '1 arquivo' : `${comArquivo} arquivos`} de livro`} fazer={() => { if (!indo) void exportar(true); }} />}<Linha icone="subir" nome="Restaurar backup" ajuda="JSON ou pacote ZIP" fazer={() => abrirFolha('restaurar')} /><Linha icone="livros" nome="Limpar biblioteca" ajuda="Apaga livros, arquivos, marcas e histórico" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" ajuda="Volta ao primeiro acesso" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Grupo>
       <Grupo titulo="Aplicativo">{!instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" ajuda="Abre em tela cheia e funciona sem internet" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}<Linha icone="marcador" nome={`Sobre o ${CONFIG.nome}`} ajuda={`Versão ${CONFIG.versao}${espaco ? `, ${espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB usados` : ''}`} fazer={() => abrirFolha('sobre')} /></Grupo>
 
       <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><Avatar tam={104} /><div className="lado-a-lado"><button type="button" className="botao vidro" onClick={() => arq.current?.click()}>{perfil?.foto ? 'Trocar foto' : 'Escolher foto'}</button>{perfil?.foto && <button type="button" className="botao vidro perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover</button>}</div></div>
@@ -53,10 +58,11 @@ export function Ajustes() {
       <Folha nome="senha" titulo={seguranca ? 'Alterar senha' : 'Criar senha'}><TrocarSenha exige={!!seguranca} modo="trocar" /></Folha>
       <Folha nome="sem-senha" titulo="Remover senha"><TrocarSenha exige modo="remover" /></Folha>
       <Folha nome="restaurar" titulo="Restaurar backup"><Restaurar pronto={fecharFolha} /></Folha>
-      <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length} livro(s), as capas e todo o histórico serão apagados. Seu perfil e os ajustes ficam. Isso não pode ser desfeito.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { await limparBiblioteca(); fecharFolha(); avisar('Biblioteca limpa'); })} />
+      <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length} livro(s), os arquivos, as capas, as marcas e todo o histórico serão apagados. Seu perfil e os ajustes ficam. Isso não pode ser desfeito.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { await limparBiblioteca(); fecharFolha(); avisar('Biblioteca limpa'); })} />
       <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, capas, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta. Se quiser guardar algo, exporte um backup antes.</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha>
       <Folha nome="instalar" titulo="Instalar no celular"><div className="pilha"><p className="folha-texto">O navegador ainda não ofereceu a instalação automática. Você pode instalar pelo menu:</p><ol className="passos"><li>Toque nos três pontos do navegador.</li><li>Escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.</li><li>Confirme. O ícone do corvo aparece junto dos outros aplicativos.</li></ol></div></Folha>
-      <Folha nome="sobre" titulo={CONFIG.nome}><div className="pilha sobre">{ajustes.mascote && <Corvo pose="lendo" tam={200} />}<p className="folha-texto">{CONFIG.descricao} Nada é enviado para a internet.</p><dl><div><dt>Versão</dt><dd>{CONFIG.versao}</dd></div><div><dt>Construído até</dt><dd>{CONFIG.etapa}</dd></div><div><dt>Ainda por vir</dt><dd>Leitor, notas, lembretes e estatísticas</dd></div></dl></div></Folha>
+      <Folha nome="leitor" titulo="Leitor"><div className="amostra" style={{ '--l-fundo': (ajustes.leitor.papel === 'proprio' ? ajustes.leitor : PAPEIS[ajustes.leitor.papel]).fundo } as never}><p className="conteudo" style={{ '--l-tinta': (ajustes.leitor.papel === 'proprio' ? ajustes.leitor : PAPEIS[ajustes.leitor.papel]).tinta, '--l-tam': `${ajustes.leitor.tamanho}px`, '--l-linhas': ajustes.leitor.linhas, '--l-fonte': FONTES.find((f) => f.id === ajustes.leitor.fonte)!.css, '--l-alinhar': ajustes.leitor.alinhar === 'justificado' ? 'justify' : 'left' } as never}>O corvo pousou na estante e escolheu, com calma, a próxima página.</p></div><PainelLeitor prefs={ajustes.leitor} mudar={(p) => ajustar({ leitor: { ...ajustes.leitor, ...p } })} /></Folha>
+      <Folha nome="sobre" titulo={CONFIG.nome}><div className="pilha sobre">{ajustes.mascote && <Corvo pose="lendo" tam={200} />}<p className="folha-texto">{CONFIG.descricao} Nada é enviado para a internet.</p><dl><div><dt>Versão</dt><dd>{CONFIG.versao}</dd></div><div><dt>Construído até</dt><dd>{CONFIG.etapa}</dd></div><div><dt>Ainda por vir</dt><dd>MOBI e AZW3, notas, lembretes e estatísticas</dd></div></dl></div></Folha>
     </main>);
 }
 function TrocarSenha({ exige, modo }: { exige: boolean; modo: 'trocar' | 'remover' }) {

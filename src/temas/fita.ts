@@ -34,3 +34,11 @@ export function desenharFita(p: Paleta, escuro: boolean, L = 216, A = 432): HTML
   g.putImageData(img, 0, 0);
   return c;
 }
+
+/** Ladrilhos de papel gerados na hora: fibras longas (textura) ou pontos finos (granulado). */
+export function desenharPapel(t: number, fibras: boolean): string {
+  const c = document.createElement('canvas'); c.width = c.height = t; const g = c.getContext('2d')!; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  if (fibras) { for (let i = 0; i < 900; i++) { const x = r() * t, y = r() * t, a = r() * 7, l = 6 + r() * 26; g.strokeStyle = `rgb(110 80 40 / ${.03 + r() * .08})`; g.lineWidth = .6 + r(); for (const dx of [0, -t]) for (const dy of [0, -t]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.quadraticCurveTo(x + dx + Math.cos(a) * l * .5 + r() * 5, y + dy + Math.sin(a) * l * .5, x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g.stroke(); } } }
+  else { const d = g.createImageData(t, t); for (let i = 0; i < d.data.length; i += 4) { const v = r() < .5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = r() * 46; } g.putImageData(d, 0, 0); }
+  return c.toDataURL('image/png');
+}

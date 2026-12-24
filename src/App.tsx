@@ -29,6 +29,7 @@ export function App() {
   if (e.bloqueado) return <Fundo><Trava /><Avisos /></Fundo>;
   if (!e.perfil) return <Fundo><BoasVindas /><Avisos /></Fundo>;
   const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes /> : <Perdida />;
+  if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a;
   return (
     <Fundo><div className="casca"><nav className="nav" aria-label="Principal"><div className="nav-marca"><Corvo pose="busto" tam={44} /><b>{CONFIG.nome}</b></div>
@@ -37,6 +38,14 @@ export function App() {
       <FolhasProgresso /><FolhaMeta /><Avisos /></Fundo>);
 }
 const Fundo = ({ children }: { children: ReactNode }) => <><div className="fundo" aria-hidden="true" />{children}</>;
+/** O leitor é a parte mais pesada do aplicativo; só é carregado quando um livro é aberto. */
+let modulo: typeof import('./paginas/Leitor') | null = null;
+function LeitorTardio({ id }: { id: string }) {
+  const [m, setM] = useState(() => modulo), [erro, setErro] = useState(false);
+  useEffect(() => { if (!m) import('./paginas/Leitor').then((x) => { modulo = x; setM(() => x); }, () => setErro(true)); }, []);
+  if (erro) return <main className="leitor-aviso"><div className="nada"><h2>O leitor não carregou</h2><p>Confira a conexão e recarregue.</p><button className="botao cor" onClick={() => location.reload()}>Recarregar</button></div></main>;
+  return m ? <m.Leitor key={id} id={id} /> : <main className="leitor-aviso"><Tinteiro nivel={.5} tam={96} /></main>;
+}
 const Perdida = () => { useEffect(() => trocar('/'), []); return null; };
 function FolhaMeta() { return <Folha nome="meta" titulo="Meta diária"><Meta /></Folha>; }
 function Meta() {

@@ -1,20 +1,21 @@
 import { useSyncExternalStore } from 'react';
 import type { Ajustes, Capa, Livro, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
 import { AJUSTES_PADRAO } from '../tipos/modelos';
-import { gravarChave, ler, lerTodos, LOJAS, transacao } from '../db/banco';
+import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
 import { aplicarTema } from '../temas/aplicar';
 import { hoje } from '../servicos/datas';
 import { juntar, type BackupLido } from '../servicos/backup';
 import { esquecerCapas } from '../servicos/capas';
+import { arrumarPrefs, type ArquivoLivro, type Leitura, type Marca } from '../leitor/tipos';
 
 export interface Estado {
   fase: 'carregando' | 'pronto' | 'erro'; erro: string;
   perfil: Perfil | null; ajustes: Ajustes; seguranca: Seguranca | null; bloqueado: boolean;
-  livros: Livro[]; sessoes: Sessao[]; avisos: Aviso[];
+  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; avisos: Aviso[];
 }
 export interface Aviso { id: number; texto: string; tipo: 'ok' | 'erro'; acao?: { nome: string; fazer: () => void } }
 
-let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], avisos: [] };
+let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], avisos: [] };
 const ouvintes = new Set<() => void>();
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach((f) => f()); };
 export const pegar = () => estado;
@@ -42,12 +43,12 @@ export async function tentar(fazer: () => Promise<unknown>): Promise<boolean> {
 /* ---------- início ---------- */
 export async function iniciar() {
   try {
-    const [perfil, ajustes, seguranca, livros, sessoes] = await Promise.all([
-      ler<Perfil>('chaves', 'perfil'), ler<Ajustes>('chaves', 'ajustes'), ler<Seguranca>('chaves', 'seguranca'), lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'),
+    const [perfil, ajustes, seguranca, livros, sessoes, marcas] = await Promise.all([
+      ler<Perfil>('chaves', 'perfil'), ler<Ajustes>('chaves', 'ajustes'), ler<Seguranca>('chaves', 'seguranca'), lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'),
     ]);
-    const aj = { ...AJUSTES_PADRAO, ...ajustes };
+    const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
     aplicarTema(aj);
-    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes });
+    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas });
   } catch (e) {
     console.error(e); aplicarTema(AJUSTES_PADRAO);
     mudar({ fase: 'erro', erro: 'O navegador não liberou o armazenamento local. Isso acontece em abas anônimas ou com o armazenamento cheio.' });
@@ -98,12 +99,13 @@ export async function salvarLivro(livro: Livro, capa?: Omit<Capa, 'id'> | null) 
 export async function mudarLivro(id: string, p: Partial<Livro>) { const l = porId(id); if (l) await salvarLivro({ ...l, ...p }); }
 
 export async function excluirLivro(id: string) {
-  const minhas = estado.sessoes.filter((s) => s.livroId === id);
-  await transacao(['livros', 'capas', 'sessoes'], (loja) => {
-    loja('livros').delete(id); loja('capas').delete(id); minhas.forEach((s) => loja('sessoes').delete(s.id));
+  const minhas = estado.sessoes.filter((s) => s.livroId === id), marcas = estado.marcas.filter((m) => m.livroId === id);
+  await transacao(['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'], (loja) => {
+    for (const n of ['livros', 'capas', 'arquivos', 'leituras'] as const) loja(n).delete(id);
+    minhas.forEach((s) => loja('sessoes').delete(s.id)); marcas.forEach((m) => loja('marcas').delete(m.id));
   });
   esquecerCapas(id);
-  mudar({ livros: estado.livros.filter((l) => l.id !== id), sessoes: estado.sessoes.filter((s) => s.livroId !== id) });
+  mudar({ livros: estado.livros.filter((l) => l.id !== id), sessoes: estado.sessoes.filter((s) => s.livroId !== id), marcas: estado.marcas.filter((m) => m.livroId !== id) });
 }
 /** Datas e página coerentes quando só o status muda. */
 export function aoMudarStatus(l: Livro, status: StatusLivro): Partial<Livro> {
@@ -133,32 +135,53 @@ export async function registrarProgresso(id: string, pagina: number, minutos: nu
 export async function desfazerUltima(id: string) {
   const l = porId(id), s = estado.sessoes.filter((x) => x.livroId === id).sort((a, b) => b.quando - a.quando)[0];
   if (!l || !s) return;
-  const novo: Livro = { ...l, paginaAtual: s.de, status: s.statusAntes, fim: s.statusAntes === 'concluido' ? l.fim : null, atualizadoEm: Date.now() };
+  const releitura = l.status === 'concluido' && s.statusAntes === 'concluido';
+  const novo: Livro = { ...l, paginaAtual: releitura ? l.paginaAtual : s.de, status: s.statusAntes, fim: s.statusAntes === 'concluido' ? l.fim : null, atualizadoEm: Date.now() };
   await transacao(['livros', 'sessoes'], (loja) => { loja('livros').put(novo); loja('sessoes').delete(s.id); });
   mudar({ livros: trocarNaLista(novo), sessoes: estado.sessoes.filter((x) => x.id !== s.id) });
 }
+/* ---------- leitor ---------- */
+export async function salvarArquivo(livro: Livro, arquivo: ArquivoLivro, capa?: Omit<Capa, 'id'> | null) {
+  const l: Livro = { ...livro, atualizadoEm: Date.now(), capa: capa ? Date.now() : livro.capa };
+  await transacao(['livros', 'capas', 'arquivos'], (loja) => { loja('livros').put(l); loja('arquivos').put(arquivo); if (capa) loja('capas').put({ ...capa, id: l.id }); });
+  if (capa) esquecerCapas(l.id);
+  mudar({ livros: trocarNaLista(l) });
+}
+/** Chamado durante a leitura: posição, página do livro e sessão do dia entram juntas ou não entram. */
+export async function salvarLeitura(leitura: Leitura, pagina: number | null, sessao: Sessao | null) {
+  const l = porId(leitura.id); if (!l) return;
+  const muda = pagina !== null && l.status !== 'concluido' && (pagina !== l.paginaAtual || l.status !== 'lendo');
+  const novo: Livro = muda ? { ...l, paginaAtual: pagina!, status: 'lendo', inicio: l.inicio ?? hoje(), fim: null, atualizadoEm: Date.now() } : l;
+  await transacao(['livros', 'leituras', 'sessoes'], (loja) => { loja('leituras').put(leitura); if (muda) loja('livros').put(novo); if (sessao) loja('sessoes').put(sessao); });
+  if (muda || sessao) mudar({ livros: muda ? trocarNaLista(novo) : estado.livros, sessoes: sessao ? [...estado.sessoes.filter((s) => s.id !== sessao.id), sessao] : estado.sessoes });
+}
+export async function salvarMarca(m: Marca) { await transacao(['marcas'], (l) => { l('marcas').put(m); }); mudar({ marcas: [...estado.marcas.filter((x) => x.id !== m.id), m] }); }
+export async function excluirMarca(id: string) { await transacao(['marcas'], (l) => { l('marcas').delete(id); }); mudar({ marcas: estado.marcas.filter((x) => x.id !== id) }); }
+
 /* ---------- dados ---------- */
+const DE_LIVROS = ['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'] as const satisfies readonly Loja[];
 export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
-  const usar = modo === 'juntar' ? juntar(estado, b) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, novos: b.livros.length, atualizados: 0 };
+  const usar = modo === 'juntar' ? juntar(estado, b) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, novos: b.livros.length, atualizados: 0 };
   const comPerfil = modo === 'substituir' || !estado.perfil;
   const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? b.ajustes : estado.ajustes;
-  await transacao(['livros', 'capas', 'sessoes', 'chaves'], (loja) => {
-    if (modo === 'substituir') { loja('livros').clear(); loja('capas').clear(); loja('sessoes').clear(); }
+  await transacao(LOJAS, (loja) => {
+    if (modo === 'substituir') for (const n of DE_LIVROS) loja(n).clear();
     usar.livros.forEach((l) => { loja('livros').put(l); if (!l.capa) loja('capas').delete(l.id); });
     usar.capas.forEach((c) => loja('capas').put(c)); usar.sessoes.forEach((s) => loja('sessoes').put(s));
+    usar.marcas.forEach((m) => loja('marcas').put(m)); usar.leituras.forEach((x) => loja('leituras').put(x)); usar.arquivos.forEach((a) => loja('arquivos').put(a));
     if (perfil) loja('chaves').put(perfil, 'perfil'); loja('chaves').put(ajustes, 'ajustes');
   });
   esquecerCapas();
-  const [livros, sessoes] = await Promise.all([lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes')]);
-  aplicarTema(ajustes); mudar({ livros, sessoes, perfil, ajustes });
+  const [livros, sessoes, marcas] = await Promise.all([lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas')]);
+  aplicarTema(ajustes); mudar({ livros, sessoes, marcas, perfil, ajustes });
   return { novos: usar.novos, atualizados: usar.atualizados };
 }
 export async function limparBiblioteca() {
-  await transacao(['livros', 'capas', 'sessoes'], (loja) => { loja('livros').clear(); loja('capas').clear(); loja('sessoes').clear(); });
-  esquecerCapas(); mudar({ livros: [], sessoes: [] });
+  await transacao(DE_LIVROS, (loja) => DE_LIVROS.forEach((n) => loja(n).clear()));
+  esquecerCapas(); mudar({ livros: [], sessoes: [], marcas: [] });
 }
 export async function apagarTudo() {
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
   esquecerCapas(); marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
-  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
+  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

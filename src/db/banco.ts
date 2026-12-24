@@ -11,9 +11,14 @@ const MIGRACOES: ((db: IDBDatabase, tx: IDBTransaction) => void)[] = [
     db.createObjectStore('capas', { keyPath: 'id' });
     db.createObjectStore('sessoes', { keyPath: 'id' }).createIndex('livro', 'livroId');
   },
+  (db) => {
+    db.createObjectStore('arquivos', { keyPath: 'id' });  // EPUB, PDF e TXT importados
+    db.createObjectStore('leituras', { keyPath: 'id' });  // onde parou e preferências por livro
+    db.createObjectStore('marcas', { keyPath: 'id' });    // marcadores, destaques e comentários
+  },
 ];
-export type Loja = 'chaves' | 'livros' | 'capas' | 'sessoes';
-export const LOJAS: Loja[] = ['chaves', 'livros', 'capas', 'sessoes'];
+export type Loja = 'chaves' | 'livros' | 'capas' | 'sessoes' | 'arquivos' | 'leituras' | 'marcas';
+export const LOJAS: Loja[] = ['chaves', 'livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'];
 
 let conexao: Promise<IDBDatabase> | null = null;
 
@@ -38,10 +43,10 @@ function abrir(): Promise<IDBDatabase> {
 const pedido = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, falha) => { r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); });
 
 /** Executa tudo em uma única transação: ou grava tudo, ou não grava nada. */
-export async function transacao(lojas: Loja[], escrever: (loja: (l: Loja) => IDBObjectStore) => void): Promise<void> {
+export async function transacao(lojas: readonly Loja[], escrever: (loja: (l: Loja) => IDBObjectStore) => void): Promise<void> {
   const db = await abrir();
   return new Promise((ok, falha) => {
-    const tx = db.transaction(lojas, 'readwrite');
+    const tx = db.transaction([...lojas], 'readwrite');
     tx.oncomplete = () => ok();
     tx.onerror = () => falha(tx.error);
     tx.onabort = () => falha(tx.error ?? new Error('Gravação cancelada.'));
