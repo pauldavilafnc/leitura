@@ -6,7 +6,7 @@ permissions: { contents: write }
 concurrency: { group: apk-teste, cancel-in-progress: true }
 jobs:
   emulador:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -20,17 +20,20 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-          SDK=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-34;google_apis;x86_64'
-          yes | $SDK/sdkmanager --install "$I" emulator platform-tools > /dev/null || true
+          SDK=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-35;google_apis;x86_64'
+          yes | $SDK/sdkmanager --install "$I" platform-tools > /dev/null || true
+          # a versão 37.3.10 do emulador cai sozinha em máquina sem placa de vídeo; esta é estável
+          curl -fsSL https://dl.google.com/android/repository/emulator-linux_x64-13610412.zip -o /tmp/emulador.zip && mkdir -p $HOME/emu && unzip -q /tmp/emulador.zip -d $HOME/emu
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
           echo no | $SDK/avdmanager create avd -n t -k "$I" -d pixel_4a --force
           printf 'hw.lcd.width=720\nhw.lcd.height=1640\nhw.lcd.density=280\nhw.ramSize=3072\nhw.keyboard=yes\n' >> ~/.android/avd/t.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -verbose > /tmp/emulador.log 2>&1 &
+          nohup $HOME/emu/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 4096 > /tmp/emulador.log 2>&1 &
           $ANDROID_HOME/platform-tools/adb wait-for-device; for i in $(seq 90); do pgrep -f qemu-system >/dev/null || { echo "emulador caiu"; tail -30 /tmp/emulador.log; exit 1; }; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 25; $ANDROID_HOME/platform-tools/adb devices
           export PATH=$ANDROID_HOME/platform-tools:$PATH; node testes/apk.mjs /tmp/a.apk /tmp/b.apk || { echo '--- emulador'; pgrep -af qemu | cut -c1-120; free -m; tail -40 /tmp/emulador.log | cut -c1-200; sudo dmesg | tail -15; ls -la /tmp/android-*/ 2>/dev/null | head; exit 1; }
       - name: Guardar as capturas no ramo telas-apk
         if: always()
         run: |
-          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
           mkdir -p /tmp/telas /tmp/telas-jpg; cd /tmp/telas-jpg
           for f in /tmp/telas/*.png; do ffmpeg -loglevel error -y -i "$f" -vf scale=360:-1 -q:v 4 "$(basename "$f" .png).jpg" || true; done
           git init -q -b telas-apk && git add -A && git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm "Capturas do teste do APK" --allow-empty
