@@ -9,9 +9,12 @@ import type { Andamento } from './tipos';
 export async function importar(f: File, andamento?: Andamento, para?: Livro): Promise<{ id: string; repetido: boolean }> {
   const igual = !para && pegar().livros.find((l) => l.arquivo?.nome === f.name && l.arquivo.tamanho === f.size);
   if (igual) return { id: igual.id, repetido: true };
-  const formato = await descobrirFormato(f, f.name), { indice, dados } = await preparar(f, f.name, formato, andamento);
+  const achado = await descobrirFormato(f, f.name);
+  // MOBI e AZW3 viram EPUB aqui mesmo; o nome e o tamanho guardados continuam os do arquivo original
+  const origem: Blob = achado === 'mobi' ? await (await import('./formatos/mobi')).converterMobi(f) : f, formato = achado === 'mobi' ? 'epub' : achado;
+  const { indice, dados } = await preparar(origem, f.name, formato, andamento);
   // cópia própria: o original pode ser movido ou apagado da pasta de downloads
-  const blob = new Blob([await f.arrayBuffer()], { type: f.type }), arquivo = { formato, nome: f.name, tamanho: f.size };
+  const blob = new Blob([await origem.arrayBuffer()], { type: origem.type }), arquivo = { formato, nome: f.name, tamanho: f.size };
   const nome = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
   let livro: Livro;
   if (para) {

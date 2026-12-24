@@ -1,5 +1,5 @@
-import type { Livro, Sessao, Dia } from '../tipos/modelos';
-import { diasEntre, hoje, somarDias } from './datas';
+import type { Ajustes, Livro, Sessao, Dia } from '../tipos/modelos';
+import { diasEntre, hoje, paraData, somarDias } from './datas';
 
 /** 0 a 100, ou null quando o total de páginas ainda não foi informado. */
 export function porcentagem(l: Pick<Livro, 'paginas' | 'paginaAtual'>): number | null {
@@ -52,4 +52,46 @@ export function resumir(livros: Livro[], sessoes: Sessao[]): Resumo {
     paginas: livros.reduce((t, l) => t + l.paginaAtual, 0),
     hoje: dias.get(hoje()) ?? 0, sequencia: sequencia(dias),
   };
+}
+
+/* ---------- metas e estatísticas: tudo sai dos registros reais ---------- */
+type Metas = Pick<Ajustes, 'metaDiaria' | 'metaSemanal' | 'historicoMetas'>;
+/** A meta que valia naquele dia, mesmo que ela tenha mudado depois. */
+export function metaNoDia(a: Metas, dia: Dia): { diaria: number; semanal: number } {
+  let r: { diaria: number; semanal: number } | null = null, ult = '';
+  for (const h of a.historicoMetas) if (h.desde <= dia && h.desde >= ult) { r = h; ult = h.desde; }
+  return r ?? { diaria: a.metaDiaria, semanal: a.metaSemanal };
+}
+/** Domingo da semana. */
+export const inicioDaSemana = (dia: Dia) => somarDias(dia, -paraData(dia).getDay());
+export function paginasNaSemana(dias: Map<Dia, number>, ref: Dia = hoje()): number { const d = inicioDaSemana(ref); let t = 0; for (let i = 0; i < 7; i++) t += dias.get(somarDias(d, i)) ?? 0; return t; }
+
+export interface Ponto { chave: string; rotulo: string; nome: string; valor: number }
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+export function porDia(dias: Map<Dia, number>, n: number, ref: Dia = hoje()): Ponto[] {
+  return Array.from({ length: n }, (_, i) => { const d = somarDias(ref, i - n + 1), [, m, x] = d.split('-').map(Number); return { chave: d, rotulo: String(x), nome: `${x} de ${MESES[m - 1]}`, valor: dias.get(d) ?? 0 }; });
+}
+export function porMes(dias: Map<Dia, number>, n = 12, ref: Dia = hoje()): Ponto[] {
+  const [a, m] = ref.split('-').map(Number), soma = new Map<string, number>(); for (const [d, v] of dias) soma.set(d.slice(0, 7), (soma.get(d.slice(0, 7)) ?? 0) + v);
+  return Array.from({ length: n }, (_, i) => { const k = a * 12 + m - 1 - (n - 1 - i), ano = Math.floor(k / 12), mes = k % 12, chave = `${ano}-${String(mes + 1).padStart(2, '0')}`; return { chave, rotulo: MESES[mes], nome: `${MESES[mes]} de ${ano}`, valor: soma.get(chave) ?? 0 }; });
+}
+export interface Panorama { paginas: number; minutos: number; diasLidos: number; mediaPorDia: number; concluidos: number; metasDia: number; metasSemana: number; semanas: number; recorde: { dia: Dia; paginas: number } | null; maiorSequencia: number }
+/** Resumo de um período. `desde` nulo = tudo. A média usa todos os dias do período desde o primeiro registro. */
+export function panorama(livros: Livro[], sessoes: Sessao[], a: Metas, desde: Dia | null, ref: Dia = hoje()): Panorama {
+  const s = sessoes.filter((x) => x.dia <= ref && (!desde || x.dia >= desde)), dias = paginasPorDia(s), lista = [...dias].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+  const paginas = lista.reduce((t, [, v]) => t + v, 0), minutos = s.reduce((t, x) => t + x.minutos, 0);
+  const primeiro = sessoes.reduce<Dia | null>((m, x) => (!m || x.dia < m ? x.dia : m), null), ini = primeiro && desde && desde > primeiro ? desde : primeiro, total = ini && ini <= ref ? diasEntre(ini, ref) + 1 : 0;
+  const semanas = new Map<Dia, number>(); for (const [d, v] of lista) { const k = inicioDaSemana(d); semanas.set(k, (semanas.get(k) ?? 0) + v); }
+  let maior = 0, atual = 0, ant = ''; for (const [d] of lista) { atual = ant && somarDias(ant, 1) === d ? atual + 1 : 1; maior = Math.max(maior, atual); ant = d; }
+  const comMeta = [...semanas].filter(([d]) => metaNoDia(a, somarDias(d, 6)).semanal > 0), rec = lista.reduce<[Dia, number] | null>((m, x) => (!m || x[1] > m[1] ? x : m), null);
+  return {
+    paginas, minutos, diasLidos: lista.length, mediaPorDia: total ? paginas / total : 0, concluidos: livros.filter((l) => l.status === 'concluido' && (!desde || (l.fim !== null && l.fim >= desde))).length,
+    metasDia: lista.filter(([d, v]) => v >= metaNoDia(a, d).diaria).length, metasSemana: comMeta.filter(([d, v]) => v >= metaNoDia(a, somarDias(d, 6)).semanal).length, semanas: comMeta.length,
+    recorde: rec && { dia: rec[0], paginas: rec[1] }, maiorSequencia: maior,
+  };
+}
+export function porGenero(livros: Livro[], max = 6): { nome: string; valor: number }[] {
+  const m = new Map<string, { nome: string; valor: number }>(); for (const l of livros) { const g = l.genero.trim() || 'Sem gênero', k = g.toLowerCase(), x = m.get(k); if (x) x.valor++; else m.set(k, { nome: g, valor: 1 }); }
+  const o = [...m.values()].sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR')); if (o.length <= max) return o;
+  return [...o.slice(0, max - 1), { nome: 'Outros', valor: o.slice(max - 1).reduce((t, x) => t + x.valor, 0) }];
 }

@@ -49,6 +49,27 @@ export type Visao = 'grade' | 'lista' | 'prateleira';
 export type Ordem = 'adicao' | 'titulo' | 'autor' | 'genero' | 'progresso' | 'status';
 export type Agrupar = 'status' | 'genero' | 'autor';
 
+export type SecaoInicio = 'continuar' | 'meta' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
+export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
+  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'meta', nome: 'Meta e sequência' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Próximo lembrete' },
+  { id: 'recentes', nome: 'Últimos adicionados' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade recente' },
+];
+
+export type TipoNota = 'nota' | 'resumo' | 'frase' | 'opiniao';
+export interface Nota {
+  id: string; tipo: TipoNota; titulo: string; texto: string; livroId: string | null; pagina: number | null;
+  tags: string[]; favorito: boolean; dia: Dia; criadoEm: number; atualizadoEm: number;
+}
+export const TIPOS_NOTA: { id: TipoNota; nome: string; plural: string }[] = [
+  { id: 'nota', nome: 'Nota', plural: 'Notas' }, { id: 'resumo', nome: 'Resumo', plural: 'Resumos' }, { id: 'frase', nome: 'Frase', plural: 'Frases' }, { id: 'opiniao', nome: 'Opinião', plural: 'Opiniões' },
+];
+
+export interface Lembrete {
+  id: string; titulo: string; hora: string; /** 0 = domingo */ dias: number[]; ativo: boolean;
+  /** Último dia em que já avisou, para não repetir. */
+  avisadoEm: Dia | null; criadoEm: number;
+}
+
 export interface Ajustes {
   tema: Tema;
   cor: NomeCor;
@@ -56,13 +77,18 @@ export interface Ajustes {
   movimento: boolean;
   mascote: boolean;
   metaDiaria: number;
+  /** Páginas por semana; 0 = sem meta semanal. */
+  metaSemanal: number;
+  /** Metas antigas, para julgar cada dia pela meta que valia nele. */
+  historicoMetas: { desde: Dia; diaria: number; semanal: number }[];
   visao: Visao;
   ordem: Ordem;
   agrupar: Agrupar;
   /** Minutos fora do app até pedir a senha de novo; -1 = só ao abrir. */
   bloquearApos: number;
   /** Ordem das seções da tela inicial, pronta para ser personalizada. */
-  secoesInicio: string[];
+  secoesInicio: SecaoInicio[];
+  secoesOcultas: SecaoInicio[];
   ultimoBackup: number;
   leitor: PrefsLeitor;
 }
@@ -83,8 +109,15 @@ export const STATUS: { id: StatusLivro; nome: string; plural: string }[] = [
 ];
 export const nomeStatus = (s: StatusLivro) => STATUS.find((x) => x.id === s)!.nome;
 
+/** Ordem escolhida pela pessoa mais as seções que surgiram depois, no lugar padrão. */
+export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
+  const todas = SECOES_INICIO.map((s) => s.id), o = [...new Set(a.secoesInicio)].filter((s) => todas.includes(s));
+  todas.forEach((s, i) => { if (!o.includes(s)) { const antes = o.indexOf(todas[i - 1]); o.splice(antes + 1, 0, s); } });
+  return o;
+}
+
 export const AJUSTES_PADRAO: Ajustes = {
-  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', movimento: true, mascote: true, metaDiaria: 20,
+  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', movimento: true, mascote: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
-  secoesInicio: ['continuar', 'meta', 'resumo', 'recentes', 'favoritos', 'atividade'], ultimoBackup: 0, leitor: PREFS_PADRAO,
+  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], ultimoBackup: 0, leitor: PREFS_PADRAO,
 };

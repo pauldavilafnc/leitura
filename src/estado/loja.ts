@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Ajustes, Capa, Livro, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
+import type { Ajustes, Capa, Lembrete, Livro, Nota, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
 import { AJUSTES_PADRAO } from '../tipos/modelos';
 import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
 import { aplicarTema } from '../temas/aplicar';
@@ -11,11 +11,11 @@ import { arrumarPrefs, type ArquivoLivro, type Leitura, type Marca } from '../le
 export interface Estado {
   fase: 'carregando' | 'pronto' | 'erro'; erro: string;
   perfil: Perfil | null; ajustes: Ajustes; seguranca: Seguranca | null; bloqueado: boolean;
-  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; avisos: Aviso[];
+  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[]; avisos: Aviso[];
 }
 export interface Aviso { id: number; texto: string; tipo: 'ok' | 'erro'; acao?: { nome: string; fazer: () => void } }
 
-let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], avisos: [] };
+let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], avisos: [] };
 const ouvintes = new Set<() => void>();
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach((f) => f()); };
 export const pegar = () => estado;
@@ -43,12 +43,12 @@ export async function tentar(fazer: () => Promise<unknown>): Promise<boolean> {
 /* ---------- início ---------- */
 export async function iniciar() {
   try {
-    const [perfil, ajustes, seguranca, livros, sessoes, marcas] = await Promise.all([
-      ler<Perfil>('chaves', 'perfil'), ler<Ajustes>('chaves', 'ajustes'), ler<Seguranca>('chaves', 'seguranca'), lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'),
+    const [perfil, ajustes, seguranca, livros, sessoes, marcas, notas, lembretes] = await Promise.all([
+      ler<Perfil>('chaves', 'perfil'), ler<Ajustes>('chaves', 'ajustes'), ler<Seguranca>('chaves', 'seguranca'), lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'), lerTodos<Nota>('notas'), lerTodos<Lembrete>('lembretes'),
     ]);
     const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
     aplicarTema(aj);
-    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas });
+    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes });
   } catch (e) {
     console.error(e); aplicarTema(AJUSTES_PADRAO);
     mudar({ fase: 'erro', erro: 'O navegador não liberou o armazenamento local. Isso acontece em abas anônimas ou com o armazenamento cheio.' });
@@ -100,12 +100,15 @@ export async function mudarLivro(id: string, p: Partial<Livro>) { const l = porI
 
 export async function excluirLivro(id: string) {
   const minhas = estado.sessoes.filter((s) => s.livroId === id), marcas = estado.marcas.filter((m) => m.livroId === id);
-  await transacao(['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'], (loja) => {
+  // as anotações são da pessoa, não do livro: ficam, só perdem o vínculo
+  const notas = estado.notas.map((n) => (n.livroId === id ? { ...n, livroId: null, pagina: null } : n));
+  await transacao(['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas', 'notas'], (loja) => {
+    notas.forEach((n, i) => { if (n !== estado.notas[i]) loja('notas').put(n); });
     for (const n of ['livros', 'capas', 'arquivos', 'leituras'] as const) loja(n).delete(id);
     minhas.forEach((s) => loja('sessoes').delete(s.id)); marcas.forEach((m) => loja('marcas').delete(m.id));
   });
   esquecerCapas(id);
-  mudar({ livros: estado.livros.filter((l) => l.id !== id), sessoes: estado.sessoes.filter((s) => s.livroId !== id), marcas: estado.marcas.filter((m) => m.livroId !== id) });
+  mudar({ livros: estado.livros.filter((l) => l.id !== id), sessoes: estado.sessoes.filter((s) => s.livroId !== id), marcas: estado.marcas.filter((m) => m.livroId !== id), notas });
 }
 /** Datas e página coerentes quando só o status muda. */
 export function aoMudarStatus(l: Livro, status: StatusLivro): Partial<Livro> {
@@ -158,30 +161,50 @@ export async function salvarLeitura(leitura: Leitura, pagina: number | null, ses
 export async function salvarMarca(m: Marca) { await transacao(['marcas'], (l) => { l('marcas').put(m); }); mudar({ marcas: [...estado.marcas.filter((x) => x.id !== m.id), m] }); }
 export async function excluirMarca(id: string) { await transacao(['marcas'], (l) => { l('marcas').delete(id); }); mudar({ marcas: estado.marcas.filter((x) => x.id !== id) }); }
 
+/* ---------- notas, lembretes e metas ---------- */
+const PENDENTE = 'nota-pendente';
+/** Cópia imediata do que está sendo digitado. O banco grava logo depois; isto cobre fechar o app no mesmo instante. */
+export const guardarPendente = (n: Nota | null) => { try { if (n) localStorage.setItem(PENDENTE, JSON.stringify(n)); else localStorage.removeItem(PENDENTE); } catch { /* sem espaço: resta a gravação normal */ } };
+async function recuperarPendente(notas: Nota[]): Promise<Nota[]> {
+  let n: Nota | null = null; try { n = JSON.parse(localStorage.getItem(PENDENTE) ?? 'null') as Nota | null; } catch { n = null; }
+  if (!n || typeof n.id !== 'string' || typeof n.texto !== 'string' || !(n.texto + n.titulo).trim()) { guardarPendente(null); return notas; }
+  const x: Nota = { ...n, atualizadoEm: Date.now() }; await transacao(['notas'], (l) => { l('notas').put(x); }); guardarPendente(null); return [...notas.filter((y) => y.id !== x.id), x];
+}
+export async function salvarNota(n: Nota) { await transacao(['notas'], (l) => { l('notas').put(n); }); mudar({ notas: [...estado.notas.filter((x) => x.id !== n.id), n] }); }
+export async function excluirNota(id: string) { await transacao(['notas'], (l) => { l('notas').delete(id); }); mudar({ notas: estado.notas.filter((x) => x.id !== id) }); }
+export async function salvarLembrete(x: Lembrete) { await transacao(['lembretes'], (l) => { l('lembretes').put(x); }); mudar({ lembretes: [...estado.lembretes.filter((y) => y.id !== x.id), x] }); }
+export async function excluirLembrete(id: string) { await transacao(['lembretes'], (l) => { l('lembretes').delete(id); }); mudar({ lembretes: estado.lembretes.filter((x) => x.id !== id) }); }
+export function mudarMetas(diaria: number, semanal: number) {
+  const a = estado.ajustes, h = a.historicoMetas.length ? a.historicoMetas : [{ desde: '2000-01-01', diaria: a.metaDiaria, semanal: a.metaSemanal }];
+  return ajustar({ metaDiaria: diaria, metaSemanal: semanal, historicoMetas: [...h.filter((x) => x.desde !== hoje()), { desde: hoje(), diaria, semanal }] });
+}
+
 /* ---------- dados ---------- */
 const DE_LIVROS = ['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'] as const satisfies readonly Loja[];
 export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
-  const usar = modo === 'juntar' ? juntar(estado, b) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, novos: b.livros.length, atualizados: 0 };
+  const usar = modo === 'juntar' ? juntar(estado, b) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, notas: b.notas, lembretes: b.lembretes, novos: b.livros.length, atualizados: 0 };
   const comPerfil = modo === 'substituir' || !estado.perfil;
   const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? b.ajustes : estado.ajustes;
   await transacao(LOJAS, (loja) => {
-    if (modo === 'substituir') for (const n of DE_LIVROS) loja(n).clear();
+    if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('lembretes').clear(); }
+    usar.notas.forEach((n) => loja('notas').put(n)); usar.lembretes.forEach((x) => loja('lembretes').put(x));
     usar.livros.forEach((l) => { loja('livros').put(l); if (!l.capa) loja('capas').delete(l.id); });
     usar.capas.forEach((c) => loja('capas').put(c)); usar.sessoes.forEach((s) => loja('sessoes').put(s));
     usar.marcas.forEach((m) => loja('marcas').put(m)); usar.leituras.forEach((x) => loja('leituras').put(x)); usar.arquivos.forEach((a) => loja('arquivos').put(a));
     if (perfil) loja('chaves').put(perfil, 'perfil'); loja('chaves').put(ajustes, 'ajustes');
   });
   esquecerCapas();
-  const [livros, sessoes, marcas] = await Promise.all([lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas')]);
-  aplicarTema(ajustes); mudar({ livros, sessoes, marcas, perfil, ajustes });
+  const [livros, sessoes, marcas, notas, lembretes] = await Promise.all([lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'), lerTodos<Nota>('notas'), lerTodos<Lembrete>('lembretes')]);
+  aplicarTema(ajustes); mudar({ livros, sessoes, marcas, notas, lembretes, perfil, ajustes });
   return { novos: usar.novos, atualizados: usar.atualizados };
 }
 export async function limparBiblioteca() {
-  await transacao(DE_LIVROS, (loja) => DE_LIVROS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); mudar({ livros: [], sessoes: [], marcas: [] });
+  const notas = estado.notas.map((n) => ({ ...n, livroId: null, pagina: null }));
+  await transacao([...DE_LIVROS, 'notas'], (loja) => { DE_LIVROS.forEach((n) => loja(n).clear()); notas.forEach((n) => loja('notas').put(n)); });
+  esquecerCapas(); mudar({ livros: [], sessoes: [], marcas: [], notas });
 }
 export async function apagarTudo() {
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
-  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
+  esquecerCapas(); guardarPendente(null); try { localStorage.removeItem('cronometro'); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
+  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

@@ -24,9 +24,12 @@ export function limparNo(origem: Node, resolver: (caminho: string) => string): D
     if (DEIXA.has(tag)) {
       const novo = document.createElement(TROCA[tag] ?? tag);
       copiar(e, novo);
+      // recuo de parágrafo do MOBI antigo
+      if (tag === 'p') { const w = /^([\d.]+)(em|pt)$/.exec(e.getAttribute('width') ?? ''), n = w ? Number(w[1]) / (w[2] === 'pt' ? 12 : 1) : 0; if (n > 0 && n < 5) novo.style.textIndent = `${n}em`; }
       if (tag === 'a') { const h = e.getAttribute('href'); if (h) { if (/^(https?|mailto):/i.test(h)) novo.dataset.fora = h; else if (!/^[a-z]+:/i.test(h)) novo.dataset.href = h.startsWith('#') ? h : resolver(h); } const nome = e.getAttribute('name'); if (nome && !novo.dataset.id) novo.dataset.id = nome; }
       for (const k of ['colspan', 'rowspan']) { const v = Number(e.getAttribute(k)); if (v > 1 && v < 100) novo.setAttribute(k, String(v)); }
       pai.appendChild(novo); alvo = novo;
+    } else if (tag === 'font' && Number(e.getAttribute('size')) > 4) { alvo = document.createElement('span'); (alvo as HTMLElement).style.fontSize = ['1.2em', '1.4em', '1.6em'][Math.min(7, Number(e.getAttribute('size'))) - 5]; pai.appendChild(alvo);
     } else if (e.id) { const m = document.createElement('span'); m.dataset.id = e.id; pai.appendChild(m); }
     for (let f = n.firstChild; f; f = f.nextSibling) andar(f, alvo);
   };

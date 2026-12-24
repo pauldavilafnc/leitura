@@ -6,6 +6,7 @@ import { Barra, Contador, Estrelas, Folha } from './Pecas';
 import { hoje } from '../servicos/datas';
 import { paginasPorDia, textoPorcentagem } from '../servicos/calculos';
 import { vibrar } from '../servicos/aparelho';
+import { encerrar } from '../servicos/cronometro';
 import { Corvo } from './Corvo';
 import { Capa } from './Capa';
 
@@ -17,14 +18,14 @@ export function FolhasProgresso() {
   return <><Folha nome="progresso" titulo="Registrar leitura"><Formulario key={livro.id} livro={livro} /></Folha><Folha nome="festa" titulo={livro.status === 'concluido' ? 'Livro concluído' : 'Meta do dia batida'}><Festa livro={livro} /></Folha></>;
 }
 function Formulario({ livro }: { livro: Livro }) {
-  const { caminho } = useRota();
-  const [pagina, setPagina] = useState(livro.paginaAtual), [min, setMin] = useState(0), [total, setTotal] = useState(livro.paginas ?? 0), [indo, setIndo] = useState(false);
+  const { caminho, consulta } = useRota();
+  const [pagina, setPagina] = useState(livro.paginaAtual), [min, setMin] = useState(Math.min(1440, Number(consulta.get('min')) || 0)), [total, setTotal] = useState(livro.paginas ?? 0), [indo, setIndo] = useState(false);
   const previsto = { titulo: livro.titulo, paginas: total || null, paginaAtual: pagina }, dif = pagina - livro.paginaAtual;
   const salvar = async (p: number) => {
     setIndo(true);
     await tentar(async () => {
       if (!livro.paginas && total) await mudarLivro(livro.id, { paginas: total });
-      const r = await registrarProgresso(livro.id, p, min); vibrar();
+      const r = await registrarProgresso(livro.id, p, min); encerrar(livro.id); vibrar();
       if (r.terminou || r.bateuMeta) trocar(`${caminho}?f=festa&livro=${livro.id}`);
       else { fecharFolha(); avisar(`Página ${p} registrada`, 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => desfazerUltima(livro.id)) }); }
     });

@@ -31,15 +31,11 @@ Só em `src/config.ts` (nome, slogan e nome do corvo). Não mude `idInterno` dep
 | `src/leitor` | motor de leitura (`motor.ts`), busca, importação e um arquivo por formato em `formatos/` |
 | `src/componentes`, `src/paginas`, `src/estilos` | interface |
 | `ferramentas/corvo` | modelo 3D do corvo (`gcc -O3 -march=native -ffast-math -fopenmp corvo.c -o corvo -lm`, depois `python3 quadros.py`) |
+| `testes/amostras` | MOBI e AZW3 gerados pelo Calibre a partir de `testes/gerar-amostras.mjs` |
 | `testes` | testes de cálculo e de uso no navegador |
 
 ## Etapas
 
-1. Estrutura e identidade: pronta
-2. Gerenciamento de livros: pronta
-3. Leitor digital: EPUB, PDF e TXT prontos; faltam MOBI e AZW3
-4. Notas, lembretes, metas semanais e estatísticas
-5. Persistência e segurança: pronta (banco local, backup JSON, pacote ZIP, senha, PWA e uso offline)
-6. Refinamento nos aparelhos reais
+As etapas 1 a 5 estão prontas. A etapa 6, de refinamento, segue conforme o uso nos aparelhos reais.
 
 Fontes Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3, licença SIL OFL. Leitura de PDF com PDF.js, licença Apache 2.0.
