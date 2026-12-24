@@ -30,6 +30,8 @@ jobs:
       - name: Guardar as capturas no ramo telas-apk
         if: always()
         run: |
-          mkdir -p /tmp/telas && cd /tmp/telas && for f in *.png; do [ -f "$f" ] && convert "$f" -resize 360x -quality 82 "${f%.png}.jpg" && rm "$f"; done
+          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p /tmp/telas /tmp/telas-jpg; cd /tmp/telas-jpg
+          for f in /tmp/telas/*.png; do ffmpeg -loglevel error -y -i "$f" -vf scale=360:-1 -q:v 4 "$(basename "$f" .png).jpg" || true; done
           git init -q -b telas-apk && git add -A && git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm "Capturas do teste do APK" --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" telas-apk
