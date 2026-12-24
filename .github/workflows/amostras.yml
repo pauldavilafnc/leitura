@@ -1,0 +1,22 @@
+name: Gerar amostras MOBI e AZW3
+on: { push: { branches: [amostras-calibre] } }
+permissions: { contents: write }
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -q && sudo apt-get install -yq calibre
+      - run: |
+          node testes/gerar-amostras.mjs testes/amostras
+          cd testes/amostras
+          ebook-convert pensao.epub antigo.mobi --mobi-file-type old
+          ebook-convert pensao.epub ambos.mobi --mobi-file-type both
+          ebook-convert pensao.epub novo.azw3
+          rm pensao.epub; ls -la
+      - run: |
+          git config user.name amostras; git config user.email amostras@users.noreply.github.com
+          git add -A testes/amostras && git commit -m "Amostras geradas pelo Calibre [skip ci]" && git push
