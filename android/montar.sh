@@ -12,7 +12,7 @@ mkdir -p "$T/assets" "$T/java" "$T/classes"
 cp -r dist "$T/assets/site"; rm -f "$T/assets/site/"{sw.js,ravenhall.apk,apk.json}
 "${BT}aapt2" compile --dir android/res -o "$T/res.zip"
 "${BT}aapt2" link -o "$T/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml -A "$T/assets" --java "$T/java" --min-sdk-version 26 --target-sdk-version 35 --version-code "$CODIGO" --version-name "$VERSAO" ${TESTE:+--debug-mode} "$T/res.zip"
-javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d "$T/classes" $(find android/java "$T/java" -name '*.java')
+javac -nowarn -encoding UTF-8 -Xlint:-options -source 8 -target 8 -classpath "$JAR" -d "$T/classes" $(find android/java "$T/java" -name '*.java')
 "${BT}d8" --release --min-api 26 --lib "$JAR" --output "$T" $(find "$T/classes" -name '*.class')
 (cd "$T" && zip -q base.apk classes.dex)
 "${BT}zipalign" -p -f 4 "$T/base.apk" "$T/alinhado.apk"
