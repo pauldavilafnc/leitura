@@ -1,10 +1,11 @@
 import type { Ajustes } from '../tipos/modelos';
 import { paleta, variaveis } from './cores';
-import { desenharFita, desenharPapel } from './fita';
+import { desenharCenario, desenharPapel, moldura } from './cenario';
 
 const sistemaEscuro = matchMedia('(prefers-color-scheme: dark)');
+const luz = (c: number[]) => `rgba(${c.join(',')},.42)`;
 const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)');
-let urlFita = '', chaveFita = '', atual: Ajustes | null = null;
+let urlCena = '', chaveCena = '', atual: Ajustes | null = null;
 
 export const ehEscuro = (a: Pick<Ajustes, 'tema'>) => a.tema === 'escuro' || (a.tema === 'sistema' && sistemaEscuro.matches);
 export const movimentoLigado = () => document.documentElement.dataset.movimento !== 'nao';
@@ -19,21 +20,24 @@ export function aplicarTema(a: Ajustes) {
   raiz.style.colorScheme = escuro ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa
-  try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); } catch { /* modo privado */ }
+  try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('movimento', raiz.dataset.movimento); } catch { /* modo privado */ }
   if (!raiz.style.getPropertyValue('--grao')) for (const [k, t] of [['--grao', 128], ['--textura', 256]] as const) raiz.style.setProperty(k, `url("${desenharPapel(t, k === '--textura')}")`);
-  const chave = `${a.cor}-${escuro}`;
-  if (chave !== chaveFita) {
-    chaveFita = chave;
-    const largo = innerWidth > innerHeight;
-    desenharFita(p, escuro, largo ? 400 : 216, largo ? 280 : 432).toBlob((b) => {
-      if (!b || chave !== chaveFita) return;
+  raiz.style.setProperty('--moldura', moldura(escuro ? 'rgba(206,196,226,.42)' : 'rgba(92,70,118,.38)'));
+  raiz.style.setProperty('--moldura-clara', moldura(luz(p.sobre)));
+  const largo = innerWidth > innerHeight, chave = `${a.cor}-${escuro}-${largo}`;
+  if (chave !== chaveCena) {
+    chaveCena = chave;
+    const k = Math.min(1.35, 1000 / Math.max(innerWidth, innerHeight)), L = Math.round(Math.max(320, innerWidth) * k), A = Math.round(Math.max(innerHeight, largo ? 0 : screen.height || 0) * k);
+    desenharCenario(p, escuro, L, A).toBlob((b) => {
+      if (!b || chave !== chaveCena) return;
       const nova = URL.createObjectURL(b);
-      raiz.style.setProperty('--fita', `url("${nova}")`);
-      const velha = urlFita; urlFita = nova;
+      raiz.style.setProperty('--cena', `url("${nova}")`);
+      const velha = urlCena; urlCena = nova;
       if (velha) setTimeout(() => URL.revokeObjectURL(velha), 1500);
-    }, 'image/webp', .92);
+    }, 'image/webp', .9);
   }
 }
 const reaplicar = () => atual && aplicarTema(atual);
 sistemaEscuro.addEventListener('change', reaplicar);
 menosMovimento.addEventListener('change', reaplicar);
+matchMedia('(orientation: landscape)').addEventListener('change', () => setTimeout(reaplicar, 200));

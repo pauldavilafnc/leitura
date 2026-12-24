@@ -1,13 +1,13 @@
-import type { NomeIcone } from '../componentes/Icone';
+import type { NomeSolido } from '../componentes/IconeSolido';
 import { RECURSOS } from '../config';
 /** Seções da navegação. Uma seção só aparece quando `pronta` for verdadeira: nada de botão que não faz nada. */
-export interface Secao { id: string; caminho: string; nome: string; icone: NomeIcone; pronta: boolean; barra: boolean }
+export interface Secao { id: string; caminho: string; nome: string; icone: NomeSolido; pronta: boolean; barra: boolean }
 export const SECOES: Secao[] = [
   { id: 'inicio', caminho: '/', nome: 'Início', icone: 'inicio', pronta: true, barra: true },
   { id: 'biblioteca', caminho: '/biblioteca', nome: 'Biblioteca', icone: 'livros', pronta: true, barra: true },
   { id: 'adicionar', caminho: '/adicionar', nome: 'Adicionar', icone: 'mais', pronta: true, barra: true },
-  { id: 'notas', caminho: '/notas', nome: 'Notas', icone: 'lapis', pronta: RECURSOS.notas, barra: true },
-  { id: 'lembretes', caminho: '/lembretes', nome: 'Metas', icone: 'sino', pronta: RECURSOS.lembretes, barra: false },
-  { id: 'estatisticas', caminho: '/estatisticas', nome: 'Estatísticas', icone: 'grafico', pronta: RECURSOS.estatisticas, barra: true },
+  { id: 'notas', caminho: '/notas', nome: 'Notas', icone: 'notas', pronta: RECURSOS.notas, barra: true },
+  { id: 'lembretes', caminho: '/lembretes', nome: 'Metas', icone: 'lembretes', pronta: RECURSOS.lembretes, barra: false },
+  { id: 'estatisticas', caminho: '/estatisticas', nome: 'Estatísticas', icone: 'estatisticas', pronta: RECURSOS.estatisticas, barra: true },
   { id: 'ajustes', caminho: '/ajustes', nome: 'Ajustes', icone: 'ajustes', pronta: true, barra: false },
 ];

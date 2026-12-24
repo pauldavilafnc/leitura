@@ -14,7 +14,7 @@ import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
 import { PainelLeitor } from '../componentes/PainelLeitor';
-import { Corvo } from '../componentes/Corvo';
+import { Selo } from '../componentes/Ornamentos';
 
 const escura = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 110; };
 interface Aberto { livro: LivroAberto; leitura: Leitura | undefined }
@@ -35,8 +35,8 @@ export function Leitor({ id }: { id: string }) {
     })();
     return () => { vivo = false; meu?.fechar(); };
   }, [id, vez]);
-  if (!l || erro || falta) return <main className="leitor-aviso"><div className="nada"><Corvo pose="curioso" tam={180} /><h2>{!l ? 'Esse livro não está na estante' : falta ? 'O arquivo não está neste aparelho' : 'Não consegui abrir esse livro'}</h2><p>{erro || (falta && l ? `Escolha de novo “${l.arquivo?.nome ?? l.titulo}”. Sua página e suas marcas continuam guardadas.` : '')}</p>{falta && l && <Importar para={l} compacto pronto={() => setVez(vez + 1)} />}<button className="botao texto" onClick={() => voltar('/biblioteca')}>Voltar</button></div></main>;
-  if (!ab) return <main className="leitor-aviso"><div className="nada" role="status"><Corvo pose="lendo" tam={200} /><p>{anda || 'Abrindo o livro…'}</p></div></main>;
+  if (!l || erro || falta) return <main className="leitor-aviso"><div className="nada"><Selo /><h2>{!l ? 'Esse livro não está na estante' : falta ? 'O arquivo não está neste aparelho' : 'Não consegui abrir esse livro'}</h2><p>{erro || (falta && l ? `Escolha de novo “${l.arquivo?.nome ?? l.titulo}”. Sua página e suas marcas continuam guardadas.` : '')}</p>{falta && l && <Importar para={l} compacto pronto={() => setVez(vez + 1)} />}<button className="botao texto" onClick={() => voltar('/biblioteca')}>Voltar</button></div></main>;
+  if (!ab) return <main className="leitor-aviso"><div className="nada" role="status"><Selo /><p>{anda || 'Abrindo o livro…'}</p></div></main>;
   return <Aberta key={id} l={l} ab={ab} />;
 }
 
@@ -143,7 +143,7 @@ function EditarMarca({ m }: { m: Marca }) {
 }
 function Marcas({ marcas, ir, editar }: { marcas: Marca[]; ir: (m: Marca) => void; editar: (m: Marca) => void }) {
   const [so, setSo] = useState<'todas' | 'marcador' | 'destaque' | 'favorito'>('todas'), v = marcas.filter((m) => so === 'todas' || (so === 'favorito' ? m.favorito : m.tipo === so));
-  if (!marcas.length) return <div className="nada"><p>Toque no marcador, no alto da tela, para guardar uma página. Segure o dedo sobre o texto para destacar um trecho.</p></div>;
+  if (!marcas.length) return <div className="nada"><p>Nenhuma marca neste livro.</p></div>;
   return <div className="pilha"><div className="opcoes" role="group" aria-label="Mostrar">{([['todas', 'Todas'], ['marcador', 'Páginas'], ['destaque', 'Trechos'], ['favorito', 'Favoritas']] as const).map(([k, n]) => <button key={k} aria-pressed={so === k} onClick={() => setSo(k)}>{n}</button>)}</div>
     {!v.length && <p className="folha-texto">Nenhuma marca desse tipo neste livro.</p>}
     <ul className="lista-marcas">{v.map((m) => <li key={m.id}><button onClick={() => ir(m)}><span className={m.tipo === 'destaque' ? `trecho tinta-${m.cor}` : 'trecho'}>{m.texto || 'Página marcada'}</span>{m.nota && <span>{m.nota}</span>}<small>Página {num(m.pagina)}{m.favorito && ', favorita'}</small></button><button className="redondo" aria-label="Editar marca" onClick={() => editar(m)}><Icone n="lapis" t={20} /></button></li>)}</ul></div>;

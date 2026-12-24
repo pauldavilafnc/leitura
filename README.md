@@ -1,4 +1,6 @@
-# Nanquim (nome provisório)
+# Ravenhall
+
+Um refúgio para leitores.
 
 Aplicativo de leitura pessoal em React e TypeScript. Tudo fica no aparelho, em IndexedDB.
 
@@ -16,7 +18,7 @@ Cada envio para a branch `main` roda os testes e, se todos passarem, publica o s
 
 ## Trocar o nome
 
-Só em `src/config.ts` (nome, slogan e nome do corvo). Não mude `idInterno` depois de ter livros salvos.
+Só em `src/config.ts` (nome e slogan). O letreiro é uma arte à parte, em `src/temas/letreiro.ts`. Não mude `idInterno` depois de ter livros salvos.
 
 ## Onde fica cada coisa
 
@@ -26,11 +28,12 @@ Só em `src/config.ts` (nome, slogan e nome do corvo). Não mude `idInterno` dep
 | `src/db` | banco local e migrações |
 | `src/estado` | dados em memória e todas as gravações |
 | `src/servicos` | backup, senha, imagens, cálculos, instalação |
-| `src/temas` | nove cores, contraste e fundo |
+| `src/temas` | nove cores, contraste, cenário de fundo e mascote |
+| `src/intro.css`, `build.mjs` | introdução, que faz parte da própria página |
 | `src/nav` | rotas e seções |
 | `src/leitor` | motor de leitura (`motor.ts`), busca, importação e um arquivo por formato em `formatos/` |
 | `src/componentes`, `src/paginas`, `src/estilos` | interface |
-| `ferramentas/corvo` | modelo 3D do corvo (`gcc -O3 -march=native -ffast-math -fopenmp corvo.c -o corvo -lm`, depois `python3 quadros.py`) |
+| `ferramentas/ravenhall.py` | gera letreiro, mascote em camadas e ícones a partir das artes originais |
 | `testes/amostras` | MOBI e AZW3 gerados pelo Calibre a partir de `testes/gerar-amostras.mjs` |
 | `testes` | testes de cálculo e de uso no navegador |
 
@@ -38,4 +41,4 @@ Só em `src/config.ts` (nome, slogan e nome do corvo). Não mude `idInterno` dep
 
 As etapas 1 a 5 estão prontas. A etapa 6, de refinamento, segue conforme o uso nos aparelhos reais.
 
-Fontes Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3, licença SIL OFL. Leitura de PDF com PDF.js, licença Apache 2.0.
+Fontes Cardo, Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3, licença SIL OFL. Leitura de PDF com PDF.js, licença Apache 2.0.

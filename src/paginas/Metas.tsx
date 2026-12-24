@@ -8,7 +8,6 @@ import { hoje, num } from '../servicos/datas';
 import { salvarArquivo } from '../servicos/aparelho';
 import { Folha } from '../componentes/Pecas';
 import { Tinteiro } from '../componentes/Tinteiro';
-import { Corvo } from '../componentes/Corvo';
 import { Icone } from '../componentes/Icone';
 const ouvintes = new Set<() => void>();
 const usePermissao = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, permissao);
@@ -22,13 +21,13 @@ export function Metas() {
       <button className="cartao metas-topo" onClick={() => abrirFolha('meta')}><Tinteiro nivel={dia / ajustes.metaDiaria} tam={104} /><span className="metas-num"><small>Hoje</small><strong>{num(dia)}<i> de {num(ajustes.metaDiaria)} páginas</i></strong><small>Esta semana</small>{ajustes.metaSemanal ? <><strong>{num(semana)}<i> de {num(ajustes.metaSemanal)} páginas</i></strong><span className="barra" role="progressbar" aria-label="Meta da semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.floor((semana / ajustes.metaSemanal) * 100))}><span style={{ transform: `scaleX(${Math.min(1, semana / ajustes.metaSemanal)})` }} /></span></> : <strong>{num(semana)}<i> páginas, sem meta</i></strong>}<span className="falso-link">Mudar metas</span></span></button>
       <header className="titulo-linha"><h2>Lembretes</h2><button className="botao cor" onClick={() => abrir()}><Icone n="mais" t={20} />Novo</button></header>
       {ordem.length ? <ul className="cartao lista-lembretes">{ordem.map((l) => { const p = proxima(l); return <li key={l.id} className={l.ativo ? '' : 'parado'}><button className="lembrete" onClick={() => abrir(l)}><strong>{l.hora}</strong><span><b>{l.titulo}</b><small>{resumoDias(l.dias)}{p && `. ${quando(p)}`}</small></span></button><button role="switch" aria-checked={l.ativo} aria-label={`${l.titulo}, ${l.hora}`} className="so-chave" onClick={() => void tentar(() => salvarLembrete({ ...l, ativo: !l.ativo }))}><span className="chave" /></button></li>; })}</ul>
-        : <div className="nada">{ajustes.mascote && <Corvo pose="busto" tam={150} />}<p>Escolha um horário e eu chamo você para ler.</p></div>}
-      {ordem.length > 0 && <section className="cartao pilha aviso-perm"><h2>Como os avisos chegam</h2>
-        {perm === 'granted' ? <><p className="folha-texto">Notificações liberadas. Elas chegam na hora enquanto o aplicativo estiver aberto ou em segundo plano.</p><button className="botao vidro" onClick={() => void testar().then((ok) => { if (!ok) avisar('O celular não mostrou o aviso. Confira as notificações nas configurações do Android.', 'erro'); })}>Testar notificação</button></>
-          : perm === 'denied' ? <p className="folha-texto">As notificações estão bloqueadas para este site. Para liberar, abra as permissões do site no navegador. Enquanto isso, o lembrete aparece dentro do aplicativo.</p>
-          : perm === 'sem' ? <p className="folha-texto">Este navegador não tem notificações. O lembrete aparece dentro do aplicativo.</p>
-          : <><p className="folha-texto">Para avisar fora do aplicativo, o celular precisa da sua permissão.</p><button className="botao cor" onClick={() => void pedirPermissao().then((r) => { ouvintes.forEach((f) => f()); if (r !== 'granted') avisar('Sem a permissão, o lembrete aparece só dentro do aplicativo'); })}>Permitir notificações</button></>}
-        <p className="folha-texto">Com o aplicativo fechado, o Android pode atrasar ou não entregar. Para não falhar, abra um lembrete e coloque na agenda do celular.</p></section>}
+        : <div className="nada"><p>Nenhum lembrete.</p></div>}
+      {ordem.length > 0 && <section className="cartao pilha aviso-perm"><h2>Notificações</h2>
+        {perm === 'granted' ? <><p className="folha-texto">Notificações liberadas.</p><button className="botao vidro" onClick={() => void testar().then((ok) => { if (!ok) avisar('O celular não mostrou o aviso. Confira as notificações nas configurações do Android.', 'erro'); })}>Testar notificação</button></>
+          : perm === 'denied' ? <p className="folha-texto">As notificações estão bloqueadas. Libere nas permissões do site, no navegador.</p>
+          : perm === 'sem' ? <p className="folha-texto">Este navegador não tem notificações. O lembrete aparece só aqui dentro.</p>
+          : <><p className="folha-texto">Falta a sua permissão para avisar fora do aplicativo.</p><button className="botao cor" onClick={() => void pedirPermissao().then((r) => { ouvintes.forEach((f) => f()); if (r !== 'granted') avisar('Sem a permissão, o lembrete aparece só dentro do aplicativo'); })}>Permitir notificações</button></>}
+        <p className="folha-texto">Com o aplicativo fechado, o aviso pode atrasar. Na agenda do celular, ele não falha.</p></section>}
       <Folha nome="lembrete" titulo={ed && lembretes.some((l) => l.id === ed.id) ? 'Editar lembrete' : 'Novo lembrete'}>{ed ? <Editar key={ed.id} l={ed} existe={lembretes.some((l) => l.id === ed.id)} /> : <p className="folha-texto">Escolha um lembrete na lista.</p>}</Folha>
     </main>);
 }

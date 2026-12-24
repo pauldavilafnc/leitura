@@ -1,6 +1,6 @@
-# Contexto do projeto: aplicativo de leitura (Nanquim)
+# Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 1.0.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.0.0.
 
 ## Links
 
@@ -8,7 +8,7 @@ Este documento serve para outra IA ou pessoa entender o projeto e opinar sem pre
 - Código: https://github.com/pauldavilafnc/leitura
 - Código em ZIP: https://github.com/pauldavilafnc/leitura/archive/refs/heads/main.zip
 - Testes e publicações: https://github.com/pauldavilafnc/leitura/actions
-- Imagem das telas: https://github.com/pauldavilafnc/leitura/blob/main/docs/telas.jpg (os livros da imagem são exemplos de teste)
+- Imagem das telas: https://github.com/pauldavilafnc/leitura/blob/main/docs/telas-ravenhall.jpg (os livros da imagem são exemplos de teste)
 
 ## O que é
 
@@ -16,7 +16,7 @@ Aplicativo pessoal de leitura em português, inspirado nas funções do Cabeceir
 
 - Dono do projeto: Paul. É editor e designer, não programador.
 - Aparelho principal: Motorola Moto G06. Também deve funcionar em tablets Xiaomi.
-- "Nanquim" (aplicativo) e "Breu" (corvo) são nomes provisórios. Os dois mudam em um só lugar, `src/config.ts`.
+- Nome: Ravenhall (com h, nunca "Ravenball"). Slogan: "Um refúgio para leitores."
 
 ## Como a equipe trabalha
 
@@ -35,11 +35,14 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 | 3. Leitor digital | Pronta: EPUB, PDF, MOBI, AZW3 e TXT |
 | 4. Notas, resumos, lembretes, metas semanais e estatísticas | Pronta |
 | 5. Persistência e segurança | Pronta: banco local, backup JSON, pacote ZIP com os livros, senha, PWA e uso offline |
+| Identidade Ravenhall (versão 2.0) | Pronta |
 | 6. Refinamento nos aparelhos reais | Em andamento. Paul confirmou no aparelho que a virada de página está lisa |
 
 ## O que já funciona
 
-- Introdução em cinco telas e configuração inicial: nome, tema, cor, senha opcional e restauração de backup.
+- Introdução animada de cerca de 3 segundos ao abrir. Um toque pula. Não toca ao trocar de tela nem ao recarregar.
+- Boas-vindas em três telas e configuração inicial: nome, tema, senha opcional e restauração de backup. A cor fica só em Ajustes.
+- Ajustes em seis categorias: Aparência, Leitura, Tela inicial, Segurança, Backup e dados, Aplicativo.
 - Início: livros em andamento, meta diária, sequência de dias, resumo, últimos adicionados, favoritos e atividade recente.
 - Biblioteca em capas, lista ou estante, com busca sem acento, filtros por status, gênero e favorito, e seis ordenações.
 - Cadastro completo de livros físicos e digitais. Arquivos EPUB, PDF, MOBI, AZW3 e TXT são importados com capa, título e autor, ou anexados a um livro já cadastrado.
@@ -62,9 +65,9 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 1. Nenhum botão sem função. Seções não prontas ficam fora do menu, controladas por `RECURSOS` em `src/config.ts`.
 2. Nenhum dado inventado. Metas, sequência e ritmo saem dos registros reais de leitura.
 3. Desempenho primeiro. O fundo é desenhado uma vez e vira imagem parada. O desfoque real só aparece na barra inferior, ou nos cartões se a pessoa escolher vidro intenso.
-4. O corvo é um modelo 3D próprio, renderizado antes em quadros. No aparelho, só se troca a imagem visível.
+4. O corvo é a arte enviada pelo Paul e não deve ser redesenhado. Ele foi separado em camadas (corpo, cabeça, pupilas, pálpebras) que se movem com transformações leves. Aparece só na introdução, boas-vindas, início, biblioteca vazia, comemorações e senha.
 5. O tinteiro que enche representa a meta diária e é o símbolo visual do aplicativo.
-6. Fontes: Gelasio nos títulos e DM Sans na interface. As duas vão junto com o aplicativo.
+6. Paleta base: #1E1C2F, #3E0866, #2D1E36 e #501A5E, com lavanda e prata. Fontes: Cardo nos títulos e DM Sans na interface. As duas vão junto com o aplicativo.
 7. As cores são calculadas para manter contraste de leitura WCAG AA.
 8. No EPUB e no TXT, 1500 letras valem uma página. Assim o total não muda quando a letra aumenta.
 9. O conteúdo dos livros é recriado a partir de uma lista de elementos permitidos. Scripts e endereços externos nunca entram.
@@ -97,7 +100,7 @@ React 19, TypeScript, CSS próprio, esbuild e PDF.js. A leitura de EPUB e de ZIP
 | `src/temas/` | cores, contraste, fundo e corvo |
 | `src/leitor/` | motor de leitura, busca, importação e formatos |
 | `src/componentes/`, `src/paginas/`, `src/estilos/` | interface |
-| `testes/` | 19 testes de cálculo, 26 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
+| `testes/` | 19 testes de cálculo, 29 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
 
 Cada envio à branch `main` roda os testes e só publica se todos passarem.
 
@@ -107,13 +110,11 @@ Usar no Moto G06 e no tablet Xiaomi e corrigir o que aparecer.
 
 ## Decisões pendentes
 
-- Nome definitivo do aplicativo e do corvo.
 - Link de referência do ReadEra. O link enviado antes abre outro aplicativo, o eBoox.
 
 ## Onde o ChatGPT pode ajudar agora
 
 1. Avaliar o visual pelas telas e pelo site: hierarquia, legibilidade e acabamento.
-2. Sugerir nomes para o aplicativo e para o corvo, verificando se já existem aplicativos com o mesmo nome.
-3. Avaliar os controles do leitor e as telas de notas, metas e estatísticas no celular e apontar o que sobra ou falta.
-4. Revisar os textos da interface em português.
-5. Apontar riscos no código, citando o arquivo.
+2. Avaliar os controles do leitor e as telas de notas, metas e estatísticas no celular e apontar o que sobra ou falta.
+3. Revisar os textos da interface em português.
+4. Apontar riscos no código, citando o arquivo.

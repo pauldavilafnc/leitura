@@ -5,6 +5,7 @@ import { STATUS, nomeStatus, type Livro, type StatusLivro } from '../tipos/model
 import { porcentagem, textoPorcentagem } from '../servicos/calculos';
 import { Barra, Chave, Estrelas, Folha, Segmentos } from '../componentes/Pecas';
 import { Capa } from '../componentes/Capa';
+import { Selo } from '../componentes/Ornamentos';
 import { Corvo } from '../componentes/Corvo';
 import { Icone } from '../componentes/Icone';
 
@@ -30,14 +31,14 @@ export function Biblioteca() {
   const filtros = Number(fav) + Number(!!gen);
   const abrir = (l: Livro) => ir(`/livro/${l.id}`);
 
-  if (!livros.length) return <main className="pagina"><h1 className="titulo-pagina">Biblioteca</h1><div className="nada">{ajustes.mascote && <Corvo pose="curioso" tam={210} />}<h2>A estante ainda está vazia</h2><p>Cadastre um livro físico ou digital. Leva menos de um minuto.</p><button className="botao cor" onClick={() => ir('/adicionar')}>Adicionar livro</button></div></main>;
+  if (!livros.length) return <main className="pagina"><h1 className="titulo-pagina">Biblioteca</h1><div className="nada">{ajustes.mascote ? <Corvo tam={180} /> : <Selo />}<h2>Estantes vazias</h2><button className="botao cor" onClick={() => ir('/adicionar')}>Adicionar livro</button></div></main>;
   return (
     <main className="pagina biblioteca"><header className="titulo-linha"><h1 className="titulo-pagina">Biblioteca</h1><span>{lista.length === livros.length ? `${livros.length} ${livros.length === 1 ? 'livro' : 'livros'}` : `${lista.length} de ${livros.length}`}</span></header>
       <div className="busca-linha"><label className="busca"><Icone n="busca" t={20} /><input ref={campo} type="search" placeholder="Título, autor ou gênero" aria-label="Buscar na biblioteca" value={q} onChange={(e) => setQ(e.currentTarget.value)} />{q && <button onClick={() => setQ('')} aria-label="Limpar busca"><Icone n="fechar" t={18} /></button>}</label>
         <button className="redondo" onClick={() => abrirFolha('filtros')} aria-label={filtros ? `Filtros, ${filtros} ativos` : 'Filtros e ordem'}><Icone n="filtro" />{filtros > 0 && <i className="bolinha">{filtros}</i>}</button></div>
       <div className="trilho fichas" role="group" aria-label="Status">{[{ id: '' as const, nome: 'Todos' }, ...STATUS].map((s) => <button key={s.id} aria-pressed={st === s.id} onClick={() => por({ s: s.id })}>{s.nome}</button>)}</div>
       <Segmentos rotulo="Exibição" valor={ajustes.visao} mudar={(visao) => ajustar({ visao })} opcoes={[{ id: 'grade', nome: 'Capas', icone: 'grade' }, { id: 'lista', nome: 'Lista', icone: 'lista' }, { id: 'prateleira', nome: 'Estante', icone: 'prateleira' }]} />
-      {!lista.length ? <div className="nada">{ajustes.mascote && <Corvo pose="curioso" tam={150} />}<h2>Nada por aqui</h2><p>Nenhum livro combina com essa busca e esses filtros.</p><button className="botao vidro" onClick={() => { setQ(''); trocar('/biblioteca'); }}>Limpar filtros</button></div>
+      {!lista.length ? <div className="nada"><h2>Nada encontrado</h2><button className="botao vidro" onClick={() => { setQ(''); trocar('/biblioteca'); }}>Limpar filtros</button></div>
         : ajustes.visao === 'grade' ? <div className="grade">{lista.map((l) => <button key={l.id} className="item-capa" onClick={() => abrir(l)}><span className="com-selo"><Capa livro={l} />{l.favorito && <i className="selo"><Icone n="coracao" t={14} cheio /></i>}{l.status === 'lendo' && l.paginas && <Barra livro={l} />}</span><b>{l.titulo}</b><small>{l.autor || nomeStatus(l.status)}</small></button>)}</div>
         : ajustes.visao === 'lista' ? <ul className="cartao lista">{lista.map((l) => <li key={l.id}><button onClick={() => abrir(l)}><Capa livro={l} /><span className="lista-texto"><b>{l.titulo}</b><small>{l.autor}</small>{l.status === 'lendo' ? <Barra livro={l} /> : l.avaliacao > 0 && <Estrelas valor={l.avaliacao} />}</span><span className="lista-fim"><small>{nomeStatus(l.status)}</small>{l.status !== 'quero' && l.paginas && <b>{textoPorcentagem(l)}</b>}</span></button></li>)}</ul>
         : <Estante livros={lista} abrir={abrir} />}

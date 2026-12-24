@@ -3,10 +3,9 @@ import { avisar, mudarMetas, useEstado } from './estado/loja';
 import { fecharFolha, ir, trocar, useRota } from './nav/rota';
 import { SECOES } from './nav/secoes';
 import { registrarSW } from './servicos/aparelho';
-import { CONFIG } from './config';
-import { Icone } from './componentes/Icone';
+import { IconeSolido } from './componentes/IconeSolido';
+import { Letreiro, Selo } from './componentes/Ornamentos';
 import { Avisos, Chave, Contador, Folha } from './componentes/Pecas';
-import { Corvo } from './componentes/Corvo';
 import { FolhasProgresso } from './componentes/Progresso';
 import { Tinteiro } from './componentes/Tinteiro';
 import { BoasVindas } from './paginas/BoasVindas';
@@ -32,15 +31,15 @@ export function App() {
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => rolagens.set(c, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 
   if (e.fase === 'carregando') return <Fundo><div className="carregando" role="status" aria-label="Carregando"><Tinteiro nivel={.5} tam={96} /></div></Fundo>;
-  if (e.fase === 'erro') return <Fundo><main className="pagina"><div className="nada"><Corvo pose="curioso" tam={190} /><h2>Não consegui abrir seus dados</h2><p>{e.erro}</p><button className="botao cor" onClick={() => location.reload()}>Tentar de novo</button></div></main></Fundo>;
+  if (e.fase === 'erro') return <Fundo><main className="pagina"><div className="nada"><Selo /><h2>Não consegui abrir seus dados</h2><p>{e.erro}</p><button className="botao cor" onClick={() => location.reload()}>Tentar de novo</button></div></main></Fundo>;
   if (e.bloqueado) return <Fundo><Trava /><Avisos /></Fundo>;
   if (!e.perfil) return <Fundo><BoasVindas /><Avisos /></Fundo>;
-  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : <Perdida />;
+  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : <Perdida />;
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
-    <Fundo><div className="casca"><nav className="nav" aria-label="Principal"><div className="nav-marca"><Corvo pose="busto" tam={44} /><b>{CONFIG.nome}</b></div>
-      {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'adicionar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><Icone n={s.icone} t={23} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
+    <Fundo><div className="casca"><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
+      {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'adicionar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
       <FaixaCronometro /><FolhasProgresso /><FolhaMeta /><Avisos /></Fundo>);
 }
@@ -57,5 +56,5 @@ const Perdida = () => { useEffect(() => trocar('/'), []); return null; };
 function FolhaMeta() { return <Folha nome="meta" titulo="Suas metas"><Meta /></Folha>; }
 function Meta() {
   const { ajustes } = useEstado(), [n, setN] = useState(ajustes.metaDiaria), [s, setS] = useState(ajustes.metaSemanal);
-  return <div className="pilha festa"><Tinteiro nivel={Math.min(1, .15 + n / 80)} tam={130} /><p className="folha-texto centro">Quantas páginas por dia enchem o seu tinteiro?</p><Contador rotulo="Páginas por dia" valor={n} mudar={setN} max={1000} passos={[1, 5]} /><Chave nome="Meta da semana" ajuda={s ? undefined : 'Boa para quem lê mais em alguns dias'} valor={s > 0} mudar={(v) => setS(v ? n * 5 : 0)} />{s > 0 && <Contador rotulo="Páginas por semana" valor={s} mudar={(v) => setS(Math.max(1, v))} min={1} max={9999} passos={[5, 25]} />}<button className="botao cor" disabled={n < 1} onClick={() => { void mudarMetas(n, s); fecharFolha(); }}>Salvar metas</button></div>;
+  return <div className="pilha festa"><Tinteiro nivel={Math.min(1, .15 + n / 80)} tam={130} /><p className="folha-texto centro">Páginas por dia</p><Contador rotulo="Páginas por dia" valor={n} mudar={setN} max={1000} passos={[1, 5]} /><Chave nome="Meta da semana" valor={s > 0} mudar={(v) => setS(v ? n * 5 : 0)} />{s > 0 && <Contador rotulo="Páginas por semana" valor={s} mudar={(v) => setS(Math.max(1, v))} min={1} max={9999} passos={[5, 25]} />}<button className="botao cor" disabled={n < 1} onClick={() => { void mudarMetas(n, s); fecharFolha(); }}>Salvar metas</button></div>;
 }

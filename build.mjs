@@ -9,7 +9,8 @@ const req = createRequire(import.meta.url);
 const esbuild = await import(process.env.ESBUILD ?? req.resolve('esbuild')).then((m) => m.default ?? m);
 const saida = 'dist';
 
-const { CONFIG } = await esbuild.transform(await readFile('src/config.ts', 'utf8'), { loader: 'ts', format: 'esm' }).then((r) => import('data:text/javascript,' + encodeURIComponent(r.code)));
+const ler = (f) => readFile(f, 'utf8'), modulo = async (f) => import('data:text/javascript,' + encodeURIComponent((await esbuild.transform(await ler(f), { loader: 'ts', format: 'esm' })).code));
+const { CONFIG } = await modulo('src/config.ts'), { LETREIRO } = await modulo('src/temas/letreiro.ts'), { CASTELO } = await modulo('src/temas/castelo.ts');
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 await rm(saida, { recursive: true, force: true }); await mkdir(saida, { recursive: true });
 
@@ -20,12 +21,25 @@ const r = await esbuild.build({
   define: { 'process.env.NODE_ENV': '"production"', __PREVIA__: 'false' },
   nodePaths: process.env.NODE_PATH?.split(':') ?? [],
 });
+/**
+ * Introdução: faz parte da própria página, então aparece antes de o aplicativo carregar e cobre esse tempo.
+ * Toca quando o site é aberto; não toca ao recarregar nem ao trocar de tela. Um toque pula.
+ */
+const letras = (t) => [...t].map((c, n) => `<span style="--n:${n}">${esc(c)}</span>`).join('');
+const intro = `<div id="intro" aria-hidden="true"><div class="palco" style="container-type:inline-size"><svg class="longe" viewBox="0 0 400 340"><path d="${CASTELO}"/></svg><p class="lema">${letras(CONFIG.slogan)}</p><div class="nome">${LETREIRO.letras.map((d, n) => `<svg style="--n:${n}" viewBox="0 0 ${LETREIRO.largura} ${LETREIRO.altura}" fill="#fff" fill-rule="evenodd"><path d="${d}"/></svg>`).join('')}</div><div class="ave"><img src="./corpo.webp" alt=""><div class="cab" style="position:absolute;inset:0"><img src="./cabeca.webp" alt=""><img class="pup" src="./pupila0.webp" alt="" style="left:54.785%;top:18.229%;width:5.957%"><img class="pup" src="./pupila1.webp" alt="" style="left:75.098%;top:23.242%;width:4.59%"></div></div><p class="pe">${letras(`©${CONFIG.nome}. Todos os direitos reservados.`)}</p></div></div>
+<script>(function(){var i=document.getElementById('intro'),t0=performance.now(),vista,nav,calma;try{vista=sessionStorage.getItem('intro');sessionStorage.setItem('intro','1');calma=localStorage.getItem('movimento')==='nao'}catch(e){}
+nav=(performance.getEntriesByType('navigation')[0]||{}).type;calma=calma||matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(vista&&nav!=='navigate'){i.remove();return}if(calma)i.classList.add('parada');
+var a=i.querySelector('.ave'),fim=0;Promise.all([].map.call(a.querySelectorAll('img'),function(m){return m.decode().catch(function(){})})).then(function(){a.style.setProperty('--ja',Math.min(1.02,(performance.now()-t0)/1000)+'s');a.classList.add('ok')});
+function sair(){if(fim)return;fim=1;removeEventListener('keydown',sair);i.classList.add('sai');setTimeout(function(){i.remove()},400)}
+i.addEventListener('click',sair);addEventListener('keydown',sair);
+setTimeout(function v(){var r=document.getElementById('raiz');if((r.firstChild&&!r.querySelector('.carregando'))||performance.now()-t0>7000)sair();else setTimeout(v,80)},calma?1100:2650)})()</script>`;
 const cabeca = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(CONFIG.nome)}</title>`;
 const inicio = `<script>try{var f=localStorage.getItem('fundo');if(f)document.documentElement.style.background=f}catch(e){}</script>`;
 
 {
   await cp('public/icones', 'dist', { recursive: true });
-  const nomes = Object.keys(r.metafile.outputs).map((p) => path.relative('dist', p)), js = nomes.find((n) => /^app-.*\.js$/.test(n)), css = nomes.find((n) => /^app-.*\.css$/.test(n)), fontes = ['gelasio.woff2', 'dmsans.woff2'];
+  const nomes = Object.keys(r.metafile.outputs).map((p) => path.relative('dist', p)), js = nomes.find((n) => /^app-.*\.js$/.test(n)), css = nomes.find((n) => /^app-.*\.css$/.test(n)), fontes = ['cardo-negrito.woff2', 'dmsans.woff2'];
   // PDF.js: motor, decodificadores de imagem e fontes padrão, tudo servido pelo próprio aplicativo
   const pdf = path.dirname(req.resolve('pdfjs-dist/package.json'));
   await cp(`${pdf}/legacy/build/pdf.worker.min.mjs`, 'dist/pdf.worker.js'); await mkdir('dist/pdf');
@@ -34,14 +48,14 @@ const inicio = `<script>try{var f=localStorage.getItem('fundo');if(f)document.do
   await cp(`${pdf}/cmaps`, 'dist/pdf/cmaps', { recursive: true });
   await writeFile('dist/index.html', `<!DOCTYPE html>
 <html lang="pt-BR"><head>${cabeca}
-<meta name="description" content="${esc(CONFIG.descricao)}"><meta name="theme-color" content="#ece9f5">
+<meta name="description" content="${esc(CONFIG.descricao)}"><meta name="theme-color" content="#1e1c2f">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icone-192.png"><link rel="apple-touch-icon" href="./icone-192.png">
-${fontes.map((f) => `<link rel="preload" href="./${f}" as="font" type="font/woff2" crossorigin>`).join('')}${inicio}
-<link rel="stylesheet" href="./${css}"></head><body><div id="raiz"></div><noscript>Este aplicativo precisa do JavaScript ligado.</noscript><script type="module" src="./${js}"></script></body></html>`);
+${fontes.map((f) => `<link rel="preload" href="./${f}" as="font" type="font/woff2" crossorigin>`).join('')}${inicio}<style>${(await esbuild.transform(await ler('src/intro.css'), { loader: 'css', minify: true })).code}</style>
+<link rel="stylesheet" href="./${css}"></head><body><div id="raiz"></div>${intro}<noscript>Este aplicativo precisa do JavaScript ligado.</noscript><script type="module" src="./${js}"></script></body></html>`);
   const ic = (t, purpose) => ({ src: `./icone-${purpose === 'maskable' ? 'mascara-' : ''}${t}.png`, sizes: `${t}x${t}`, type: 'image/png', purpose });
   await writeFile('dist/manifest.webmanifest', JSON.stringify({
     id: './', name: CONFIG.nome, short_name: CONFIG.nome, description: CONFIG.descricao, lang: 'pt-BR', start_url: './', scope: './', display: 'standalone', orientation: 'any',
-    background_color: '#1b1430', theme_color: '#1b1430', categories: ['books'], icons: [ic(192, 'any'), ic(512, 'any'), ic(192, 'maskable'), ic(512, 'maskable')],
+    background_color: '#1e1c2f', theme_color: '#1e1c2f', categories: ['books'], icons: [ic(192, 'any'), ic(512, 'any'), ic(192, 'maskable'), ic(512, 'maskable')],
     shortcuts: [{ name: 'Adicionar livro', url: './#/adicionar' }, { name: 'Biblioteca', url: './#/biblioteca' }],
   }));
   const lista = (await readdir('dist', { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => './' + path.relative('dist', path.join(f.parentPath, f.name)).replaceAll('\\', '/')).filter((f) => !/cmaps|LICENSE/.test(f)); // os mapas asiáticos (cmaps) só baixam se um PDF precisar

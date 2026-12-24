@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CONFIG } from '../config';
 import { Corvo } from '../componentes/Corvo';
+import { Letreiro } from '../componentes/Ornamentos';
 import { CampoSenha, CriarSenha } from '../componentes/Senha';
 import { conferirCodigo, conferirSenha } from '../servicos/senha';
 import { avisar, liberar, tentar, useEstado } from '../estado/loja';
@@ -18,8 +18,8 @@ export function Trava() {
   };
   return (
     <main className="bv passo trava"><section className="passo-corpo">
-      {ajustes.mascote && <Corvo pose="busto" tam={190} olhosFechados={modo === 'senha' && !!s && !ver} className="passo-corvo" />}
-      <h1>{modo === 'nova' ? 'Crie uma senha nova' : perfil?.nome ? `Olá de novo, ${perfil.nome}` : CONFIG.nome}</h1>
+      {ajustes.mascote && <Corvo busto tam={230} olhosFechados={modo === 'senha' && !!s && !ver} className="passo-corvo" />}
+      {!ajustes.mascote && <Letreiro className="trava-letreiro" />}<h1>{modo === 'nova' ? 'Crie uma senha nova' : perfil?.nome ?? 'Bem-vindo'}</h1>
       {modo === 'nova' ? <CriarSenha pronto={() => { liberar(); avisar('Senha trocada'); }} /> :
         <form className="pilha" onSubmit={(e) => { e.preventDefault(); if (s && !indo) void entrar(); }}>
           {modo === 'senha' ? <CampoSenha rotulo="Senha" valor={s} mudar={setS} ver={ver} setVer={setVer} auto="current-password" /> : <label className="campo"><span>Código de recuperação</span><input value={s} autoCapitalize="characters" autoComplete="off" onChange={(e) => setS(e.currentTarget.value)} /></label>}

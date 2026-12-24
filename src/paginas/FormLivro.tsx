@@ -51,12 +51,12 @@ export function FormLivro({ id }: { id?: string }) {
   const lido = l.status !== 'quero';
   return (
     <main className="pagina form"><Topo titulo={id ? 'Editar livro' : 'Adicionar livro'} reserva="/biblioteca">{!id && l.titulo && <button className="botao texto" onClick={() => abrirFolha('limpar')}>Limpar</button>}</Topo>
-      {!id && <><Importar /><h2 className="ou">Ou cadastre à mão</h2></>}
+      {!id && <><Importar /><h2 className="ou">Cadastrar à mão</h2></>}
       <form onSubmit={(e) => { e.preventDefault(); void salvar(); }}>
         <section className="form-capa cartao">
           {capa ? <span className="capa">{url && <img src={url} alt="Capa escolhida" />}</span> : <Capa tam="cheia" livro={{ ...l, titulo: l.titulo || 'Nome do livro', autor: l.autor, capa: capa === null ? 0 : l.capa }} />}
-          <div><h2>Capa</h2><p>{temCapa ? 'A imagem fica guardada no aparelho.' : 'Sem foto, eu desenho uma capa com o título.'}</p>
-            <button type="button" className="botao vidro" onClick={() => arq.current?.click()}><Icone n="foto" t={18} />{temCapa ? 'Trocar' : 'Escolher imagem'}</button>
+          <div><h2>Capa</h2>
+            <button type="button" className="botao vidro" onClick={() => arq.current?.click()}><Icone n="foto" t={18} />{temCapa ? 'Trocar' : 'Escolher'}</button>
             {temCapa && <div className="lado-a-lado"><button type="button" className="botao vidro" onClick={ajustarAtual}>Ajustar</button><button type="button" className="botao vidro perigosa" onClick={() => setCapa(null)}>Remover</button></div>}
             <input ref={arq} type="file" accept={TIPOS_IMAGEM} hidden aria-label="Arquivo da capa" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void escolher(f); }} /></div></section>
         <section className="cartao pilha">{texto('titulo', 'Nome do livro', { autoCapitalize: 'sentences' })}{texto('autor', 'Autor', { autoCapitalize: 'words' })}

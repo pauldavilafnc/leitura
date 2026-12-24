@@ -5,7 +5,7 @@ import { metaNoDia, paginasPorDia, panorama, porDia, porGenero, porMes, sequenci
 import { diaBonito, hoje, num, paraData, somarDias, tempoBonito } from '../servicos/datas';
 import { Barras, Calendario, Colunas, Evolucao } from '../componentes/Grafico';
 import { Segmentos } from '../componentes/Pecas';
-import { Corvo } from '../componentes/Corvo';
+import { Selo } from '../componentes/Ornamentos';
 type Periodo = '30' | 'ano' | 'tudo';
 export function Estatisticas() {
   const { livros, sessoes, ajustes } = useEstado(), [per, setPer] = useState<Periodo>('30');
@@ -14,7 +14,7 @@ export function Estatisticas() {
     const meses = per === 'ano' ? Number(ref.slice(5, 7)) : Math.min(36, Math.max(6, (Number(ref.slice(0, 4)) - Number(prim.slice(0, 4))) * 12 + Number(ref.slice(5, 7)) - Number(prim.slice(5, 7)) + 1));
     return { p, seq: sequencia(dias), pontos: per === '30' ? porDia(dias, 30) : porMes(dias, meses), cal: porDia(dias, 7 * 17 + paraData(ref).getDay() + 1) };
   }, [livros, sessoes, ajustes, per]);
-  if (!sessoes.length) return <main className="pagina"><h1 className="titulo-pagina">Estatísticas</h1><div className="nada">{ajustes.mascote && <Corvo pose="lendo" tam={220} />}<h2>Os números nascem da leitura</h2><p>Leia no aplicativo ou registre a página de um livro. Os gráficos aparecem aqui.</p><button className="botao cor" onClick={() => ir(livros.length ? '/biblioteca' : '/adicionar')}>{livros.length ? 'Abrir biblioteca' : 'Adicionar livro'}</button></div></main>;
+  if (!sessoes.length) return <main className="pagina"><h1 className="titulo-pagina">Estatísticas</h1><div className="nada"><Selo /><h2>Nada para medir ainda</h2><p>Leia ou registre uma página.</p><button className="botao cor" onClick={() => ir(livros.length ? '/biblioteca' : '/adicionar')}>{livros.length ? 'Abrir biblioteca' : 'Adicionar livro'}</button></div></main>;
   const { p } = d, tiles: [string, ReactNode, string?][] = [['Páginas lidas', num(p.paginas)], ['Tempo de leitura', p.minutos ? tempoBonito(p.minutos) : '0 min'], ['Livros concluídos', num(p.concluidos)], ['Média por dia', num(p.mediaPorDia, 1), 'páginas'], ['Metas do dia', num(p.metasDia), p.metasDia === 1 ? 'dia alcançado' : 'dias alcançados'], p.semanas ? ['Metas da semana', `${num(p.metasSemana)} de ${num(p.semanas)}`] : ['Dias com leitura', num(p.diasLidos)]];
   return (
     <main className="pagina estatisticas"><h1 className="titulo-pagina">Estatísticas</h1>

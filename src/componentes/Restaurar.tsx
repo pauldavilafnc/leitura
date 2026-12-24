@@ -16,7 +16,7 @@ export function Restaurar({ pronto }: { pronto: () => void }) {
   };
   return (
     <div className="pilha">
-      <label className="soltar"><Icone n="subir" t={26} /><b>{b ? 'Trocar arquivo' : 'Escolher backup'}</b><small>O arquivo é conferido antes de mudar qualquer coisa.</small>
+      <label className="soltar"><Icone n="subir" t={26} /><b>{b ? 'Trocar arquivo' : 'Escolher backup'}</b><small>JSON ou pacote ZIP</small>
         <input type="file" accept=".json,.zip,application/json,application/zip" onChange={async (e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return; setErro(''); setB(null); try { setB(await lerBackup(f)); } catch (x) { setErro(x instanceof Error ? x.message : 'Não foi possível ler o arquivo.'); } }} /></label>
       <p className="erro-campo" role="alert">{erro}</p>
       {b && <>

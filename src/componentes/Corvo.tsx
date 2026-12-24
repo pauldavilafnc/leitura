@@ -1,33 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { movimentoLigado } from '../temas/aplicar';
-import { CONFIG } from '../config';
-import { SPRITES } from '../temas/sprites';
-export type Pose = 'ola' | 'busto' | 'lendo' | 'curioso' | 'feliz';
-const N = 9; // quadros na tira: 0 neutro, 1 e 2 piscada, 3 a 8 movimento da cabeça
-
+import { CORVO } from '../temas/sprites';
 /**
- * O corvo é um modelo 3D renderizado em quadros. Aqui só trocamos o quadro visível de tempos em tempos,
- * o que gasta quase nada de processador em celulares simples.
+ * O mascote, em camadas: corpo que respira, cabeça que inclina, pupilas que passeiam e pálpebras em quatro quadros.
+ * Só transformações baratas; nada é redesenhado a cada quadro.
  */
-export function Corvo({ pose, tam = 160, olhosFechados = false, className = '', rotulo }: { pose: Pose; tam?: number; olhosFechados?: boolean; className?: string; rotulo?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
+export function Corvo({ tam = 160, busto = false, olhosFechados = false, reage = false, className = '' }: { tam?: number; busto?: boolean; olhosFechados?: boolean; reage?: boolean; className?: string }) {
+  const cab = useRef<HTMLSpanElement>(null), pal = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const el = ref.current!; let t = 0;
-    const por = (q: number) => { el.style.backgroundPositionX = `${(q / (N - 1)) * 100}%`; };
-    if (olhosFechados) { por(1); t = window.setTimeout(() => por(2), 55); return () => clearTimeout(t); }
-    por(0);
-    if (!movimentoLigado()) return;
-    const tocar = (lista: [number, number][], fim: () => void) => { const [q, ms] = lista[0]; por(q); t = window.setTimeout(() => (lista.length > 1 ? tocar(lista.slice(1), fim) : fim()), ms); };
-    const piscar: [number, number][] = [[1, 45], [2, 90], [1, 50], [0, 0]];
-    const mexer: [number, number][] = [3, 4, 5, 6, 7].map((q): [number, number] => [q, 60]).concat([[8, 1400 + Math.random() * 1200]], [7, 6, 5, 4, 3].map((q): [number, number] => [q, 60]), [[0, 0]]);
-    const bater: [number, number][] = [3, 5, 7, 8, 7, 5, 3, 0, 3, 5, 7, 8, 7, 5, 3, 0].map((q): [number, number] => [q, 55]);
-    let vez = 0;
-    const ciclo = () => { t = window.setTimeout(() => {
-      if (document.hidden) return ciclo();
-      vez++; tocar(pose === 'feliz' ? (vez % 2 ? bater : piscar) : vez % 3 === 2 ? mexer : piscar, ciclo);
-    }, pose === 'feliz' ? 500 + Math.random() * 1200 : 1800 + Math.random() * 2600); };
-    ciclo();
-    return () => clearTimeout(t);
-  }, [pose, olhosFechados]);
-  return <span ref={ref} className={`corvo pose-${pose} ${className}`} role="img" aria-label={rotulo ?? `${CONFIG.mascote}, o corvo`} style={{ width: tam, height: tam * 1.2, backgroundImage: `url("${SPRITES[pose]}")` }} />;
+    let t = 0; const lid = (q: number) => { pal.current!.style.backgroundPositionY = `${(q / 3) * 100}%`; }, c = cab.current!, espera = (ms: number, f: () => void) => { t = window.setTimeout(f, ms); };
+    const seq = (l: [number, number][], fim?: () => void) => { const [q, ms] = l[0]; lid(q); espera(ms, () => (l.length > 1 ? seq(l.slice(1), fim) : fim?.())); };
+    if (olhosFechados) { c.style.setProperty('--olhar', '0'); if (movimentoLigado()) seq([[1, 45], [2, 45], [3, 0]]); else lid(3); return () => clearTimeout(t); }
+    lid(0); if (!movimentoLigado()) return;
+    const piscar: [number, number][] = [[1, 40], [2, 35], [3, 85], [2, 40], [1, 40], [0, 0]];
+    const olhar = (x: number, g: number) => { c.style.setProperty('--olhar', String(x)); c.style.setProperty('--gira', `${g}deg`); };
+    let vez = 0; const ciclo = () => espera(1700 + Math.random() * 2400, () => {
+      if (document.hidden) { ciclo(); return; } vez++;
+      if (vez % 3 === 1) { const l = Math.random() < .6 ? -1 : 1; olhar(l, l * 1.6); espera(1500 + Math.random() * 900, () => { olhar(0, 0); ciclo(); }); } else seq(vez % 5 === 0 ? [...piscar.slice(0, 5), [0, 90], ...piscar] : piscar, ciclo);
+    });
+    if (reage) { olhar(.4, -2.4); espera(700, () => { olhar(0, 0); seq(piscar, ciclo); }); } else ciclo();
+    return () => { clearTimeout(t); olhar(0, 0); };
+  }, [olhosFechados, reage]);
+  const cx = (p: { x: number; y: number; l: number; a: number }) => ({ left: `${p.x}%`, top: `${p.y}%`, width: `${p.l}%`, height: `${p.a}%` });
+  return (
+    <span className={`corvo${busto ? ' busto' : ''}${reage ? ' reage' : ''} ${className}`} role="img" aria-label="Corvo do Ravenhall" style={{ width: tam }}><span className="corvo-todo">
+      <img className="corvo-corpo" src={CORVO.corpo} alt="" draggable={false} /><span className="corvo-cabeca" ref={cab}><img src={CORVO.cabeca} alt="" draggable={false} />{CORVO.pupilas.map((p) => <img key={p.url} className="corvo-pupila" src={p.url} alt="" style={{ ...cx(p), '--eixo': `${p.eixo}deg` } as never} />)}<span ref={pal} className="corvo-palpebras" style={{ ...cx(CORVO.palpebras), backgroundImage: `url("${CORVO.palpebras.url}")` }} /></span></span></span>);
 }

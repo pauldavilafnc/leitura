@@ -46,8 +46,8 @@ function Formulario({ livro }: { livro: Livro }) {
 function Festa({ livro }: { livro: Livro }) {
   const { ajustes, sessoes } = useEstado(), lidas = paginasPorDia(sessoes).get(hoje()) ?? 0, fim = livro.status === 'concluido';
   return (
-    <div className="pilha festa">{ajustes.mascote && <Corvo pose="feliz" tam={210} />}
-      <p className="festa-frase">{fim ? `Você terminou “${livro.titulo}”.` : `${lidas} páginas hoje. O tinteiro está cheio.`}</p>
+    <div className="pilha festa">{ajustes.mascote && <Corvo tam={190} reage />}
+      <p className="festa-frase">{fim ? `Você terminou “${livro.titulo}”.` : `${lidas} páginas hoje. Meta cumprida.`}</p>
       {fim && <div className="campo centro"><span>Que nota ele merece?</span><Estrelas valor={livro.avaliacao} mudar={(n) => void tentar(() => mudarLivro(livro.id, { avaliacao: n }))} /></div>}
       <button className="botao cor" onClick={fecharFolha}>Continuar</button>
       {fim && pegar().sessoes.some((s) => s.livroId === livro.id) && <button className="botao texto" onClick={() => { void tentar(() => desfazerUltima(livro.id)); fecharFolha(); }}>Marquei sem querer, desfazer</button>}

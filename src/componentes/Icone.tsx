@@ -1,4 +1,4 @@
-/** Ícones próprios em dois tons: traço fino e um preenchimento translúcido na mesma cor. */
+/** Ícones de ação: traço de quina viva e preenchimento translúcido, da mesma família dos sólidos. */
 const T = {
   inicio: ['M4 10.6 12 4l8 6.6V18a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 18z', 'M9.4 20v-4.4a2.6 2.6 0 0 1 5.2 0V20'],
   livros: ['M4.5 5.4A1.4 1.4 0 0 1 5.9 4h2.2a1.4 1.4 0 0 1 1.4 1.4v14.2h-5z', 'M9.5 7.2h3.8a1.2 1.2 0 0 1 1.2 1.2v11.2h-5zM14.6 8.3l2.7-.8a1.2 1.2 0 0 1 1.5.8l2.7 10-4 1.2M3.5 19.6h12M4.5 8.4h5'],
@@ -36,8 +36,8 @@ export type NomeIcone = keyof typeof T;
 export function Icone({ n, t = 22, cheio }: { n: NomeIcone; t?: number; cheio?: boolean }) {
   const [a, b] = T[n];
   return (
-    <svg className="icone" width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {a && <path d={a} fill="currentColor" fillOpacity={cheio ? 1 : .16} />}{b && <path d={b} />}
+    <svg className="icone" width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="square" strokeLinejoin="miter" strokeMiterlimit={3} aria-hidden="true">
+      {a && <path d={a} fill="currentColor" fillOpacity={cheio ? 1 : .24} />}{b && <path d={b} />}
     </svg>
   );
 }

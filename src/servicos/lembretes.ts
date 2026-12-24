@@ -26,7 +26,7 @@ async function notificar(titulo: string, corpo: string): Promise<boolean> {
   if (permissao() !== 'granted') return false;
   try { const r = await navigator.serviceWorker?.getRegistration(); if (!r) return false; await r.showNotification(titulo, { body: corpo, icon: './icone-192.png', badge: './icone-192.png', tag: 'leitura' }); return true; } catch { return false; }
 }
-export const testar = () => notificar('Assim chega o seu aviso', `${CONFIG.mascote} vai chamar você na hora marcada.`);
+export const testar = () => notificar('Assim chega o seu aviso', 'Na hora marcada, é assim.');
 /** O Chrome pode acordar o aplicativo instalado algumas vezes por dia. É um reforço, sem hora garantida. */
 async function registrarFundo() { try { const r = (await navigator.serviceWorker.ready) as unknown as { periodicSync?: { register(t: string, o: { minInterval: number }): Promise<void> } }; await r.periodicSync?.register('lembretes', { minInterval: 3_600_000 }); } catch { /* só funciona instalado e em alguns navegadores */ } }
 
