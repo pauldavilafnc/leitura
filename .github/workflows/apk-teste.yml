@@ -15,6 +15,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run tipos && npm run build
       - run: android/montar.sh /tmp/a.apk 1 1.0.1 /tmp/chave-teste && android/montar.sh /tmp/b.apk 2 1.0.2 /tmp/chave-teste && ls -l /tmp/*.apk
+      - name: Versão antiga com a chave verdadeira, para testar a atualização pela internet
+        env: { CHAVE_APK: "${{ secrets.CHAVE_APK }}" }
+        run: if [ -n "$CHAVE_APK" ]; then DEPURAR=1 android/montar.sh /tmp/velha.apk 3 1.0.3; fi
       - name: Ligar o Android e testar
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -29,7 +32,7 @@ jobs:
           printf 'hw.lcd.width=720\nhw.lcd.height=1640\nhw.lcd.density=280\nhw.ramSize=3072\nhw.keyboard=yes\n' >> ~/.android/avd/t.avd/config.ini
           nohup $HOME/emu/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu lavapipe -feature -Vulkan -memory 4096 > /tmp/emulador.log 2>&1 &
           $ANDROID_HOME/platform-tools/adb wait-for-device; for i in $(seq 90); do pgrep -f qemu-system >/dev/null || { echo "emulador caiu"; tail -30 /tmp/emulador.log; exit 1; }; [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 25; $ANDROID_HOME/platform-tools/adb devices
-          export PATH=$ANDROID_HOME/platform-tools:$PATH; node testes/apk.mjs /tmp/a.apk /tmp/b.apk || { echo '--- emulador'; pgrep -af qemu | cut -c1-120; free -m; tail -40 /tmp/emulador.log | cut -c1-200; sudo dmesg | tail -15; ls -la /tmp/android-*/ 2>/dev/null | head; exit 1; }
+          export PATH=$ANDROID_HOME/platform-tools:$PATH; node testes/apk.mjs /tmp/a.apk /tmp/b.apk /tmp/velha.apk || { echo '--- emulador'; pgrep -af qemu | cut -c1-120; free -m; tail -40 /tmp/emulador.log | cut -c1-200; sudo dmesg | tail -15; ls -la /tmp/android-*/ 2>/dev/null | head; exit 1; }
       - name: Guardar as capturas em um ramo de rascunho
         if: always()
         run: |

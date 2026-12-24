@@ -1,10 +1,10 @@
 // Instala o APK em um Android (emulador) e usa o aplicativo. Uso: node testes/apk.mjs v1.apk v2.apk
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os'; import path from 'node:path';
 import * as L from './livros.mjs';
-const [A, B] = process.argv.slice(2), PKG = 'io.github.pauldavilafnc.ravenhall', TELAS = '/tmp/telas', tmp = mkdtempSync(path.join(os.tmpdir(), 'apk-')); mkdirSync(TELAS, { recursive: true });
+const [A, B, VELHA] = process.argv.slice(2), PKG = 'io.github.pauldavilafnc.ravenhall', TELAS = '/tmp/telas', tmp = mkdtempSync(path.join(os.tmpdir(), 'apk-')); mkdirSync(TELAS, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 26 }), sh = (c) => adb('shell', c), dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 let n = 0, falhas = 0, foto = 0; const tela = (nome) => { try { writeFileSync(`${TELAS}/${String(++foto).padStart(2, '0')}-${nome}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 })); } catch { /* só a foto falhou */ } };
 const t = async (nome, f) => { try { await f(); n++; console.log('ok', nome); } catch (e) { falhas++; console.log('FALHOU', nome, '\n   ', String(e.stack).split('\n').slice(0, 9).join('\n    ')); tela('falha'); } };
@@ -58,4 +58,9 @@ await t('lembrete pede permissão, testa e arma o despertador', async () => { aw
 await t('lembrete toca na hora com o aplicativo fechado', async () => { sh('input keyevent 3'); await dorme(800); adb('root'); await dorme(4000); adb('wait-for-device'); sh(`am kill ${PKG}`); sh('settings put global auto_time 0'); const [m, dia, y] = sh('date +%m,%d,%Y').trim().split(','); sh(`date ${m}${dia}2059${y}.45`); await dorme(26000); assert.match(sh('dumpsys notification --noredact'), /Hora de ler/); });
 await t('atualizar por cima mantém livro e senha', async () => { adb('install', '-r', B); await abrir(); await campo('Senha', 'corvo123'); await dorme(500); tela('senha'); await bt('Entrar'); await texto('Paul'); assert.equal((await banco('livros')).length, 1); assert.equal(await pagina(() => JSON.parse(window.RavenhallAndroid.versao()).codigo), 2); await ir('#/ajustes/aplicativo'); await texto('1\\.0\\.2'); tela('aplicativo'); });
 await t('nenhuma falha do aplicativo no registro do Android', async () => { const l = adb('logcat', '-d', '-b', 'crash'); assert.ok(!l.includes(PKG), l.slice(0, 1500)); });
+if (VELHA && existsSync(VELHA)) await t('botão Atualizar baixa a versão publicada, instala e mantém os dados', async () => {
+  adb('uninstall', PKG); adb('install', VELHA); sh('settings put global auto_time 1'); sh(`date @${Math.floor(Date.now() / 1000)}`); sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`); await abrir(); await bt('Começar'); await bt('Pular'); await campo('Seu nome', 'Paul'); await bt('Continuar'); await bt('Continuar'); await bt('Entrar sem senha'); await texto('Paul');
+  await ir('#/ajustes/aplicativo'); await texto('Atualizar'); tela('atualizar'); await bt('Atualizar[\\s\\S]*'); await dorme(12000); tela('instalador'); await tocarEm(/^(update|atualizar)$/i); let v = 3; for (let i = 0; i < 30 && v === 3; i++) { await dorme(2000); v = Number(/versionCode=(\d+)/.exec(sh(`dumpsys package ${PKG}`))?.[1]); } assert.ok(v > 3, `continuou na versão ${v}`); console.log('   versão instalada pela internet:', v);
+  sh(`am start -W -n ${PKG}/.Principal`); await dorme(9000); tela('atualizado'); sh('uiautomator dump /sdcard/u.xml'); assert.match(sh('cat /sdcard/u.xml'), /Paul/);
+});
 console.log(`\n${n} passaram, ${falhas} falharam`); process.exit(falhas ? 1 : 0);
