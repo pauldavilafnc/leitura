@@ -21,7 +21,7 @@ await t('sequência conta dias seguidos e perdoa o dia de hoje em branco', () =>
 await t('correção para trás desconta do dia', () => { const d = m.paginasPorDia([S('2026-01-01', 0, 50), S('2026-01-01', 50, 40), S('2026-01-02', 40, 30)]); assert.equal(d.get('2026-01-01'), 40); assert.equal(d.has('2026-01-02'), false); });
 await t('ritmo e previsão', () => { const h = m.hoje(), r = m.ritmoDoLivro(L({ paginaAtual: 60, paginas: 100 }), [S(m.somarDias(h, -1), 0, 40, { minutos: 60 }), S(h, 40, 60)]); assert.equal(r.porDia, 30); assert.equal(r.diasRestantes, 2); assert.equal(r.porHora, 40); });
 await t('soma de dias atravessa mês e ano bissexto', () => { assert.equal(m.somarDias('2028-02-28', 1), '2028-02-29'); assert.equal(m.somarDias('2026-12-31', 1), '2027-01-01'); assert.equal(m.diasEntre('2026-10-17', '2026-10-19'), 2); });
-await t('contraste AA nas 9 cores, claro e escuro', () => {
+await t('contraste AA em todas as cores, claro e escuro', () => {
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   for (const c of m.CORES) for (const e of [false, true]) {
     const p = m.paleta(c.id, e), id = `${c.id} ${e ? 'escuro' : 'claro'}`;

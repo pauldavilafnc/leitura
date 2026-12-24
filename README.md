@@ -28,7 +28,7 @@ Só em `src/config.ts` (nome e slogan). O letreiro é uma arte à parte, em `src
 | `src/db` | banco local e migrações |
 | `src/estado` | dados em memória e todas as gravações |
 | `src/servicos` | backup, senha, imagens, cálculos, instalação |
-| `src/temas` | nove cores, contraste, cenário de fundo e mascote |
+| `src/temas` | cinco cores, contraste, cenário de fundo e mascote |
 | `src/intro.css`, `build.mjs` | introdução, que faz parte da própria página |
 | `src/nav` | rotas e seções |
 | `src/leitor` | motor de leitura (`motor.ts`), busca, importação e um arquivo por formato em `formatos/` |

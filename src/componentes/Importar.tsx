@@ -22,6 +22,6 @@ export function Importar({ para, pronto, compacto }: { para?: Livro; pronto?: (i
     if (pronto) pronto(ultimo); else trocar(fs.length === 1 ? `/livro/${ultimo}` : '/biblioteca');
   };
   const campo = <input ref={arq} type="file" accept={ACEITA} multiple={!para} hidden={compacto} disabled={!!anda} aria-label="Arquivo do livro" onChange={(e) => { const fs = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ''; void receber(fs); }} />;
-  if (compacto) return <><button className="botao vidro" disabled={!!anda} onClick={() => arq.current?.click()}><Icone n="subir" t={18} />{anda || (para?.arquivo ? 'Escolher o arquivo' : 'Anexar arquivo')}</button>{campo}</>;
-  return <label className="soltar cartao"><Icone n="livro" t={30} /><b>{anda || 'Importar arquivo'}</b><small>EPUB, PDF, MOBI, AZW3 ou TXT</small>{campo}</label>;
+  if (compacto) return <><button className="botao vidro" disabled={!!anda} onClick={() => arq.current?.click()}><Icone n="subir" t={18} />{anda || (para?.arquivo ? 'Escolher o arquivo' : 'Anexar')}</button>{campo}</>;
+  return <label className="soltar cartao"><Icone n="subir" t={22} /><b>{anda || 'Importar arquivo'}</b>{campo}</label>;
 }

@@ -36,9 +36,9 @@ function Formulario({ livro }: { livro: Livro }) {
       <div className="livro-linha"><Capa livro={livro} /><div><b className="titulo-livro">{livro.titulo}</b><small>{livro.autor}</small></div><strong className="grande">{textoPorcentagem(previsto)}</strong></div>
       <Barra livro={previsto} grossa />
       <div className="campo"><span>Página atual</span><Contador rotulo="Página atual" valor={pagina} mudar={setPagina} max={total || 99999} passos={[1, 10]} /></div>
-      {!livro.paginas && <div className="campo"><span>Total de páginas (para calcular a porcentagem)</span><input inputMode="numeric" value={total || ''} onChange={(e) => setTotal(Number(e.currentTarget.value.replace(/\D/g, '').slice(0, 5)) || 0)} /></div>}
-      <div className="campo"><span>Minutos lendo (opcional)</span><Contador rotulo="Minutos lendo" valor={min} mudar={setMin} max={1440} passos={[5, 15]} /></div>
-      <p className="folha-texto centro">{dif > 0 ? `${dif} ${dif === 1 ? 'página lida' : 'páginas lidas'} desta vez` : dif < 0 ? `Correção: ${-dif} ${dif === -1 ? 'página' : 'páginas'} a menos` : `Você parou na página ${livro.paginaAtual}`}</p>
+      {!livro.paginas && <div className="campo"><span>Total de páginas</span><input inputMode="numeric" value={total || ''} onChange={(e) => setTotal(Number(e.currentTarget.value.replace(/\D/g, '').slice(0, 5)) || 0)} /></div>}
+      <div className="campo"><span>Minutos</span><Contador rotulo="Minutos lendo" valor={min} mudar={setMin} max={1440} passos={[5, 15]} /></div>
+      {dif !== 0 && <p className="folha-texto centro">{dif > 0 ? `${dif} ${dif === 1 ? 'página lida' : 'páginas lidas'}` : `${-dif} ${dif === -1 ? 'página' : 'páginas'} a menos`}</p>}
       <button className="botao cor" disabled={indo || (dif === 0 && !min) || (!!total && pagina > total)} onClick={() => salvar(pagina)}>Salvar</button>
       {!!total && livro.status !== 'concluido' && pagina < total && <button className="botao vidro" disabled={indo} onClick={() => salvar(total)}>Terminei o livro</button>}
     </div>);

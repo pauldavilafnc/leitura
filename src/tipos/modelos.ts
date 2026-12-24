@@ -43,7 +43,7 @@ export interface Sessao {
 export interface Capa { id: string; cheia: Blob; mini: Blob; original: Blob }
 
 export type Tema = 'claro' | 'escuro' | 'sistema';
-export type NomeCor = 'azul' | 'roxo' | 'rosa' | 'laranja' | 'verde' | 'vermelho' | 'ciano' | 'grafite' | 'dourado';
+export type NomeCor = 'roxo' | 'azul' | 'verde' | 'vermelho' | 'grafite';
 export type Vidro = 'leve' | 'equilibrado' | 'intenso';
 export type Visao = 'grade' | 'lista' | 'prateleira';
 export type Ordem = 'adicao' | 'titulo' | 'autor' | 'genero' | 'progresso' | 'status';
@@ -51,8 +51,8 @@ export type Agrupar = 'status' | 'genero' | 'autor';
 
 export type SecaoInicio = 'continuar' | 'meta' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
 export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
-  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'meta', nome: 'Meta e sequência' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Próximo lembrete' },
-  { id: 'recentes', nome: 'Últimos adicionados' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade recente' },
+  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'meta', nome: 'Meta' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
+  { id: 'recentes', nome: 'Recentes' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade' },
 ];
 
 export type TipoNota = 'nota' | 'resumo' | 'frase' | 'opiniao';

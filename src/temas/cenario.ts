@@ -14,13 +14,13 @@ export function desenharCenario(p: Paleta, escuro: boolean, L: number, A: number
   const d = g.createLinearGradient(0, 0, 0, A);
   if (escuro) {
     [[0, mist(p.fundo, luz, .35)], [.30, mist(p.fundo, f1, .42)], [.58, mist(p.fundo, f2, .46)], [.82, mist(p.fundo, f3, .5)], [1, mist(p.fundo, luz, .55)]].forEach(([k, v]) => d.addColorStop(k as number, rgba(v as RGB, 1))); g.fillStyle = d; g.fillRect(0, 0, L, A);
-    const lx = L * .80, ly = A * .115, prata: RGB = [214, 204, 236]; nevoa(g, lx, ly, U * .75, U * .75, mist(f1, prata, .45), .34); nevoa(g, lx, ly, U * .17, U * .17, prata, .30); g.fillStyle = rgba(prata, .09); g.beginPath(); g.arc(lx, ly, U * .052, 0, 7); g.fill();
+    const lx = L * .80, ly = A * .115, prata: RGB = [214, 204, 236]; nevoa(g, lx, ly, U * .75, U * .75, mist(f1, prata, .45), .34); nevoa(g, lx, ly, U * .17, U * .17, prata, .30);
     for (let i = 0; i < 9; i++) nevoa(g, r() * L, A * (.05 + r() * .5), U * (.3 + r() * .5), U * (.07 + r() * .10), i % 2 ? f1 : f2, .22);
     const e = (U * 1.06) / 400, cx = L / 2 - 200 * e, cy = A * .80 - 340 * e, pedra = mist(luz, f1, .30);
-    g.save(); g.translate(cx, cy); g.scale(e, e); g.fillStyle = rgba(pedra, .62); g.fill(new Path2D(CASTELO)); g.fillStyle = 'rgba(236,190,128,.20)'; g.fill(new Path2D(JANELAS)); g.restore();
+    g.save(); g.translate(cx, cy); g.scale(e, e); g.fillStyle = rgba(pedra, .5); g.fill(new Path2D(CASTELO)); g.fillStyle = 'rgba(236,190,128,.20)'; g.fill(new Path2D(JANELAS)); g.restore();
     g.fillStyle = rgba(luz, .55); for (const [x, y, t, v] of [[.30, .20, .9, .2], [.42, .27, .6, -.2], [.62, .24, .7, .1], [.20, .31, .5, .1], [.52, .17, .5, -.1], [.72, .33, .45, .25]]) { g.save(); g.translate(L * x, A * y); g.rotate(v); const z = (t * U) / 420; g.scale(z, z); g.fill(new Path2D(VOO)); g.restore(); }
     for (let i = 0; i < 7; i++) nevoa(g, r() * L, A * (.66 + r() * .2), U * (.4 + r() * .5), U * (.06 + r() * .08), i % 2 ? mist(f1, prata, .12) : f2, .34);
-    g.strokeStyle = rgba(mist(luz, p.fundo, .15), .85); g.lineCap = 'round'; arvore(g, L * .02, A * 1.01, U * .24, -1.25, r); arvore(g, L * .99, A * 1.01, U * .27, -1.9, r); arvore(g, L * .82, A * 1.02, U * .15, -1.7, r);
+    g.strokeStyle = rgba(mist(luz, p.fundo, .3), .5); g.lineCap = 'round'; arvore(g, L * .02, A * 1.01, U * .24, -1.25, r); arvore(g, L * .99, A * 1.01, U * .27, -1.9, r); arvore(g, L * .82, A * 1.02, U * .15, -1.7, r);
   } else {
     [[0, mist(p.fundo, luz, .55)], [.45, p.fundo], [1, mist(p.fundo, f1, .55)]].forEach(([k, v]) => d.addColorStop(k as number, rgba(v as RGB, 1))); g.fillStyle = d; g.fillRect(0, 0, L, A);
     // nave em perspectiva: arcos ogivais que se aproximam da janela ao fundo

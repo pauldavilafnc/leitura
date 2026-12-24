@@ -4,17 +4,13 @@ import type { NomeCor } from '../tipos/modelos';
  * Cada cor é descrita em OKLCH (matiz e saturação). As variações claras e escuras são
  * calculadas, e a claridade é ajustada até o contraste de leitura ficar dentro do WCAG AA.
  */
-export interface DefCor { id: NomeCor; nome: string; h: number; c: number; vizinha: number; faisca: number; brilhante?: boolean }
+export interface DefCor { id: NomeCor; nome: string; h: number; c: number; vizinha: number }
 export const CORES: DefCor[] = [
-  { id: 'roxo', nome: 'Ravenhall', h: 305, c: .15, vizinha: 318, faisca: 290 },
-  { id: 'azul', nome: 'Azul', h: 258, c: .19, vizinha: 292, faisca: 22 },
-  { id: 'rosa', nome: 'Rosa', h: 352, c: .19, vizinha: 312, faisca: 48 },
-  { id: 'laranja', nome: 'Laranja', h: 52, c: .165, vizinha: 18, faisca: 88, brilhante: true },
-  { id: 'verde', nome: 'Verde', h: 158, c: .13, vizinha: 195, faisca: 118 },
-  { id: 'vermelho', nome: 'Vermelho', h: 24, c: .19, vizinha: 352, faisca: 62 },
-  { id: 'ciano', nome: 'Ciano', h: 212, c: .12, vizinha: 180, faisca: 278 },
-  { id: 'grafite', nome: 'Preto e grafite', h: 270, c: .012, vizinha: 250, faisca: 280 },
-  { id: 'dourado', nome: 'Dourado', h: 86, c: .135, vizinha: 58, faisca: 112, brilhante: true },
+  { id: 'roxo', nome: 'Ravenhall', h: 305, c: .15, vizinha: 318 },
+  { id: 'azul', nome: 'Azul', h: 258, c: .19, vizinha: 292 },
+  { id: 'verde', nome: 'Verde', h: 158, c: .13, vizinha: 195 },
+  { id: 'vermelho', nome: 'Vermelho', h: 24, c: .19, vizinha: 352 },
+  { id: 'grafite', nome: 'Grafite', h: 270, c: .012, vizinha: 250 },
 ];
 export type RGB = [number, number, number];
 
@@ -62,7 +58,7 @@ export function paleta(id: NomeCor, escuro: boolean): Paleta {
   // pior caso para o texto: o ponto mais forte do cenário, só levemente coberto pelo vidro
   const cobertas = fitas.slice(0, 3).map((f) => f.map((v, i) => v + (superficie[i] - v) * .25) as RGB);
   const piorFundo = cobertas.reduce((a, b) => ((luminancia(b) > luminancia(a)) === escuro ? b : a));
-  const claroNoBotao = !!d.brilhante || (cinza && escuro), sobre = claroNoBotao ? preto : branco;
+  const claroNoBotao = cinza && escuro, sobre = claroNoBotao ? preto : branco;
   const cor = claroNoBotao ? oklch(cinza ? .84 : .77, d.c * .85, d.h) : casa ? (escuro ? hex('#74379B') : R.purpura) : cinza ? oklch(.34, .012, d.h) : ate(escuro ? .50 : .42, -.01, d.c * .85, d.h, branco, 4.9);
   const cor2 = claroNoBotao ? oklch(cinza ? .70 : .68, d.c * .82, d.vizinha) : casa ? (escuro ? hex('#46127A') : R.violeta) : cinza ? oklch(.22, .01, d.h) : ate(escuro ? .38 : .31, -.01, d.c * .75, d.vizinha, branco, 4.9);
   return {

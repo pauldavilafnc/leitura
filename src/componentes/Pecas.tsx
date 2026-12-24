@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icone, type NomeIcone } from './Icone';
 import { fecharFolha, useRota, voltar } from '../nav/rota';
 import { dispensar, useEstado } from '../estado/loja';
@@ -38,6 +38,16 @@ export function Segmentos<T extends string>({ opcoes, valor, mudar, rotulo }: { 
     </div>
   );
 }
+/** Título da página com ações em ícone. A busca é uma lupa e só vira campo quando é usada. */
+export function Cabeca({ titulo, busca, children }: { titulo: string; busca?: { rotulo: string; valor: string; mudar: (v: string) => void; aberta?: boolean }; children?: ReactNode }) {
+  const [aberta, setAberta] = useState(!!busca?.valor || !!busca?.aberta), foco = useRef(!!busca?.aberta);
+  if (busca && aberta) return <header className="cabeca"><h1 className="so-leitor">{titulo}</h1><label className="busca"><Icone n="busca" t={20} /><input autoFocus={foco.current} type="search" placeholder="Buscar" aria-label={busca.rotulo} value={busca.valor} onChange={(e) => busca.mudar(e.currentTarget.value)} /><button onClick={() => { busca.mudar(''); setAberta(false); }} aria-label="Fechar busca"><Icone n="fechar" t={18} /></button></label>{children}</header>;
+  return <header className="cabeca"><h1 className="titulo-pagina">{titulo}</h1>{busca && <button className="solto" aria-label={busca.rotulo} onClick={() => { foco.current = true; setAberta(true); }}><Icone n="busca" /></button>}{children}</header>;
+}
+/** Escolha em texto simples, com um traço sob o item atual. */
+export const Abas = <T extends string>({ rotulo, valor, mudar, opcoes }: { rotulo: string; valor: T; mudar: (v: T) => void; opcoes: { id: T; nome: string }[] }) => <div className="abas" role="group" aria-label={rotulo}>{opcoes.map((o) => <button key={o.id} aria-pressed={o.id === valor} onClick={() => mudar(o.id)}>{o.nome}</button>)}</div>;
+/** Informação secundária, guardada até alguém pedir. */
+export const Mais = ({ titulo, aberto, children }: { titulo: string; aberto?: boolean; children: ReactNode }) => <details className="mais" open={aberto}><summary>{titulo}<Icone n="abaixo" t={18} /></summary><div className="mais-corpo">{children}</div></details>;
 export function Chave({ nome, ajuda, valor, mudar }: { nome: string; ajuda?: string; valor: boolean; mudar: (v: boolean) => void }) {
   return <button className="linha" role="switch" aria-checked={valor} onClick={() => mudar(!valor)}><span className="linha-texto"><b>{nome}</b>{ajuda && <small>{ajuda}</small>}</span><span className="chave" aria-hidden="true" /></button>;
 }

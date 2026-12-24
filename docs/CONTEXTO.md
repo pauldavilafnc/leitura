@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.0.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.1.0.
 
 ## Links
 
@@ -48,7 +48,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Cadastro completo de livros físicos e digitais. Arquivos EPUB, PDF, MOBI, AZW3 e TXT são importados com capa, título e autor, ou anexados a um livro já cadastrado.
 - Capa em JPG ou PNG com ajuste, ou capa desenhada automaticamente a partir do título.
 - Progresso por página, com histórico, desfazer, tempo de leitura, ritmo e previsão de término.
-- Nove cores, tema claro, escuro ou igual ao celular, três intensidades de vidro e opção de desligar animações e corvo.
+- Cinco cores (roxo Ravenhall, azul, verde, vermelho e grafite), em quadrados sem nome, tema claro, escuro ou igual ao celular, três intensidades de vidro e opção de desligar animações e corvo.
 - Backup JSON com capas. O arquivo é validado antes de qualquer mudança, e a restauração pode juntar ou substituir.
 - Senha com código de recuperação.
 - Leitor com seis fontes, tamanho por botão ou pinça, espaçamentos, margens, alinhamento, seis cores de página, brilho, cinco efeitos de papel e quatro formas de virar a página (deslizar, folhear, sem efeito e rolagem contínua).
@@ -66,6 +66,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 2. Nenhum dado inventado. Metas, sequência e ritmo saem dos registros reais de leitura.
 3. Desempenho primeiro. O fundo é desenhado uma vez e vira imagem parada. O desfoque real só aparece na barra inferior, ou nos cartões se a pessoa escolher vidro intenso.
 4. O corvo é a arte enviada pelo Paul e não deve ser redesenhado. Ele foi separado em camadas (corpo, cabeça, pupilas, pálpebras) que se movem com transformações leves. Aparece só na introdução, boas-vindas, início, biblioteca vazia, comemorações e senha.
+   Minimalismo: ações frequentes em ícone, texto só quando o ícone não basta, informação secundária em gavetas fechadas ("Detalhes", "Histórico"). Paul pediu menos informação sem mudar o estilo.
 5. O tinteiro que enche representa a meta diária e é o símbolo visual do aplicativo.
 6. Paleta base: #1E1C2F, #3E0866, #2D1E36 e #501A5E, com lavanda e prata. Fontes: Cardo nos títulos e DM Sans na interface. As duas vão junto com o aplicativo.
 7. As cores são calculadas para manter contraste de leitura WCAG AA.
@@ -100,7 +101,7 @@ React 19, TypeScript, CSS próprio, esbuild e PDF.js. A leitura de EPUB e de ZIP
 | `src/temas/` | cores, contraste, fundo e corvo |
 | `src/leitor/` | motor de leitura, busca, importação e formatos |
 | `src/componentes/`, `src/paginas/`, `src/estilos/` | interface |
-| `testes/` | 19 testes de cálculo, 29 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
+| `testes/` | 19 testes de cálculo, 30 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
 
 Cada envio à branch `main` roda os testes e só publica se todos passarem.
 

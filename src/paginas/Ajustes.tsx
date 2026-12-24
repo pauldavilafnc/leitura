@@ -19,9 +19,9 @@ import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { diaDe, hoje, diaBonito } from '../servicos/datas';
 import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
 
-const AREAS: { id: string; nome: string; icone: NomeIcone; sub: string }[] = [
-  { id: 'aparencia', nome: 'Aparência', icone: 'paleta', sub: 'Tema, cor e efeitos' }, { id: 'leitura', nome: 'Leitura', icone: 'livro', sub: 'Leitor, metas e avisos' }, { id: 'inicio', nome: 'Tela inicial', icone: 'inicio', sub: 'Ordem das seções' },
-  { id: 'seguranca', nome: 'Segurança', icone: 'cadeado', sub: 'Senha e bloqueio' }, { id: 'dados', nome: 'Backup e dados', icone: 'dados', sub: 'Guardar e restaurar' }, { id: 'aplicativo', nome: 'Aplicativo', icone: 'celular', sub: 'Instalar e versão' },
+const AREAS: { id: string; nome: string; icone: NomeIcone }[] = [
+  { id: 'aparencia', nome: 'Aparência', icone: 'paleta' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'inicio', nome: 'Tela inicial', icone: 'inicio' },
+  { id: 'seguranca', nome: 'Segurança', icone: 'cadeado' }, { id: 'dados', nome: 'Backup', icone: 'dados' }, { id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' },
 ];
 export function Ajustes({ area }: { area?: string }) {
   const a = AREAS.find((x) => x.id === area);
@@ -34,9 +34,8 @@ function Indice() {
   return (
     <main className="pagina ajustes"><h1 className="titulo-pagina">Ajustes</h1>
       <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><b>{perfil?.nome}</b><Icone n="lapis" t={20} /></button>
-      <EscolherTema />
-      <nav className="areas" aria-label="Categorias">{AREAS.map((x) => <button key={x.id} className="cartao" aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><Icone n={x.icone} t={26} /><b>{x.nome}</b><small>{x.sub}</small></button>)}</nav>
-      <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><Avatar tam={104} /><div className="lado-a-lado"><button type="button" className="botao vidro" onClick={() => arq.current?.click()}>{perfil?.foto ? 'Trocar foto' : 'Escolher foto'}</button>{perfil?.foto && <button type="button" className="botao vidro perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover</button>}</div></div>
+      <nav className="areas" aria-label="Categorias">{AREAS.map((x) => <button key={x.id} className="cartao" aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><Icone n={x.icone} t={26} /><b>{x.nome}</b></button>)}</nav>
+      <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><button type="button" className="trocar-foto" aria-label={perfil?.foto ? 'Trocar foto' : 'Escolher foto'} onClick={() => arq.current?.click()}><Avatar tam={112} /><i><Icone n="foto" t={18} /></i></button>{perfil?.foto && <button type="button" className="botao texto perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover foto</button>}</div>
         <input ref={arq} type="file" hidden accept={TIPOS_IMAGEM} aria-label="Arquivo da foto" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void tentar(async () => { setFoto(await prepararImagem(f, 1000)); abrirFolha('foto'); }); }} />
         <label className="campo"><span>Nome</span><input value={nome} maxLength={30} onChange={(e) => setNome(e.currentTarget.value)} /></label><button className="botao cor" disabled={!nome.trim()}>Salvar</button></form></Folha>
       <Folha nome="foto" titulo="Ajustar foto">{foto ? <Recorte imagem={foto} proporcao={1} redondo usar={async (c) => { await tentar(async () => { await salvarPerfil({ foto: await cortar(foto, c, 320, 320) }); fecharFolha(); }); }} /> : <p className="folha-texto">Escolha uma foto primeiro.</p>}</Folha>
@@ -46,18 +45,18 @@ const Quadro = ({ titulo, children }: { titulo?: string; children: ReactNode }) 
 
 function Aparencia() {
   const { ajustes } = useEstado();
-  return <><EscolherTema /><Quadro titulo="Cor principal"><div className="linha-bloco"><EscolherCor /></div></Quadro>
-    <Quadro titulo="Efeitos"><div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} />{ajustes.vidro === 'intenso' && <small>Pode pesar em celulares simples.</small>}</div>
+  return <><EscolherTema /><EscolherCor />
+    <Quadro><div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
       <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
 }
 function Leitura() {
   const { ajustes } = useEstado(), l = ajustes.leitor, papel = l.papel === 'proprio' ? l : PAPEIS[l.papel];
-  return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} páginas por dia${ajustes.metaSemanal ? `, ${ajustes.metaSemanal} por semana` : ''}`} fazer={() => abrirFolha('meta')} /><Linha icone="sino" nome="Lembretes" fazer={() => ir('/lembretes')} /></Quadro>
-    <Quadro titulo="Leitor"><div className="linha-bloco"><div className="amostra" style={{ '--l-fundo': papel.fundo } as never}><p className="conteudo" style={{ '--l-tinta': papel.tinta, '--l-tam': `${l.tamanho}px`, '--l-linhas': l.linhas, '--l-fonte': FONTES.find((f) => f.id === l.fonte)!.css, '--l-alinhar': l.alinhar === 'justificado' ? 'justify' : 'left' } as never}>O corvo pousou na estante e escolheu, com calma, a próxima página.</p></div><PainelLeitor prefs={l} mudar={(p) => ajustar({ leitor: { ...l, ...p } })} /></div></Quadro></>;
+  return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} por dia`} fazer={() => abrirFolha('meta')} /><Linha icone="sino" nome="Lembretes" fazer={() => ir('/lembretes')} /></Quadro>
+    <Quadro><div className="linha-bloco"><div className="amostra" style={{ '--l-fundo': papel.fundo } as never}><p className="conteudo" style={{ '--l-tinta': papel.tinta, '--l-tam': `${l.tamanho}px`, '--l-linhas': l.linhas, '--l-fonte': FONTES.find((f) => f.id === l.fonte)!.css, '--l-alinhar': l.alinhar === 'justificado' ? 'justify' : 'left' } as never}>O corvo pousou na estante e escolheu, com calma, a próxima página.</p></div><PainelLeitor prefs={l} mudar={(p) => ajustar({ leitor: { ...l, ...p } })} /></div></Quadro></>;
 }
 function TelaInicial() {
   const { ajustes } = useEstado(), ordem = ordemInicio(ajustes);
-  return <Quadro><ul className="ordenar">{ordem.map((s, i) => { const nome = SECOES_INICIO.find((x) => x.id === s)!.nome, oculta = ajustes.secoesOcultas.includes(s), mover = (d: number) => { const o = [...ordem]; [o[i], o[i + d]] = [o[i + d], o[i]]; void ajustar({ secoesInicio: o }); }; return <li key={s}><button className="redondo" disabled={!i} aria-label={`Subir ${nome}`} onClick={() => mover(-1)}><Icone n="cima" /></button><button className="redondo" disabled={i === ordem.length - 1} aria-label={`Descer ${nome}`} onClick={() => mover(1)}><Icone n="abaixo" /></button><Chave nome={nome} valor={!oculta} mudar={(v) => ajustar({ secoesOcultas: v ? ajustes.secoesOcultas.filter((x) => x !== s) : [...ajustes.secoesOcultas, s] })} /></li>; })}</ul></Quadro>;
+  return <Quadro><ul className="ordenar">{ordem.map((s, i) => { const nome = SECOES_INICIO.find((x) => x.id === s)!.nome, oculta = ajustes.secoesOcultas.includes(s), mover = (d: number) => { const o = [...ordem]; [o[i], o[i + d]] = [o[i + d], o[i]]; void ajustar({ secoesInicio: o }); }; return <li key={s}><button className="solto" disabled={!i} aria-label={`Subir ${nome}`} onClick={() => mover(-1)}><Icone n="cima" /></button><button className="solto" disabled={i === ordem.length - 1} aria-label={`Descer ${nome}`} onClick={() => mover(1)}><Icone n="abaixo" /></button><Chave nome={nome} valor={!oculta} mudar={(v) => ajustar({ secoesOcultas: v ? ajustes.secoesOcultas.filter((x) => x !== s) : [...ajustes.secoesOcultas, s] })} /></li>; })}</ul></Quadro>;
 }
 function Seguranca() {
   const { ajustes, seguranca } = useEstado();
@@ -76,8 +75,8 @@ function Dados() {
     });
     setIndo(false);
   };
-  return <><Quadro titulo="Backup">{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando…' : 'Exportar pacote completo'} ajuda={`Tudo, com ${comArquivo === 1 ? '1 arquivo' : `${comArquivo} arquivos`} de livro`} fazer={() => void exportar(true)} />}<Linha icone="baixar" nome={indo ? 'Preparando…' : 'Exportar backup JSON'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : 'Nenhum feito ainda'} fazer={() => void exportar()} /><Linha icone="subir" nome="Restaurar backup" fazer={() => abrirFolha('restaurar')} /></Quadro>
-    <Quadro titulo="Apagar"><Linha icone="livros" nome="Limpar biblioteca" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Quadro>
+  return <><Quadro>{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando…' : 'Exportar tudo'} ajuda={'Com os arquivos dos livros'} fazer={() => void exportar(true)} />}<Linha icone="baixar" nome={indo ? 'Preparando…' : comArquivo ? 'Exportar sem os arquivos' : 'Exportar backup'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : undefined} fazer={() => void exportar()} /><Linha icone="subir" nome="Restaurar backup" fazer={() => abrirFolha('restaurar')} /></Quadro>
+    <Quadro><Linha icone="livros" nome="Limpar biblioteca" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Quadro>
     <Folha nome="restaurar" titulo="Restaurar backup"><Restaurar pronto={fecharFolha} /></Folha>
     <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length} livro(s), arquivos, marcas e histórico serão apagados. Perfil, notas e ajustes ficam. Não dá para desfazer.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { await limparBiblioteca(); fecharFolha(); avisar('Biblioteca limpa'); })} />
     <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, notas, lembretes, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta.</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha></>;
@@ -86,7 +85,7 @@ function Aplicativo() {
   const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null);
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
   return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={92} height={92} /><Letreiro /><p>{CONFIG.slogan}</p></section>
-    <Quadro>{!instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}<dl className="linha-bloco"><div><dt>Versão</dt><dd>{CONFIG.versao}</dd></div><div><dt>Formatos</dt><dd>EPUB, PDF, MOBI, AZW3 e TXT</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
+    <Quadro>{!instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}<dl className="linha-bloco"><div><dt>Versão</dt><dd>{CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
     <Folha nome="instalar" titulo="Instalar no celular"><ol className="passos"><li>Toque nos três pontos do navegador.</li><li>Escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.</li></ol></Folha></>;
 }
 function TrocarSenha({ exige, modo }: { exige: boolean; modo: 'trocar' | 'remover' }) {

@@ -7,7 +7,7 @@ import { montarCapa, prepararImagem, TIPOS_IMAGEM } from '../servicos/imagem';
 import { ler } from '../db/banco';
 import { useUrl } from '../servicos/capas';
 import { vibrar } from '../servicos/aparelho';
-import { Confirmar, Estrelas, Folha, Segmentos, Topo, Chave } from '../componentes/Pecas';
+import { Confirmar, Estrelas, Folha, Segmentos, Topo, Chave, Mais } from '../componentes/Pecas';
 import { Capa } from '../componentes/Capa';
 import { Recorte } from '../componentes/Recorte';
 import { Importar } from '../componentes/Importar';
@@ -51,24 +51,24 @@ export function FormLivro({ id }: { id?: string }) {
   const lido = l.status !== 'quero';
   return (
     <main className="pagina form"><Topo titulo={id ? 'Editar livro' : 'Adicionar livro'} reserva="/biblioteca">{!id && l.titulo && <button className="botao texto" onClick={() => abrirFolha('limpar')}>Limpar</button>}</Topo>
-      {!id && <><Importar /><h2 className="ou">Cadastrar à mão</h2></>}
+      {!id && <Importar />}
       <form onSubmit={(e) => { e.preventDefault(); void salvar(); }}>
         <section className="form-capa cartao">
           {capa ? <span className="capa">{url && <img src={url} alt="Capa escolhida" />}</span> : <Capa tam="cheia" livro={{ ...l, titulo: l.titulo || 'Nome do livro', autor: l.autor, capa: capa === null ? 0 : l.capa }} />}
-          <div><h2>Capa</h2>
-            <button type="button" className="botao vidro" onClick={() => arq.current?.click()}><Icone n="foto" t={18} />{temCapa ? 'Trocar' : 'Escolher'}</button>
+          <div>
+            <button type="button" className="botao vidro" onClick={() => arq.current?.click()}><Icone n="foto" t={18} />{temCapa ? 'Trocar capa' : 'Escolher capa'}</button>
             {temCapa && <div className="lado-a-lado"><button type="button" className="botao vidro" onClick={ajustarAtual}>Ajustar</button><button type="button" className="botao vidro perigosa" onClick={() => setCapa(null)}>Remover</button></div>}
             <input ref={arq} type="file" accept={TIPOS_IMAGEM} hidden aria-label="Arquivo da capa" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void escolher(f); }} /></div></section>
         <section className="cartao pilha">{texto('titulo', 'Nome do livro', { autoCapitalize: 'sentences' })}{texto('autor', 'Autor', { autoCapitalize: 'words' })}
           {texto('genero', 'Gênero', { list: 'generos', maxLength: 80 })}<datalist id="generos">{[...new Set([...livros.map((x) => x.genero).filter(Boolean), ...GENEROS])].map((g) => <option key={g} value={g} />)}</datalist>
           <Segmentos rotulo="Formato" valor={l.tipo} mudar={(tipo) => por({ tipo })} opcoes={[{ id: 'fisico', nome: 'Físico', icone: 'livro' }, { id: 'digital', nome: 'Digital', icone: 'celular' }]} /></section>
-        <section className="cartao pilha"><h2>Leitura</h2><div className="opcoes" role="group" aria-label="Status de leitura">{STATUS.map((s) => <button type="button" key={s.id} aria-pressed={l.status === s.id} onClick={() => por(aoMudarStatus(l, s.id))}>{s.nome}</button>)}</div>
+        <section className="cartao pilha"><div className="opcoes" role="group" aria-label="Status de leitura">{STATUS.map((s) => <button type="button" key={s.id} aria-pressed={l.status === s.id} onClick={() => por(aoMudarStatus(l, s.id))}>{s.nome}</button>)}</div>
           <div className="dupla-campos">{inteiro('paginas', 'Total de páginas', 5)}{lido && l.status !== 'concluido' && inteiro('paginaAtual', 'Página atual', 5)}</div>
           {lido && <div className="dupla-campos">{data('inicio', 'Início')}{l.status === 'concluido' && data('fim', 'Conclusão')}</div>}
-          {lido && <div className="campo"><span>Sua avaliação</span><Estrelas valor={l.avaliacao} mudar={(avaliacao) => por({ avaliacao })} /></div>}
+          {lido && <div className="campo"><span>Avaliação</span><Estrelas valor={l.avaliacao} mudar={(avaliacao) => por({ avaliacao })} /></div>}
           <Chave nome="Favorito" valor={l.favorito} mudar={(favorito) => por({ favorito })} /></section>
-        <section className="cartao pilha"><h2>Detalhes</h2><div className="dupla-campos">{texto('editora', 'Editora')}{inteiro('ano', 'Ano', 4)}</div>
-          <Campo rotulo="Descrição"><textarea rows={4} value={l.descricao} onChange={(e) => por({ descricao: e.currentTarget.value })} /></Campo><Campo rotulo="Observações"><textarea rows={3} value={l.observacoes} onChange={(e) => por({ observacoes: e.currentTarget.value })} /></Campo></section>
+        <section className="cartao gavetas"><Mais titulo="Mais detalhes" aberto={!!(l.editora || l.ano || l.descricao || l.observacoes)}><div className="pilha"><div className="dupla-campos">{texto('editora', 'Editora')}{inteiro('ano', 'Ano', 4)}</div>
+          <Campo rotulo="Descrição"><textarea rows={4} value={l.descricao} onChange={(e) => por({ descricao: e.currentTarget.value })} /></Campo><Campo rotulo="Observações"><textarea rows={3} value={l.observacoes} onChange={(e) => por({ observacoes: e.currentTarget.value })} /></Campo></div></Mais></section>
         <div className="salvar"><button className="botao cor" disabled={indo}>{indo ? 'Salvando…' : id ? 'Salvar alterações' : 'Adicionar à estante'}</button></div>
       </form>
       <Folha nome="recorte" titulo="Ajustar capa">{bruta ? <Recorte imagem={bruta} proporcao={2 / 3} usar={async (c) => { await tentar(async () => { setCapa(await montarCapa(bruta, c)); fecharFolha(); }); }} /> : <p className="folha-texto">Escolha uma imagem primeiro.</p>}</Folha>

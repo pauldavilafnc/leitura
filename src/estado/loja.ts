@@ -3,6 +3,7 @@ import type { Ajustes, Capa, Lembrete, Livro, Nota, Perfil, Seguranca, Sessao, S
 import { AJUSTES_PADRAO } from '../tipos/modelos';
 import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
 import { aplicarTema } from '../temas/aplicar';
+import { CORES } from '../temas/cores';
 import { hoje } from '../servicos/datas';
 import { juntar, type BackupLido } from '../servicos/backup';
 import { esquecerCapas } from '../servicos/capas';
@@ -47,6 +48,7 @@ export async function iniciar() {
       ler<Perfil>('chaves', 'perfil'), ler<Ajustes>('chaves', 'ajustes'), ler<Seguranca>('chaves', 'seguranca'), lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'), lerTodos<Nota>('notas'), lerTodos<Lembrete>('lembretes'),
     ]);
     const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
+    if (!CORES.some((c) => c.id === aj.cor)) aj.cor = AJUSTES_PADRAO.cor; // cor que saiu do aplicativo
     aplicarTema(aj);
     mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes });
   } catch (e) {
