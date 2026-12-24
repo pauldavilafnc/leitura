@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Nanquim)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 0.1.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 0.2.0.
 
 ## Links
 
@@ -32,9 +32,9 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 | --- | --- |
 | 1. Estrutura, identidade, temas, corvo, introdução, navegação, início e biblioteca | Pronta |
 | 2. Cadastro, capas, status, progresso, favoritos, busca e filtros | Pronta |
-| 3. Leitor digital | Não começou |
-| 4. Notas, resumos, lembretes, metas semanais e estatísticas | Não começou (a meta diária já existe) |
-| 5. Persistência e segurança | Prontos: banco local, backup JSON, senha, PWA e uso offline. Falta o pacote ZIP com os arquivos dos livros |
+| 3. Leitor digital | Pronto para EPUB, PDF e TXT. Faltam MOBI e AZW3 |
+| 4. Notas, resumos, lembretes, metas semanais e estatísticas | Não começou (já existem a meta diária e os comentários em trechos do leitor) |
+| 5. Persistência e segurança | Pronta: banco local, backup JSON, pacote ZIP com os livros, senha, PWA e uso offline |
 | 6. Refinamento nos aparelhos reais | Não começou |
 
 ## O que já funciona
@@ -42,12 +42,15 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Introdução em cinco telas e configuração inicial: nome, tema, cor, senha opcional e restauração de backup.
 - Início: livros em andamento, meta diária, sequência de dias, resumo, últimos adicionados, favoritos e atividade recente.
 - Biblioteca em capas, lista ou estante, com busca sem acento, filtros por status, gênero e favorito, e seis ordenações.
-- Cadastro completo de livros físicos e digitais. No formato digital, por enquanto, só os dados são cadastrados: não dá para importar o arquivo.
+- Cadastro completo de livros físicos e digitais. Arquivos EPUB, PDF e TXT são importados com capa, título e autor, ou anexados a um livro já cadastrado.
 - Capa em JPG ou PNG com ajuste, ou capa desenhada automaticamente a partir do título.
 - Progresso por página, com histórico, desfazer, tempo de leitura, ritmo e previsão de término.
 - Nove cores, tema claro, escuro ou igual ao celular, três intensidades de vidro e opção de desligar animações e corvo.
 - Backup JSON com capas. O arquivo é validado antes de qualquer mudança, e a restauração pode juntar ou substituir.
 - Senha com código de recuperação.
+- Leitor com seis fontes, tamanho por botão ou pinça, espaçamentos, margens, alinhamento, seis cores de página, brilho, cinco efeitos de papel e quatro formas de virar a página (deslizar, folhear, sem efeito e rolagem contínua).
+- No leitor: índice, busca sem acento, marcadores, destaques em quatro cores com comentário, retomada automática e preferências por livro.
+- O leitor registra sozinho página e tempo. Pular pelo índice, pela busca ou pelo controle não conta como leitura.
 
 ## Decisões que devem ser mantidas
 
@@ -58,19 +61,24 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 5. O tinteiro que enche representa a meta diária e é o símbolo visual do aplicativo.
 6. Fontes: Gelasio nos títulos e DM Sans na interface. As duas vão junto com o aplicativo.
 7. As cores são calculadas para manter contraste de leitura WCAG AA.
-8. O botão Voltar do Android fecha painéis antes de sair da tela.
-9. O valor `idInterno` em `src/config.ts` não pode mudar, senão os livros salvos deixam de aparecer.
+8. No EPUB e no TXT, 1500 letras valem uma página. Assim o total não muda quando a letra aumenta.
+9. O conteúdo dos livros é recriado a partir de uma lista de elementos permitidos. Scripts e endereços externos nunca entram.
+10. O botão Voltar do Android fecha painéis antes de sair da tela.
+11. O valor `idInterno` em `src/config.ts` não pode mudar, senão os livros salvos deixam de aparecer.
 
 ## Limitações conhecidas
 
 - Ainda não há resultado de teste no Moto G06 nem no tablet Xiaomi. Os testes usam o Chrome com tela de 360 por 740 e tamanhos de 320 a 1280 pixels.
+- Livros com DRM e PDFs com senha não abrem, e o aplicativo explica o motivo.
+- PDF não tem troca de fonte nem de margens, só cor de página e ampliação.
+- A trava de rotação depende do navegador: costuma exigir tela cheia ou aplicativo instalado.
 - A senha bloqueia a tela, mas não criptografa os dados. Ela não entra no backup.
 - Cada aparelho tem seus próprios dados. A troca entre aparelhos é feita por backup.
 - Limpar os dados do navegador apaga a biblioteca, por isso o backup é importante.
 
 ## Técnica
 
-React 19, TypeScript, CSS próprio e esbuild. O esbuild entrou no lugar do Vite, que era só uma sugestão do pedido original. Os dados ficam no IndexedDB, com migrações, e a senha usa PBKDF2-SHA256 com sal.
+React 19, TypeScript, CSS próprio, esbuild e PDF.js. A leitura de EPUB e de ZIP é código próprio. O esbuild entrou no lugar do Vite, que era só uma sugestão do pedido original. Os dados ficam no IndexedDB, com migrações, e a senha usa PBKDF2-SHA256 com sal.
 
 | Arquivo ou pasta | Conteúdo |
 | --- | --- |
@@ -80,33 +88,26 @@ React 19, TypeScript, CSS próprio e esbuild. O esbuild entrou no lugar do Vite,
 | `src/estado/loja.ts` | estado e todas as gravações |
 | `src/servicos/` | backup, senha, imagens, cálculos e instalação |
 | `src/temas/` | cores, contraste, fundo e corvo |
+| `src/leitor/` | motor de leitura, busca, importação e formatos |
 | `src/componentes/`, `src/paginas/`, `src/estilos/` | interface |
-| `testes/` | 13 testes de cálculo e 26 de uso no navegador |
+| `testes/` | 16 testes de cálculo, 26 de uso geral e 30 do leitor |
 
 Cada envio à branch `main` roda os testes e só publica se todos passarem.
 
-## Próximo passo: Etapa 3
+## Próximo passo
 
-Proposta ainda não aprovada por Paul: começar por EPUB, PDF e TXT, e deixar MOBI e AZW3 para depois.
-
-O leitor precisa ter:
-
-- tamanho e tipo de fonte, espaçamentos, margens, alinhamento, brilho e modos claro, escuro, sépia e papel;
-- rolagem contínua, paginação simples, deslizamento e virada de página opcional;
-- marcadores, destaques, comentários, busca, índice e retomada automática;
-- posição ligada ao progresso da biblioteca e tempo de leitura registrado;
-- efeitos de papel que possam ser desligados.
+Escolha de Paul: completar a Etapa 3 com MOBI e AZW3, ou seguir para a Etapa 4 (notas, lembretes, metas semanais e estatísticas).
 
 ## Decisões pendentes
 
 - Nome definitivo do aplicativo e do corvo.
-- Ordem dos formatos na Etapa 3.
+- MOBI e AZW3 agora ou depois da Etapa 4.
 - Link de referência do ReadEra. O link enviado antes abre outro aplicativo, o eBoox.
 
 ## Onde o ChatGPT pode ajudar agora
 
 1. Avaliar o visual pelas telas e pelo site: hierarquia, legibilidade e acabamento.
 2. Sugerir nomes para o aplicativo e para o corvo, verificando se já existem aplicativos com o mesmo nome.
-3. Propor a disposição dos controles do leitor no celular, sem poluir a tela.
+3. Avaliar os controles do leitor no celular e apontar o que sobra ou falta.
 4. Revisar os textos da interface em português.
 5. Apontar riscos no código, citando o arquivo.
