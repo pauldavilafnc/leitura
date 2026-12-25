@@ -51,6 +51,20 @@ await t('o conteúdo respeita a barra de status e a de gestos', async () => { co
 adb('push', L.epub(tmp), '/sdcard/Download/pensao.epub');
 let id = '';
 await t('importa EPUB pelo seletor de arquivos do Android', async () => { await ir('#/adicionar'); const [x, y] = await pagina(() => { const c = document.querySelector('.soltar').getBoundingClientRect(); return [(c.x + c.width / 2) * devicePixelRatio, (c.y + c.height / 2) * devicePixelRatio].map(Math.round); }); sh(`input tap ${x} ${y}`); await dorme(3500); tela('seletor'); await tocarEm(/pensao/); await ate('livro importado', () => /livro\//.test(location.hash)); [{ id }] = await banco('livros'); await dorme(1200); tela('livro'); });
+// EXPERIMENTO
+{
+  const cru = () => { const b = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1 << 26 }); return { w: b.readUInt32LE(0), h: b.readUInt32LE(4), d: b.subarray(b.length - b.readUInt32LE(0) * b.readUInt32LE(4) * 4) }; };
+  const dif = (a, b) => { let n = 0; for (let y = 180; y < 1560; y++) for (let x = 0; x < a.w; x++) { if (x > 480 && y < 520) continue; const i = (y * a.w + x) * 4; if (Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]) > 60) n++; } return n; };
+  await ir(`#/ler/${id}`); await dorme(2500); sh('input tap 660 800'); await dorme(1500); await ir('#/'); await dorme(500);
+  const CSS = { normal: '', semfiltro: '*{filter:none!important;mask:none!important;-webkit-mask:none!important}', semanima: '*,*::before{animation:none!important;transition:none!important}', semcorvo: '.corvo{display:none!important}', semfixo: '.fundo,body::before{display:none!important}' };
+  const refaz = async (r, css) => { await pagina(() => { setTimeout(() => location.reload(), 50); }); await dorme(1200); await ate('pronto', () => document.querySelector('.pagina') && !document.querySelector('.carregando')); await pagina((c, r) => { const s = document.createElement('style'); s.textContent = c; document.head.append(s); location.hash = '#/ajustes'; }, css, r); await dorme(700); await pagina((r) => { location.hash = r; }, r); await dorme(1800); };
+  for (const rota of ['#/', '#/biblioteca']) for (const [nome, css] of Object.entries(CSS)) {
+    await pagina(() => window.RavenhallAndroid.camada(1)); await refaz(rota, css); const ref = cru(), ref2 = (await dorme(500), cru()); const l = [`base ${dif(ref, ref2)}`];
+    for (const c of [0, 2]) { await pagina((c) => window.RavenhallAndroid.camada(c), c); const v = []; for (let k = 0; k < 5; k++) { await refaz(rota, css); const x = cru(), q = dif(ref, x); v.push(q); if (q > 1500) tela(`${rota.slice(2) || 'ini'}-${nome}-c${c}-${k}`); } l.push(`camada${c} ${v.join(' ')}`); }
+    console.log('ok EXP', rota, nome, l.join(' | '));
+  }
+  process.exit(0);
+}
 await t('abre o livro, vira a página e entra em tela cheia', async () => { await ir(`#/ler/${id}`); await ate('texto do livro', () => document.querySelector('.conteudo')?.innerText.length > 100); await dorme(1200); sh('input tap 660 800'); await dorme(900); sh('input tap 660 800'); await dorme(1500); tela('leitor'); sh('input tap 360 800'); await dorme(1000); tela('leitor-menu'); await bt('Tela cheia'); await dorme(1500); tela('tela-cheia'); assert.ok(await pagina(() => window.RavenhallAndroid.emTelaCheia())); });
 await t('Voltar do Android anda dentro do aplicativo e sair do livro fecha a tela cheia', async () => { await ir('#/'); assert.equal(await pagina(() => window.RavenhallAndroid.emTelaCheia()), false); await ir('#/ajustes'); await ir('#/ajustes/dados'); sh('input keyevent 4'); await dorme(1000); assert.equal(await pagina(() => location.hash), '#/ajustes'); });
 await t('salva o backup completo na pasta escolhida', async () => { await ir('#/ajustes/dados'); await bt('Exportar tudo[\\s\\S]*'); await dorme(3000); tela('salvar'); await tocarEm(/^(save|salvar)$/i); await texto('Backup exportado'); assert.match(sh('ls -l /sdcard/Download /sdcard/Documents 2>/dev/null || true'), /ravenhall-completo.*\.zip/); });

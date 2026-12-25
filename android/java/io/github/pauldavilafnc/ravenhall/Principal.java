@@ -233,6 +233,7 @@ public class Principal extends Activity {
                 }
             });
         }
+        @JavascriptInterface public void camada(int t) { runOnUiThread(() -> tela.setLayerType(t, null)); } // EXPERIMENTO
         @JavascriptInterface public boolean desenhoSeguro() { return seguro(); }
         @JavascriptInterface public void mudarDesenho(boolean v) { getSharedPreferences("tela", MODE_PRIVATE).edit().putBoolean("seguro", v).apply(); runOnUiThread(() -> desenho()); }
         @JavascriptInterface public boolean emTelaCheia() { return cheia; }
