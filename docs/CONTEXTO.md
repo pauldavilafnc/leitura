@@ -66,7 +66,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Partes nativas: lembretes pelo despertador (tocam com o aplicativo fechado), escolha e gravação de arquivos, tela cheia, tela acesa, rotação, vibração, notificações e atualização.
 - Atualiza junto com o site: `.github/workflows/site.yml` monta, assina e publica no site (`ravenhall.apk`, `apk.json`) e em Releases.
 - Os dados do APK são separados dos do navegador. A passagem é por backup.
-- Moto G06 (GPU Mali-G52): o APK mostrou blocos de pixels errados que o site não mostra. Reproduzido no Android virtual: sombra desfocada e moldura em SVG faziam pedaços da tela se perderem. No aplicativo, `src/temas/leve.ts` troca as duas por versões nítidas, e o nível Médio do vidro não desfoca. Não usar sombra desfocada, máscara ou SVG como fundo no aplicativo sem rodar `testes/apk.mjs`.
+- Moto G06 (GPU Mali-G52): o APK mostrou blocos de pixels errados que o site não mostra. Reproduzido no Android virtual: sombra desfocada e moldura em SVG faziam pedaços da tela se perderem. A animação de entrada da página e o surgimento da capa causavam o mesmo. No aplicativo, `src/temas/leve.ts` troca as sombras e a moldura por versões nítidas, essas duas animações ficam desligadas e o nível Médio do vidro não desfoca. Não usar sombra desfocada, máscara ou SVG como fundo no aplicativo sem rodar `testes/apk.mjs`.
 - `src/servicos/nativo.ts` é a única porta entre a interface e o Android.
 
 ## Decisões que devem ser mantidas

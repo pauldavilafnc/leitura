@@ -33,6 +33,7 @@ button:disabled { cursor: default; } small { font-size: 13px; color: var(--tinta
 @keyframes sobe { from { transform: translateY(100%); } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes onda { to { transform: translateX(50px); } }
+:root[data-app] .tela { animation: none !important; }
 .tela { animation: surge .24s cubic-bezier(.2, .8, .3, 1) backwards; }
 :root[data-movimento=nao], :root[data-movimento=nao] *, :root[data-movimento=nao] *::before, :root[data-movimento=nao] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 
