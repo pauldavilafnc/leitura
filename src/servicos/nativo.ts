@@ -3,7 +3,7 @@ import { paginasPorDia } from './calculos';
 import { hoje } from './datas';
 /** Conversa com o aplicativo Android (android/). No navegador, `android` é indefinido e tudo segue pelas funções da web. */
 interface Ponte {
-  versao(): string; tema(r: number, g: number, b: number, escuro: boolean): void; emTelaCheia(): boolean; telaCheia(v: boolean): void; telaAcesa(v: boolean): void; orientacao(o: string): void; vibrar(ms: number): void; desenhoSeguro(): boolean; mudarDesenho(seguro: boolean): void;
+  versao(): string; tema(r: number, g: number, b: number, escuro: boolean): void; emTelaCheia(): boolean; telaCheia(v: boolean): void; telaAcesa(v: boolean): void; orientacao(o: string): void; vibrar(ms: number): void;
   arquivoInicio(): boolean; arquivoParte(b64: string): boolean; arquivoFim(nome: string, tipo: string): boolean;
   avisos(): NotificationPermission; pedirAvisos(): void; notificar(titulo: string, texto: string): boolean; lembretes(json: string): void; atualizar(versao: string): boolean;
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const esbuild = await import(process.env.ESBUILD ?? createRequire(import.meta.url).resolve('esbuild')).then((m) => m.default ?? m);
-const fonte = `export * from './src/servicos/calculos'; export * from './src/servicos/datas'; export * from './src/temas/cores'; export * from './src/servicos/backup'; export * from './src/servicos/senha'; export * from './src/leitor/tipos'; export * from './src/servicos/zip';`;
+const fonte = `export * from './src/servicos/calculos'; export * from './src/servicos/datas'; export * from './src/temas/cores'; export * from './src/servicos/backup'; export * from './src/servicos/senha'; export * from './src/leitor/tipos'; export * from './src/servicos/zip'; export * from './src/temas/leve';`;
 const r = await esbuild.build({ stdin: { contents: fonte, resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false, platform: 'node', external: ['react'], define: { __PREVIA__: 'false' } });
 const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text.replace(/^import .*"react";$/gm, '')).toString('base64'));
 let n = 0; const t = async (nome, f) => { await f(); n++; console.log('ok', nome); };
@@ -48,4 +48,8 @@ await t('ZIP criado abre com o mesmo conteúdo', async () => { const z = await m
 await t('meta antiga continua valendo para os dias antigos', () => { const a = { metaDiaria: 50, metaSemanal: 0, historicoMetas: [{ desde: '2000-01-01', diaria: 10, semanal: 70 }, { desde: '2026-02-01', diaria: 50, semanal: 0 }] }; assert.equal(m.metaNoDia(a, '2026-01-31').diaria, 10); assert.equal(m.metaNoDia(a, '2026-02-01').diaria, 50); const p = m.panorama([], [S('2026-01-05', 0, 80), S('2026-02-02', 0, 20)], a, null, '2026-02-02'); assert.deepEqual([p.metasDia, p.metasSemana, p.semanas, p.paginas, p.recorde.paginas], [1, 1, 1, 100, 80]); });
 await t('meses atravessam o ano e a semana começa no domingo', () => { const d = m.paginasPorDia([S('2025-12-31', 0, 7), S('2026-01-01', 7, 10)]); assert.deepEqual(m.porMes(d, 2, '2026-01-15').map((x) => [x.chave, x.valor]), [['2025-12', 7], ['2026-01', 3]]); assert.equal(m.inicioDaSemana('2026-01-01'), '2025-12-28'); assert.equal(m.paginasNaSemana(d, '2026-01-03'), 10); });
 await t('gêneros juntam maiúsculas e somam o resto em Outros', () => { const g = m.porGenero(['Romance', 'romance', 'A', 'B', 'C', 'D', 'E', 'F', ''].map((genero, i) => L({ id: String(i), genero }))); assert.equal(g.length, 6); assert.deepEqual([g[0].valor, g[5].nome, g.reduce((t, x) => t + x.valor, 0)], [2, 'Outros', 9]); });
+await t('no aplicativo só ficam as sombras de contorno nítido', () => {
+  assert.equal(m.sombraNitida('inset 0 0 0 1px rgb(var(--brilho) / calc(var(--fio) * .75)), 0 14px 26px -20px rgb(var(--tinta-t) / .5)'), 'inset 0 0 0 1px rgb(var(--brilho) / calc(var(--fio) * .75))');
+  assert.equal(m.sombraNitida('1px 1px 0 #f4efe6, 2px 1.5px 0 #cfc8bb, 0 12px 18px -9px rgb(8 6 18 / .62)'), '1px 1px 0 #f4efe6, 2px 1.5px 0 #cfc8bb'); assert.equal(m.sombraNitida('0 0 8px var(--c1)'), 'none'); assert.equal(m.sombraNitida('0 0 0 2.5px var(--fundo)'), '0 0 0 2.5px var(--fundo)');
+});
 console.log(`${n} testes passaram`);

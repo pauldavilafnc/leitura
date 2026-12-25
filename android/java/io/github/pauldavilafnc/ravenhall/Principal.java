@@ -84,17 +84,17 @@ public class Principal extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
-        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        if (teste()) WebView.setWebContentsDebuggingEnabled(true);
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(baixou, f, Context.RECEIVER_EXPORTED); else registerReceiver(baixou, f);
         abrir(b == null ? "" : b.getString("rota", ""));
     }
 
+    private boolean teste() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
     private void abrir(String rota) {
         tela = new WebView(this);
         tela.setBackgroundColor(getColor(R.color.noite));
         tela.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        desenho();
         WebSettings s = tela.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setSupportMultipleWindows(false); s.setGeolocationEnabled(false);
@@ -103,13 +103,6 @@ public class Principal extends Activity {
         raiz.addView(tela, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         tela.loadUrl(ENTRADA + rota);
     }
-
-    /**
-     * Em alguns processadores gráficos simples o WebView deixa blocos de pixels errados na tela.
-     * Desenhar numa camada só dele evita dividir a área com o resto da janela; o modo seguro nem usa a parte gráfica.
-     */
-    private void desenho() { tela.setLayerType(seguro() ? View.LAYER_TYPE_SOFTWARE : View.LAYER_TYPE_HARDWARE, null); }
-    private boolean seguro() { return getSharedPreferences("tela", MODE_PRIVATE).getBoolean("seguro", false); }
 
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
@@ -233,9 +226,8 @@ public class Principal extends Activity {
                 }
             });
         }
-        @JavascriptInterface public void camada(int t) { runOnUiThread(() -> tela.setLayerType(t, null)); } // EXPERIMENTO
-        @JavascriptInterface public boolean desenhoSeguro() { return seguro(); }
-        @JavascriptInterface public void mudarDesenho(boolean v) { getSharedPreferences("tela", MODE_PRIVATE).edit().putBoolean("seguro", v).apply(); runOnUiThread(() -> desenho()); }
+        /** Só nas montagens de teste: desenha pelo processador, para comparar com a placa gráfica. */
+        @JavascriptInterface public void desenhoDeTeste(boolean v) { if (teste()) runOnUiThread(() -> tela.setLayerType(v ? View.LAYER_TYPE_SOFTWARE : View.LAYER_TYPE_NONE, null)); }
         @JavascriptInterface public boolean emTelaCheia() { return cheia; }
         @JavascriptInterface public void telaCheia(boolean v) {
             cheia = v;

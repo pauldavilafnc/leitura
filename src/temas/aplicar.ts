@@ -1,6 +1,7 @@
 import type { Ajustes } from '../tipos/modelos';
 import { paleta, variaveis } from './cores';
 import { android } from '../servicos/nativo';
+import { molduraPronta, sombrasNitidas } from './leve';
 import { desenharCenario, desenharPapel, moldura } from './cenario';
 
 const sistemaEscuro = matchMedia('(prefers-color-scheme: dark)');
@@ -19,14 +20,16 @@ export function aplicarTema(a: Ajustes) {
   raiz.dataset.vidro = a.vidro;
   raiz.dataset.movimento = a.movimento && !menosMovimento.matches ? 'sim' : 'nao';
   raiz.style.colorScheme = escuro ? 'dark' : 'light';
-  if (android) raiz.dataset.app = '';
+  if (android) { raiz.dataset.app = ''; sombrasNitidas(); }
   android?.tema(p.fundo[0], p.fundo[1], p.fundo[2], escuro);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa
   try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('movimento', raiz.dataset.movimento); } catch { /* modo privado */ }
   if (!raiz.style.getPropertyValue('--grao')) for (const [k, t] of [['--grao', 128], ['--textura', 256]] as const) raiz.style.setProperty(k, `url("${desenharPapel(t, k === '--textura')}")`);
-  raiz.style.setProperty('--moldura', moldura(escuro ? 'rgba(206,196,226,.42)' : 'rgba(92,70,118,.38)'));
-  raiz.style.setProperty('--moldura-clara', moldura(luz(p.sobre)));
+  for (const [k, m] of [['--moldura', moldura(escuro ? 'rgba(206,196,226,.42)' : 'rgba(92,70,118,.38)')], ['--moldura-clara', moldura(luz(p.sobre))]] as const) {
+    if (!android) raiz.style.setProperty(k, m);
+    else void molduraPronta(m).then((u) => { raiz.style.setProperty('--corte', '42'); raiz.style.setProperty(k, u); });
+  }
   const largo = innerWidth > innerHeight, chave = `${a.cor}-${escuro}-${largo}`;
   if (chave !== chaveCena) {
     chaveCena = chave;
