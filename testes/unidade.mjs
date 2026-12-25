@@ -2,12 +2,38 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const esbuild = await import(process.env.ESBUILD ?? createRequire(import.meta.url).resolve('esbuild')).then((m) => m.default ?? m);
-const fonte = `export * from './src/servicos/calculos'; export * from './src/servicos/datas'; export * from './src/temas/cores'; export * from './src/servicos/backup'; export * from './src/servicos/senha'; export * from './src/leitor/tipos'; export * from './src/servicos/zip'; export * from './src/temas/leve';`;
+const fonte = `export * from './src/servicos/calculos'; export * from './src/servicos/datas'; export * from './src/temas/cores'; export * from './src/servicos/backup'; export * from './src/servicos/senha'; export * from './src/servicos/isbn'; export * from './src/dados/selecao'; export * from './src/leitor/tipos'; export * from './src/servicos/zip'; export * from './src/temas/leve';`;
 const r = await esbuild.build({ stdin: { contents: fonte, resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false, platform: 'node', external: ['react'], define: { __PREVIA__: 'false' } });
 const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text.replace(/^import .*"react";$/gm, '')).toString('base64'));
 let n = 0; const t = async (nome, f) => { await f(); n++; console.log('ok', nome); };
 const L = (p = {}) => ({ id: 'a', titulo: 'T', autor: '', descricao: '', genero: '', editora: '', ano: null, paginas: 350, paginaAtual: 125, inicio: null, fim: null, status: 'lendo', avaliacao: 0, favorito: false, observacoes: '', tipo: 'fisico', capa: 0, criadoEm: 1, atualizadoEm: 1, ...p });
 const S = (dia, de, ate, p = {}) => ({ id: dia + de, livroId: 'a', dia, quando: 1, de, ate, minutos: 0, statusAntes: 'lendo', ...p });
+
+/** Desenha um código EAN-13 como a câmera veria: tamanho, desfoque, ruído, sombra e inclinação. */
+const LL = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+const inv = (x) => [...x].map((c) => (c === '1' ? '0' : '1')).join(''), barras = (c) => '101' + [...c.slice(1, 7)].map((d, i) => (PAR[c[0]][i] === 'L' ? LL[d] : [...inv(LL[d])].reverse().join(''))).join('') + '01010' + [...c.slice(7)].map((d) => inv(LL[d])).join('') + '101';
+const foto = (c, { mod = 4, l = 900, a = 240, desfoque = 0, ruido = 0, sombra = 0, giro = 0, vira = false } = {}) => {
+  const b = barras(c), px = new Uint8ClampedArray(l * a * 4), x0 = (l - b.length * mod) / 2; let sem = 7; const acaso = () => ((sem = (sem * 16807) % 2147483647) / 2147483647 - .5) * 2;
+  const cor = (x, y) => { const u = Math.floor((x + (y - a / 2) * giro - x0) / mod); return y > a * .1 && y < a * .9 && b[u] === '1' ? 30 : u < -9 || u > 104 ? 90 + ((x * 7 + y * 3) % 60) : 225; };
+  for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) { let s = 0, n = 0; for (let k = -desfoque; k <= desfoque; k += .5) { s += cor(x + k + .25, y); n++; } const v = (s / n) * (1 - sombra * (x / l)) + ruido * acaso(), p = (y * l + (vira ? l - 1 - x : x)) * 4; px[p] = px[p + 1] = px[p + 2] = v; px[p + 3] = 255; }
+  return m.lerCodigo(px, l, a);
+};
+const ISBNS = ['9788535914849', '9788532530783', '9788595084742', '9786555320053', '9788535902778', '9780141439518', '9791032305690'].map((s) => { const b = s.slice(0, 12), d = [...b].reduce((t, c, i) => t + Number(c) * (i % 2 ? 3 : 1), 0); return b + ((10 - (d % 10)) % 10); });
+await t('código de barras: nítido, de cabeça para baixo, desfocado, com ruído, sombra e torto', () => {
+  for (const c of ISBNS) for (const o of [{}, { vira: true }, { mod: 2 }, { mod: 2.6, ruido: 12 }, { desfoque: 2 }, { ruido: 25 }, { sombra: .6 }, { giro: .15 }, { mod: 3, desfoque: 1.5, ruido: 15, sombra: .4, giro: .08 }]) assert.equal(foto(c, o), c, `${c} ${JSON.stringify(o)}`);
+});
+await t('código de barras: sem código, produto comum e ruído não viram livro', () => {
+  assert.equal(foto('7891000100103'), null); let sem = 3;
+  for (let k = 0; k < 60; k++) { const px = new Uint8ClampedArray(600 * 120 * 4); for (let i = 0; i < px.length; i += 4) { sem = (sem * 16807) % 2147483647; px[i] = px[i + 1] = px[i + 2] = k % 2 ? sem & 255 : ((Math.floor((i / 4 % 600) / (2 + k / 10)) * 2654435761) >>> 24) > 128 ? 220 : 40; } assert.equal(m.lerCodigo(px, 600, 120), null); }
+});
+await t('ISBN digitado: 13, 10, com traços, X no fim e números errados', () => {
+  assert.equal(m.lerIsbn('978-0-306-40615-7'), '9780306406157'); assert.equal(m.lerIsbn('0-306-40615-2'), '9780306406157'); assert.equal(m.lerIsbn('ISBN: 080442957X'), '9780804429573'); assert.equal(m.lerIsbn('9780306406158'), null); assert.equal(m.lerIsbn('1984'), null); assert.equal(m.lerIsbn('dom casmurro'), null);
+});
+await t('seleção: sem repetição, etiquetas conhecidas e nenhuma vitrine vazia', () => {
+  const ids = m.SELECAO.map((l) => l.id); assert.equal(new Set(ids).size, ids.length); const tags = [...m.VITRINES.map((v) => v[0]), ...m.CLIMAS.map((c) => c.id)];
+  for (const l of m.SELECAO) { assert(l.titulo && l.autor && l.tags.length, l.id); for (const x of l.tags) assert(tags.includes(x), `${l.id}: ${x}`); }
+  for (const x of tags) assert(m.SELECAO.filter((l) => l.tags.includes(x)).length >= 6, x);
+});
 
 await t('125 de 350 = 35,7%', () => assert.equal(m.textoPorcentagem(L()), '35,7%'));
 await t('349 de 350 não vira 100%', () => { assert.equal(m.textoPorcentagem(L({ paginaAtual: 349 })), '99,7%'); assert.equal(m.textoPorcentagem(L({ paginas: 9999, paginaAtual: 9998 })), '99,9%'); assert.equal(m.textoPorcentagem(L({ paginaAtual: 350 })), '100%'); });

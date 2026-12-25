@@ -27,6 +27,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -54,7 +55,8 @@ import org.json.JSONObject;
 public class Principal extends Activity {
     static final String CASA = "appassets.androidplatform.net", ENTRADA = "https://" + CASA + "/";
     static final String PUBLICADO = "https://pauldavilafnc.github.io/leitura/";
-    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12;
+    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12, CAMERA = 13;
+    private PermissionRequest pedidoCamera;
     private FrameLayout raiz;
     private WebView tela;
     private ValueCallback<Uri[]> escolha;
@@ -160,6 +162,15 @@ public class Principal extends Activity {
     }
 
     private class Janelas extends WebChromeClient {
+        /** A câmera só é liberada para o próprio aplicativo, sem microfone, e o Android pergunta antes. */
+        @Override public void onPermissionRequest(PermissionRequest p) {
+            boolean so = CASA.equals(p.getOrigin().getHost()) && p.getResources().length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(p.getResources()[0]);
+            if (!so) { p.deny(); return; }
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { p.grant(p.getResources()); return; }
+            if (pedidoCamera != null) pedidoCamera.deny();
+            pedidoCamera = p; requestPermissions(new String[] { Manifest.permission.CAMERA }, CAMERA);
+        }
+        @Override public void onPermissionRequestCanceled(PermissionRequest p) { if (p == pedidoCamera) pedidoCamera = null; }
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
             if (escolha != null) escolha.onReceiveValue(null);
             escolha = r;
@@ -199,6 +210,10 @@ public class Principal extends Activity {
     }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) {
         super.onRequestPermissionsResult(q, p, r);
+        if (q == CAMERA && pedidoCamera != null) {
+            PermissionRequest c = pedidoCamera; pedidoCamera = null;
+            if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) c.grant(c.getResources()); else c.deny();
+        }
         if (q == AVISOS) { Lembretes.guardado(this).edit().putBoolean("pediu", true).apply(); avisar("avisos", "{\"estado\":\"" + avisos() + "\"}"); }
     }
     private void instalar() {

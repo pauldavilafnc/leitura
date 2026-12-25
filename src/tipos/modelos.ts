@@ -19,6 +19,8 @@ export interface Livro {
   avaliacao: number;
   favorito: boolean;
   observacoes: string;
+  /** Só em livros vindos do Explorar: servem para não repetir o mesmo livro. */
+  isbn?: string; obra?: string;
   tipo: 'fisico' | 'digital';
   /** Muda a cada troca de capa; 0 = sem capa personalizada. */
   capa: number;

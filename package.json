@@ -7,7 +7,7 @@
     "dev": "node build.mjs --servir",
     "build": "node build.mjs",
     "tipos": "tsc --noEmit",
-    "teste": "node testes/unidade.mjs && node testes/navegador.mjs && node testes/leitor.mjs && node testes/pessoal.mjs"
+    "teste": "node testes/unidade.mjs && node testes/navegador.mjs && node testes/leitor.mjs && node testes/pessoal.mjs && node testes/explorar.mjs"
   },
   "dependencies": { "pdfjs-dist": "6.2.108", "react": "19.2.8", "react-dom": "19.2.8" },
   "devDependencies": {

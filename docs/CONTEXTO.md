@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.2.1.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 25/12/2026, versão 2.3.0.
 
 ## Links
 
@@ -36,6 +36,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 | 4. Notas, resumos, lembretes, metas semanais e estatísticas | Pronta |
 | 5. Persistência e segurança | Pronta: banco local, backup JSON, pacote ZIP com os livros, senha, PWA e uso offline |
 | Identidade Ravenhall (versão 2.0) | Pronta |
+| Explorar: catálogo e leitura de ISBN pela câmera (versão 2.3) | Pronta; falta conferir com as bases reais no aparelho |
 | 6. Refinamento nos aparelhos reais | Em andamento. Paul confirmou no aparelho que a virada de página está lisa |
 
 ## O que já funciona
@@ -44,6 +45,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Boas-vindas em três telas e configuração inicial: nome, tema, senha opcional e restauração de backup. A cor fica só em Ajustes.
 - Ajustes em seis categorias: Aparência, Leitura, Tela inicial, Segurança, Backup e dados, Aplicativo.
 - Início: livros em andamento, meta diária, sequência de dias, resumo, últimos adicionados, favoritos e atividade recente.
+- Explorar: vitrines e climas de seleção própria, busca por título, autor ou ISBN, leitura do código de barras pela câmera, página do livro com sinopse, ficha e edições em português, e entrada na biblioteca com o status escolhido. Só registra a leitura: não traz o texto do livro.
 - Biblioteca em capas, lista ou estante, com busca sem acento, filtros por status, gênero e favorito, e seis ordenações.
 - Cadastro completo de livros físicos e digitais. Arquivos EPUB, PDF, MOBI, AZW3 e TXT são importados com capa, título e autor, ou anexados a um livro já cadastrado.
 - Capa em JPG ou PNG com ajuste, ou capa desenhada automaticamente a partir do título.
@@ -86,6 +88,8 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 
 ## Limitações conhecidas
 
+- O Explorar depende da Open Library e da BrasilAPI, que são gratuitas e incompletas: há livros brasileiros sem capa ou sinopse. Os testes usam respostas simuladas. Só a busca precisa de internet; livro adicionado funciona sem ela.
+- A Open Library não é para uso comercial intenso. Antes de publicar na Play Store, trocar a fonte em `src/servicos/catalogo.ts`.
 - Ainda não há resultado de teste no Moto G06 nem no tablet Xiaomi. Os testes usam o Chrome com tela de 360 por 740 e tamanhos de 320 a 1280 pixels.
 - Com o aplicativo fechado, um site não consegue garantir a notificação na hora certa. Por isso existe a opção de pôr o lembrete na agenda do celular.
 - MOBI e AZW3 são convertidos para EPUB no próprio aparelho. KFX e MOBI com compactação HUFF/CDIC não abrem.
@@ -120,6 +124,7 @@ Usar no Moto G06 e no tablet Xiaomi e corrigir o que aparecer.
 
 ## Decisões pendentes
 
+- Base de livros a usar quando o aplicativo for para a Play Store.
 - Link de referência do ReadEra. O link enviado antes abre outro aplicativo, o eBoox.
 
 ## Onde o ChatGPT pode ajudar agora

@@ -1,0 +1,11 @@
+/* Explorar: busca, vitrines, página do livro e câmera */
+.capa-web, .capa-ver { display: block; position: relative; } .capa-web > .capa { width: 100%; margin: 0; } .capa-web > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 4px 8px 8px 4px; } .capa-web > img[data-indo] { visibility: hidden; }
+.procurar { display: flex; gap: 10px; align-items: center; } .procurar .busca { flex: 1; min-width: 0; } .procurar input::-webkit-search-cancel-button { display: none; } .quadrado { border-radius: 14px; width: 50px; height: 50px; }
+.vitrine { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .vitrine h2 { font-size: 19px; } .vitrine .trilho { padding-bottom: 14px; margin-bottom: -14px; } .vitrine .item-capa { width: 100px; }
+.procurando { text-align: center; color: var(--tinta2); padding: 26px 0; } .lista .capa-web { flex: none; width: 46px; } .lista-ano { flex: none; } .achado-isbn { padding-inline: 16px; } .lista[aria-busy=true] { opacity: .55; }
+.detalhe-topo .vitral + .capa-web { width: 142px; margin: 92px 0 36px; } .detalhe-topo .capa-web .capa { width: 100%; margin: 0; } .catalogado .detalhe-topo .botoes-ler { margin-top: 14px; }
+.ficha-web { display: grid; gap: 14px; } .sinopse { display: grid; gap: 6px; justify-items: start; } .sinopse .corrido { margin: 0; } .sinopse .botao { padding-inline: 0; }
+.escanear .mira { position: relative; width: 100%; max-width: 480px; justify-self: center; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 18px; background: #0b0a14; } .mira video { width: 100%; height: 100%; object-fit: cover; }
+.mira i { position: absolute; inset: 30% 9%; border-radius: 10px; border: 2px solid rgb(255 255 255 / .85); } .mira i::after { content: ''; position: absolute; left: 12px; right: 12px; top: calc(50% - 1px); height: 2px; background: var(--cor); }
+.digitar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; width: 100%; max-width: 480px; justify-self: center; } .digitar .campo:has(em) + .botao { margin-bottom: 25px; }
+@media (min-width: 760px) { .vitrine .item-capa { width: 124px; } .catalogado .ficha-web { align-self: center; } }

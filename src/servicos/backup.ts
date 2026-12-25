@@ -84,6 +84,7 @@ async function lerJson(arquivo: Blob): Promise<BackupLido> {
       ano: int(l.ano, -3000, 3000, 0) || null, paginas, paginaAtual: int(l.paginaAtual, 0, paginas ?? 99999, 0),
       inicio: diaOk(l.inicio), fim: diaOk(l.fim), status: um(l.status, status, 'quero'), avaliacao: int(l.avaliacao, 0, 5, 0), favorito: l.favorito === true,
       observacoes: txt(l.observacoes), tipo: um(l.tipo, ['fisico', 'digital'] as const, 'fisico'), capa,
+      ...(txt(l.isbn) && { isbn: txt(l.isbn, 13) }), ...(txt(l.obra) && { obra: txt(l.obra, 40) }),
       ...(obj(l.arquivo) && { arquivo: { formato: um(l.arquivo.formato, ['epub', 'pdf', 'txt'] as const, 'epub'), nome: txt(l.arquivo.nome, 300), tamanho: int(l.arquivo.tamanho, 0, 9e15, 0) } }),
       criadoEm: int(l.criadoEm, 0, 9e15, agora), atualizadoEm: int(l.atualizadoEm, 0, 9e15, agora),
     };

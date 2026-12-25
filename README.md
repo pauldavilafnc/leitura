@@ -2,7 +2,7 @@
 
 Um refúgio para leitores.
 
-Aplicativo de leitura pessoal em React e TypeScript. Tudo fica no aparelho, em IndexedDB.
+Aplicativo de leitura pessoal em React e TypeScript. Tudo fica no aparelho, em IndexedDB. Só o Explorar consulta a internet: envia o que foi buscado à Open Library e à BrasilAPI.
 
 ## Aplicativo Android
 
@@ -38,6 +38,9 @@ Só em `src/config.ts` (nome e slogan). O letreiro é uma arte à parte, em `src
 | `src/db` | banco local e migrações |
 | `src/estado` | dados em memória e todas as gravações |
 | `src/servicos` | backup, senha, imagens, cálculos, instalação |
+| `src/servicos/catalogo.ts` | de onde vêm os livros do Explorar (trocar aqui antes de ir para a Play Store) |
+| `src/servicos/isbn.ts` | leitura do código de barras |
+| `src/dados/selecao.ts` | livros das vitrines |
 | `src/temas` | cinco cores, contraste, cenário de fundo e mascote |
 | `src/intro.css`, `build.mjs` | introdução, que faz parte da própria página |
 | `src/nav` | rotas e seções |
