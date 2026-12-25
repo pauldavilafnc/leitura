@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.2.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 24/12/2026, versão 2.2.1.
 
 ## Links
 
@@ -66,6 +66,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Partes nativas: lembretes pelo despertador (tocam com o aplicativo fechado), escolha e gravação de arquivos, tela cheia, tela acesa, rotação, vibração, notificações e atualização.
 - Atualiza junto com o site: `.github/workflows/site.yml` monta, assina e publica no site (`ravenhall.apk`, `apk.json`) e em Releases.
 - Os dados do APK são separados dos do navegador. A passagem é por backup.
+- Moto G06 (GPU Mali-G52): o APK mostrou blocos de pixels errados que o site não mostra. Por isso o aplicativo desenha em camada própria, sem desfoque no nível Médio e com o corvo respirando só no começo. "Desenho seguro", em Aparência, usa só o processador.
 - `src/servicos/nativo.ts` é a única porta entre a interface e o Android.
 
 ## Decisões que devem ser mantidas
@@ -109,7 +110,7 @@ React 19, TypeScript, CSS próprio, esbuild e PDF.js. A leitura de EPUB e de ZIP
 | `src/temas/` | cores, contraste, fundo e corvo |
 | `src/leitor/` | motor de leitura, busca, importação e formatos |
 | `src/componentes/`, `src/paginas/`, `src/estilos/` | interface |
-| `testes/` | 19 testes de cálculo, 31 de uso geral, 33 do leitor e 19 de notas, metas e estatísticas |
+| `testes/` | 19 testes de cálculo, 31 de uso geral, 34 do leitor e 19 de notas, metas e estatísticas |
 
 Cada envio à branch `main` roda os testes e só publica se todos passarem.
 

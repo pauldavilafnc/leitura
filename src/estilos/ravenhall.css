@@ -3,6 +3,7 @@
 .corvo-corpo { transform-origin: 50% 96%; animation: respira 4.200s ease-in-out infinite; } .corvo-cabeca { transform-origin: 58.6% 40.6%; transform: rotate(var(--gira, 0deg)); transition: transform .5s cubic-bezier(.3, 1, .4, 1); }
 .corvo-pupila { position: absolute; transform: rotate(var(--eixo)) translateX(calc(var(--olhar, 0) * 20%)) rotate(calc(var(--eixo) * -1)); transition: transform .28s ease-out; } .corvo-palpebras { position: absolute; background-size: 100% 400%; background-repeat: no-repeat; }
 .corvo.busto { aspect-ratio: 1 / .78; overflow: hidden; -webkit-mask: linear-gradient(#000 70%, transparent 98%); mask: linear-gradient(#000 70%, transparent 98%); } .corvo.reage .corvo-todo { animation: pousa .8s cubic-bezier(.3, .9, .3, 1) backwards; }
+:root[data-app] .corvo-corpo { animation-iteration-count: 4; }
 @keyframes respira { 50% { transform: scaleY(1.008); } } @keyframes chega { from { opacity: 0; transform: translateY(10px); } } @keyframes pousa { from { opacity: 0; transform: translateY(-26px); } 55% { opacity: 1; transform: translateY(0) scale(1.03, .965); } 78% { transform: scale(.99, 1.012); } }
 
 /* ornamentos */

@@ -94,6 +94,7 @@ public class Principal extends Activity {
         tela = new WebView(this);
         tela.setBackgroundColor(getColor(R.color.noite));
         tela.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        desenho();
         WebSettings s = tela.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setSupportMultipleWindows(false); s.setGeolocationEnabled(false);
@@ -102,6 +103,13 @@ public class Principal extends Activity {
         raiz.addView(tela, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         tela.loadUrl(ENTRADA + rota);
     }
+
+    /**
+     * Em alguns processadores gráficos simples o WebView deixa blocos de pixels errados na tela.
+     * Desenhar numa camada só dele evita dividir a área com o resto da janela; o modo seguro nem usa a parte gráfica.
+     */
+    private void desenho() { tela.setLayerType(seguro() ? View.LAYER_TYPE_SOFTWARE : View.LAYER_TYPE_HARDWARE, null); }
+    private boolean seguro() { return getSharedPreferences("tela", MODE_PRIVATE).getBoolean("seguro", false); }
 
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
@@ -225,6 +233,8 @@ public class Principal extends Activity {
                 }
             });
         }
+        @JavascriptInterface public boolean desenhoSeguro() { return seguro(); }
+        @JavascriptInterface public void mudarDesenho(boolean v) { getSharedPreferences("tela", MODE_PRIVATE).edit().putBoolean("seguro", v).apply(); runOnUiThread(() -> desenho()); }
         @JavascriptInterface public boolean emTelaCheia() { return cheia; }
         @JavascriptInterface public void telaCheia(boolean v) {
             cheia = v;

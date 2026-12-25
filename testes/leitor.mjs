@@ -98,5 +98,17 @@ await t('livro com capítulo único de 1,4 MB em processador 6x mais lento', asy
   console.log(`   importa em ${imp} ms, abre em ${ab} ms`); assert.ok(ab < 9000); await q.context().close();
 });
 await t('leitor: nada vaza na lateral e botões têm 44 px', async () => { const ruins = []; for (const [w, h] of [[320, 568], [360, 740], [740, 360], [1000, 720]]) { await p.setViewportSize({ width: w, height: h }); await ler(p, ep); await menu(p); for (const f of ['', 'visual', 'marcas', 'sumario', 'busca']) { if (f) { await ir(p, `#/ler/${ep}?f=${f}`); await p.waitForTimeout(350); } ruins.push(...await p.evaluate((o) => { const r = []; if (document.documentElement.scrollWidth > innerWidth) r.push(o + ' largura'); for (const e of document.querySelectorAll('.leitor button, dialog button, .leitor input')) { const k = e.getBoundingClientRect(); if (k.width && (k.height < 43.5 || k.width < 39.5) && getComputedStyle(e).visibility !== 'hidden') r.push(`${o} ${e.className || e.textContent} ${k.width | 0}x${k.height | 0}`); if (k.width && (k.left < -1 || k.right > innerWidth + 1)) r.push(`${o} fora ${e.textContent}`); } return r; }, `${w} ${f}`)); } await ir(p, '#/'); } assert.deepEqual([...new Set(ruins)], []); });
+await t('painéis do leitor ficam legíveis em qualquer mistura de tema e papel', async () => {
+  await p.setViewportSize(MOTO.viewport);
+  const ruins = [];
+  for (const tema of ['Escuro', 'Claro']) {
+    await ir(p, '#/ajustes/aparencia'); await p.getByRole('radio', { name: tema, exact: true }).click(); await ir(p, `#/ler/${ep}`); await p.locator('.conteudo').first().waitFor();
+    for (const papel of [0, 4]) { await visual(p, (d) => d.locator('.papeis button').nth(papel).click());
+      for (const f of ['visual', 'sumario', 'busca', 'marcas']) { await ir(p, `#/ler/${ep}?f=${f}`); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(450); if (f === 'visual') { await p.getByText('Efeitos de papel').click(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/visual-${tema}-${papel}.png` }); }
+        ruins.push(...await p.evaluate((o) => {
+          const n = (c) => c.match(/[\d.]+/g).map(Number), lum = (c) => { const [a, b, d] = c.map((v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a + .7152 * b + .0722 * d; }, corpo = document.querySelector('dialog[open] .folha-corpo'), fundo = lum(n(getComputedStyle(document.documentElement).getPropertyValue('--superficie-t'))), r = [];
+          for (const e of corpo.querySelectorAll('*')) { if (![...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim()) || !e.getClientRects().length) continue; let proprio = false; for (let a = e; a !== corpo; a = a.parentElement) { const c = getComputedStyle(a); if (c.backgroundImage !== 'none' || (n(c.backgroundColor)[3] ?? 1) > .5) proprio = true; } if (proprio) continue; const x = lum(n(getComputedStyle(e).color)), k = (Math.max(x, fundo) + .05) / (Math.min(x, fundo) + .05); if (k < 4.5) r.push(`${o}: ${e.textContent.slice(0, 20)} ${k.toFixed(1)}`); } return r; }, `${tema} ${papel} ${f}`)); await ir(p, `#/ler/${ep}`); } } }
+  assert.deepEqual([...new Set(ruins)], []);
+});
 await t('nenhum erro de JavaScript no leitor', async () => assert.deepEqual(erros, []));
 console.log(`\n${n} passaram, ${falhas} falharam`); await b.close(); srv.kill(); process.exit(falhas ? 1 : 0);

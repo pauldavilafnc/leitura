@@ -45,10 +45,10 @@ function Indice() {
 const Quadro = ({ titulo, children }: { titulo?: string; children: ReactNode }) => <section className="grupo">{titulo && <h2>{titulo}</h2>}<div className="cartao">{children}</div></section>;
 
 function Aparencia() {
-  const { ajustes } = useEstado();
+  const { ajustes } = useEstado(), [seguro, setSeguro] = useState(() => !!android?.desenhoSeguro());
   return <><EscolherTema /><EscolherCor />
     <Quadro><div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
-      <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
+      <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} />{android && <Chave nome="Desenho seguro" ajuda="Ligue se aparecerem pontos coloridos. Fica um pouco mais lento." valor={seguro} mudar={(v) => { android!.mudarDesenho(v); setSeguro(v); }} />}</Quadro></>;
 }
 function Leitura() {
   const { ajustes } = useEstado(), l = ajustes.leitor, papel = l.papel === 'proprio' ? l : PAPEIS[l.papel];

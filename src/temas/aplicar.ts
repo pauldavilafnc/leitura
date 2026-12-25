@@ -19,6 +19,7 @@ export function aplicarTema(a: Ajustes) {
   raiz.dataset.vidro = a.vidro;
   raiz.dataset.movimento = a.movimento && !menosMovimento.matches ? 'sim' : 'nao';
   raiz.style.colorScheme = escuro ? 'dark' : 'light';
+  if (android) raiz.dataset.app = '';
   android?.tema(p.fundo[0], p.fundo[1], p.fundo[2], escuro);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa

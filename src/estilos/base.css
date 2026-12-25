@@ -12,6 +12,8 @@
 :root[data-tema=escuro] { --vidro-a: .54; --fio: .13; --sombra: .0; }
 :root[data-vidro=leve] { --vidro-a: .93; }
 :root[data-vidro=equilibrado] { --desfoque: blur(16px) saturate(1.3); }
+/* no aplicativo, desfocar o fundo a cada quadro sobrecarrega a parte gráfica de aparelhos simples */
+:root[data-app][data-vidro=equilibrado] { --desfoque: none; }
 :root[data-vidro=intenso] { --vidro-a: .34; --desfoque: blur(22px) saturate(1.5); --desfoque-cartao: blur(12px) saturate(1.35); }
 :root[data-tema=escuro][data-vidro=intenso] { --vidro-a: .36; }
 
