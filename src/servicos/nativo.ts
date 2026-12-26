@@ -7,7 +7,7 @@ interface Ponte {
   arquivoInicio(): boolean; arquivoParte(b64: string): boolean; arquivoFim(nome: string, tipo: string): boolean;
   avisos(): NotificationPermission; pedirAvisos(): void; notificar(titulo: string, texto: string): boolean; lembretes(json: string): void; atualizar(versao: string): boolean;
   /** Do APK 2.4 em diante. */
-  digitalDisponivel(): boolean; pedirDigital(): void; widgets(json: string): void; widgetCapa(id: string, b64: string): void; porWidget(nome: string): boolean;
+  teclasVolume(ligar: boolean): void; digitalDisponivel(): boolean; pedirDigital(): void; widgets(json: string): void; widgetCapa(id: string, b64: string): void; porWidget(nome: string): boolean;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;

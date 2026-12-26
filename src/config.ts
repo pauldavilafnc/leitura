@@ -3,7 +3,7 @@ export const CONFIG = {
   nome: 'Ravenhall',
   slogan: 'Um refúgio para leitores.',
   descricao: 'Um refúgio para leitores: sua biblioteca, seu progresso e suas anotações, guardados no seu aparelho.',
-  versao: '2.4.0',
+  versao: '2.5.0',
   /** Identificador interno do banco e do backup. Não mude depois de ter dados salvos. */
   idInterno: 'app-leitura',
 } as const;

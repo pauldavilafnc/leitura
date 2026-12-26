@@ -22,13 +22,13 @@ export interface PrefsLeitor {
   fonte: Fonte; tamanho: number; linhas: number; paragrafos: number; margem: number; alinhar: 'esquerda' | 'justificado';
   papel: Papel; fundo: string; tinta: string; brilho: number; virada: Virada; orientacao: Orientacao; telaAcesa: boolean;
   textura: boolean; grao: boolean; sombra: boolean; amarelado: boolean; folhas: boolean;
-  somPagina: boolean; musica: Musica; volume: number;
+  hifen: boolean; teclasVolume: boolean; somPagina: boolean; musica: Musica; volume: number;
 }
 export const PREFS_PADRAO: PrefsLeitor = {
   fonte: 'gelasio', tamanho: 19, linhas: 1.6, paragrafos: .5, margem: 24, alinhar: 'esquerda',
   papel: 'claro', fundo: '#f4ecd8', tinta: '#33271a', brilho: 100, virada: 'deslizar', orientacao: 'auto', telaAcesa: true,
   textura: false, grao: false, sombra: true, amarelado: false, folhas: false,
-  somPagina: false, musica: 'nenhuma', volume: 50,
+  hifen: false, teclasVolume: false, somPagina: false, musica: 'nenhuma', volume: 50,
 };
 export const FONTES: { id: Fonte; nome: string; css: string }[] = [
   { id: 'gelasio', nome: 'Gelasio', css: "'Gelasio', serif" }, { id: 'lora', nome: 'Lora', css: "'Lora', serif" }, { id: 'crimson', nome: 'Crimson', css: "'Crimson Text', serif" },
@@ -49,6 +49,8 @@ export function arrumarPrefs(v: unknown, base: PrefsLeitor = PREFS_PADRAO): Pref
     else if (typeof x === 'boolean') r[k] = x;
     else if (({ fonte: FONTES.map((f) => f.id), alinhar: ['esquerda', 'justificado'], papel: [...Object.keys(PAPEIS), 'proprio'], virada: ['rolagem', 'simples', 'deslizar', 'folhear'], orientacao: ['auto', 'vertical', 'horizontal'], musica: MUSICAS.map((m) => m.id) } as Record<string, string[]>)[k]?.includes(x as string)) r[k] = x;
   }
+  // antes da 2.5 a hifenização vinha junto com o texto justificado
+  if (typeof o.hifen !== 'boolean') r.hifen = r.alinhar === 'justificado' && typeof o.alinhar === 'string';
   return r as unknown as PrefsLeitor;
 }
 

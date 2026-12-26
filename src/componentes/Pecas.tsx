@@ -54,13 +54,21 @@ export function Chave({ nome, ajuda, valor, mudar }: { nome: string; ajuda?: str
 export function Linha({ icone, nome, ajuda, fazer, perigo, fim }: { icone?: NomeIcone; nome: string; ajuda?: ReactNode; fazer: () => void; perigo?: boolean; fim?: ReactNode }) {
   return <button className={`linha${perigo ? ' perigosa' : ''}`} onClick={fazer}>{icone && <span className="linha-icone"><Icone n={icone} t={20} /></span>}<span className="linha-texto"><b>{nome}</b>{ajuda && <small>{ajuda}</small>}</span>{fim ?? <Icone n="seta" t={18} />}</button>;
 }
+/** Um toque muda uma vez; segurar continua mudando, cada vez mais depressa. */
+function BotaoRepete({ fazer, parado, rotulo, children }: { fazer: () => void; parado: boolean; rotulo: string; children: ReactNode }) {
+  const t = useRef(0), segurou = useRef(false), f = useRef(fazer); f.current = fazer;
+  const soltar = () => { clearTimeout(t.current); t.current = 0; }; useEffect(() => soltar, []); useEffect(() => { if (parado) soltar(); }, [parado]);
+  return <button type="button" disabled={parado} aria-label={rotulo} onContextMenu={(e) => e.preventDefault()} onClick={() => { if (segurou.current) segurou.current = false; else f.current(); }} onPointerUp={soltar} onPointerCancel={soltar} onPointerLeave={soltar}
+    onPointerDown={() => { segurou.current = false; let ms = 190; const mais = () => { segurou.current = true; f.current(); ms = Math.max(45, ms * .9); t.current = window.setTimeout(mais, ms); }; t.current = window.setTimeout(mais, 420); }}>{children}</button>;
+}
 export function Contador({ valor, mudar, min = 0, max = 99999, rotulo, passos = [1] }: { valor: number; mudar: (n: number) => void; min?: number; max?: number; rotulo: string; passos?: number[] }) {
-  const por = (n: number) => mudar(Math.min(max, Math.max(min, n)));
+  const atual = useRef(valor), so = passos.length === 1; atual.current = valor;
+  const por = (n: number) => { atual.current = Math.min(max, Math.max(min, n)); mudar(atual.current); };
   return (
-    <div className="contador">
-      {[...passos].reverse().map((p) => <button key={-p} type="button" onClick={() => por(valor - p)} disabled={valor <= min} aria-label={`Diminuir ${p}`}>−{p}</button>)}
+    <div className={`contador${so ? ' simples' : ''}`}>
+      {[...passos].reverse().map((p) => <BotaoRepete key={-p} fazer={() => por(atual.current - p)} parado={valor <= min} rotulo={so ? 'Diminuir' : `Diminuir ${p}`}>{so ? '−' : `−${p}`}</BotaoRepete>)}
       <input inputMode="numeric" aria-label={rotulo} value={valor} onFocus={(e) => e.currentTarget.select()} onChange={(e) => por(Number(e.currentTarget.value.replace(/\D/g, '').slice(0, 5)) || 0)} />
-      {passos.map((p) => <button key={p} type="button" onClick={() => por(valor + p)} disabled={valor >= max} aria-label={`Aumentar ${p}`}>+{p}</button>)}
+      {passos.map((p) => <BotaoRepete key={p} fazer={() => por(atual.current + p)} parado={valor >= max} rotulo={so ? 'Aumentar' : `Aumentar ${p}`}>{so ? '+' : `+${p}`}</BotaoRepete>)}
     </div>
   );
 }

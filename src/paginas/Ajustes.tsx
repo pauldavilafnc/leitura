@@ -10,6 +10,7 @@ import { ConfigurarPin, TecladoPin } from '../componentes/Pin';
 import { ehEscuro } from '../temas/aplicar';
 import { ligarDigital, temDigital } from '../servicos/digital';
 import { Restaurar } from '../componentes/Restaurar';
+import { Ordenar } from '../componentes/Ordenar';
 import { Recorte } from '../componentes/Recorte';
 import { Letreiro } from '../componentes/Ornamentos';
 import { Icone, type NomeIcone } from '../componentes/Icone';
@@ -62,7 +63,7 @@ function Leitura() {
 }
 function TelaInicial() {
   const { ajustes } = useEstado(), ordem = ordemInicio(ajustes);
-  return <Quadro><ul className="ordenar">{ordem.map((s, i) => { const nome = SECOES_INICIO.find((x) => x.id === s)!.nome, oculta = ajustes.secoesOcultas.includes(s), mover = (d: number) => { const o = [...ordem]; [o[i], o[i + d]] = [o[i + d], o[i]]; void ajustar({ secoesInicio: o }); }; return <li key={s}><button className="solto" disabled={!i} aria-label={`Subir ${nome}`} onClick={() => mover(-1)}><Icone n="cima" /></button><button className="solto" disabled={i === ordem.length - 1} aria-label={`Descer ${nome}`} onClick={() => mover(1)}><Icone n="abaixo" /></button><Chave nome={nome} valor={!oculta} mudar={(v) => ajustar({ secoesOcultas: v ? ajustes.secoesOcultas.filter((x) => x !== s) : [...ajustes.secoesOcultas, s] })} /></li>; })}</ul></Quadro>;
+  return <><p className="folha-texto">Segure as barrinhas e arraste.</p><Quadro><Ordenar itens={ordem} nome={(s) => SECOES_INICIO.find((x) => x.id === s)!.nome} mudar={(secoesInicio) => void ajustar({ secoesInicio })}>{(s) => <Chave nome={SECOES_INICIO.find((x) => x.id === s)!.nome} valor={!ajustes.secoesOcultas.includes(s)} mudar={(v) => ajustar({ secoesOcultas: v ? ajustes.secoesOcultas.filter((x) => x !== s) : [...ajustes.secoesOcultas, s] })} />}</Ordenar></Quadro></>;
 }
 function Seguranca() {
   const { ajustes, seguranca, perfil } = useEstado(), pin = seguranca?.pin, [digital, setDigital] = useState(false);

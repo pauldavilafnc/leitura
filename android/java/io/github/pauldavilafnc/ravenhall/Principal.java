@@ -99,6 +99,14 @@ public class Principal extends Activity {
         Uri u = i == null ? null : i.getData();
         return u != null && "ravenhall".equals(u.getScheme()) && u.getEncodedPath() != null && u.getEncodedPath().length() > 1 ? "#" + u.getEncodedPath() : "";
     }
+    private volatile boolean teclasVolume;
+    /** Com a opção ligada e um livro aberto, os botões de volume viram a página em vez de mudar o som. */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode(); boolean menos = k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN;
+        if (!teclasVolume || !(menos || k == android.view.KeyEvent.KEYCODE_VOLUME_UP)) return super.dispatchKeyEvent(e);
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) avisar("volume", "{\"estado\":\"" + (menos ? "menos" : "mais") + "\"}");
+        return true;
+    }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i); setIntent(i);
         String r = rotaDe(i); if (!r.isEmpty()) tela.evaluateJavascript("location.hash=" + JSONObject.quote(r), null);
@@ -290,6 +298,7 @@ public class Principal extends Activity {
         @JavascriptInterface public boolean notificar(String titulo, String texto) { if (!"granted".equals(Principal.this.avisos())) return false; Lembretes.mostrar(Principal.this, titulo, texto); return true; }
         @JavascriptInterface public void lembretes(String json) { Lembretes.guardar(Principal.this, json); }
 
+        @JavascriptInterface public void teclasVolume(boolean v) { teclasVolume = v; }
         @JavascriptInterface public void widgets(String json) { Widgets.guardar(Principal.this, json); }
         @JavascriptInterface public void widgetCapa(String id, String b64) { Widgets.guardarCapa(Principal.this, id, b64); }
         /** Abre a janela do Android que põe o widget na tela inicial. */

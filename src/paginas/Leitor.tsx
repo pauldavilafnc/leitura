@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ajustar, avisar, excluirMarca, novoId, pegar, registrarProgresso, salvarArquivo, salvarLeitura, salvarMarca, tentar, useEstado } from '../estado/loja';
-import { abrirFolha, fecharFolha, rotaAtual, trocar, voltar } from '../nav/rota';
+import { abrirFolha, fecharFolha, rotaAtual, trocar, useRota, voltar } from '../nav/rota';
 import { ler } from '../db/banco';
 import type { Livro, Sessao } from '../tipos/modelos';
 import { CORES_DESTAQUE, FONTES, lugarDaPagina, paginaDe, PAPEIS, type ArquivoLivro, type CorDestaque, type Leitura, type LivroAberto, type Lugar, type Marca, type PrefsLeitor } from '../leitor/tipos';
@@ -9,11 +9,13 @@ import { Motor, temRealce, type Situacao } from '../leitor/motor';
 import { buscar, type Resultado } from '../leitor/buscar';
 import { alternarTelaCheia, manterAcesa, sairTelaCheia, temTelaCheia, travarOrientacao } from '../servicos/tela';
 import { Fundo, prepararPagina, somDePagina } from '../servicos/som';
+import { android } from '../servicos/nativo';
 import { hoje, num } from '../servicos/datas';
 import { paginasPorDia } from '../servicos/calculos';
 import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
+import { Espiar } from '../componentes/Espiar';
 import { PainelLeitor } from '../componentes/PainelLeitor';
 import { Tinteiro } from '../componentes/Tinteiro';
 import { Selo } from '../componentes/Ornamentos';
@@ -43,7 +45,7 @@ export function Leitor({ id }: { id: string }) {
 }
 
 function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
-  const { ajustes, marcas: todas } = useEstado(), id = l.id, { livro } = ab, { indice, formato } = livro;
+  const { ajustes, marcas: todas } = useEstado(), { folha } = useRota(), id = l.id, { livro } = ab, { indice, formato } = livro;
   const [doLivro, setDoLivro] = useState<PrefsLeitor | null>(ab.leitura?.prefs ?? null), prefs = doLivro ?? ajustes.leitor;
   const [menu, setMenu] = useState(false), [pagina, setPagina] = useState(1), [lugar, setLugar] = useState<Lugar>(ab.leitura?.lugar ?? { s: 0, c: 0 }), [fim, setFim] = useState(false), [volta, setVolta] = useState<Lugar | null>(null), [sel, setSel] = useState<ReturnType<Motor['selecao']>>(null), [aberta, setAberta] = useState(''), [arrasta, setArrasta] = useState<number | null>(null);
   const marcas = useMemo(() => todas.filter((m) => m.livroId === id).sort((a, b) => a.s - b.s || a.c - b.c), [todas, id]);
@@ -92,6 +94,12 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   }, []);
   useEffect(() => { void motor.current?.aplicar(prefs); }, [prefs]);
   useEffect(() => { motor.current?.marcar(marcas); }, [marcas]);
+  // teclas de volume: menos avança, mais volta; só com o texto na tela, sem painel aberto
+  useEffect(() => {
+    if (!android?.teclasVolume || !prefs.teclasVolume) return; const f = (e: Event) => { if (document.querySelector('dialog[open]')) return; motor.current?.avancar((e as CustomEvent<{ estado: string }>).detail.estado === 'menos' ? 1 : -1); };
+    const ver = () => android!.teclasVolume(!document.hidden && !rotaAtual().folha); ver(); document.addEventListener('visibilitychange', ver); addEventListener('android-volume', f);
+    return () => { android!.teclasVolume(false); document.removeEventListener('visibilitychange', ver); removeEventListener('android-volume', f); };
+  }, [prefs.teclasVolume, folha]);
   const fundo = useRef<Fundo | null>(null);
   useEffect(() => { const f = fundo.current = new Fundo(() => avisar('A música não carregou. Confira a internet.', 'erro')); return () => { f.fechar(); fundo.current = null; }; }, []);
   useEffect(() => { fundo.current?.volume(prefs.volume); void fundo.current?.tocar(prefs.musica); }, [prefs.musica, prefs.volume]);
@@ -115,7 +123,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   const destacar = (cor: CorDestaque, comentar = false) => void tentar(async () => { if (!sel) return; const m = nova({ tipo: 'destaque', s: sel.s, c: sel.c, f: sel.f, texto: sel.texto, cor, pagina: paginaDe(indice, formato, { s: sel.s, c: sel.c }) }); await salvarMarca(m); getSelection()?.removeAllRanges(); setSel(null); if (comentar) { setAberta(m.id); abrirFolha('marca'); } });
   const concluir = () => void tentar(async () => { await gravar(); await registrarProgresso(id, indice.total, 0); trocar(`/livro/${id}?f=festa&livro=${id}`); });
   const estilo = { '--l-fundo': papel.fundo, '--l-tinta': papel.tinta, '--l-fonte': FONTES.find((f) => f.id === prefs.fonte)!.css, '--l-tam': `${prefs.tamanho}px`, '--l-linhas': prefs.linhas, '--l-par': `${prefs.paragrafos}em`, '--l-alinhar': prefs.alinhar === 'justificado' ? 'justify' : 'left' } as Record<string, string | number>;
-  const classes = ['leitor', noite && 'noite', !noite && prefs.papel !== 'claro' && 'tingido', prefs.textura && 'textura', prefs.grao && 'grao', prefs.sombra && 'sombra', prefs.amarelado && 'amarelado', prefs.folhas && 'folhas', prefs.alinhar === 'justificado' && 'hifen', menu && 'com-menu'].filter(Boolean).join(' ');
+  const classes = ['leitor', noite && 'noite', !noite && prefs.papel !== 'claro' && 'tingido', prefs.textura && 'textura', prefs.grao && 'grao', prefs.sombra && 'sombra', prefs.amarelado && 'amarelado', prefs.folhas && 'folhas', prefs.hifen && 'hifen', menu && 'com-menu'].filter(Boolean).join(' ');
 
   return (
     <main className={classes} style={estilo} data-virada={prefs.virada}>
@@ -130,7 +138,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
       {sel && <div className="leitor-selecao" role="toolbar" aria-label="Trecho selecionado">{temRealce && CORES_DESTAQUE.map((c) => <button key={c} className={`tinta-${c}`} aria-label={`Destacar em ${c}`} onPointerDown={(e) => e.preventDefault()} onClick={() => destacar(c)} />)}{temRealce && <button onPointerDown={(e) => e.preventDefault()} onClick={() => destacar('amarelo', true)}>Comentar</button>}<button onPointerDown={(e) => e.preventDefault()} onClick={async () => { try { await navigator.clipboard.writeText(sel.texto); avisar('Trecho copiado'); getSelection()?.removeAllRanges(); } catch { avisar('Não deu para copiar', 'erro'); } }}>Copiar</button></div>}
 
       <Folha nome="sumario" titulo="Índice"><ol className="sumario">{indice.sumario.map((i, k) => <li key={k} style={{ paddingLeft: i.nivel * 18 }}><button className={i.t === cap ? 'atual' : ''} onClick={() => { fecharFolha(); setMenu(false); pular(i); }}><span>{i.t}</span><small>{num(paginaDe(indice, formato, i))}</small></button></li>)}</ol></Folha>
-      <Folha nome="visual" titulo="Visual da leitura" className="baixa"><PainelLeitor prefs={prefs} mudar={mudar} formato={formato} /><Chave nome="Só neste livro" ajuda="Desligado, vale para todos os livros" valor={!!doLivro} mudar={(v) => { setDoLivro(v ? prefs : null); refLivro.current = v ? prefs : null; void gravar(); }} /></Folha>
+      <Folha nome="visual" titulo="Visual da leitura" className="baixa"><Espiar><PainelLeitor prefs={prefs} mudar={mudar} formato={formato} /><Chave nome="Só neste livro" ajuda="Desligado, vale para todos os livros" valor={!!doLivro} mudar={(v) => { setDoLivro(v ? prefs : null); refLivro.current = v ? prefs : null; void gravar(); }} /></Espiar></Folha>
       <Folha nome="busca" titulo="Buscar no livro"><Busca livro={livro} pagina={(r) => paginaDe(indice, formato, r)} ir={(r) => { fecharFolha(); setMenu(false); motor.current?.buscaAtiva(r); pular(r); }} /></Folha>
       <Folha nome="marcas" titulo="Marcas"><Marcas marcas={marcas} ir={(m) => { fecharFolha(); setMenu(false); pular(m); }} editar={(m) => { setAberta(m.id); abrirFolha('marca'); }} /></Folha>
       <Folha nome="marca" titulo={marca?.tipo === 'marcador' ? 'Página marcada' : 'Trecho destacado'}>{marca ? <EditarMarca key={marca.id} m={marca} /> : <p className="folha-texto">Essa marca não existe mais.</p>}</Folha>
