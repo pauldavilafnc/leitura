@@ -108,7 +108,7 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
 
   const notas = lista(d.notas).flatMap((n): Nota[] => (idOk(n.id) ? [{
     id: n.id, tipo: um(n.tipo, TIPOS_NOTA.map((t) => t.id), 'nota'), titulo: txt(n.titulo, 300), texto: txt(n.texto, 200000), livroId: idOk(n.livroId) && ids.has(n.livroId) ? n.livroId : null, pagina: int(n.pagina, 0, 99999, 0) || null,
-    tags: Array.isArray(n.tags) ? n.tags.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.slice(0, 40)).slice(0, 30) : [], favorito: n.favorito === true, dia: diaOk(n.dia) ?? diaDe(new Date()), criadoEm: int(n.criadoEm, 0, 9e15, agora), atualizadoEm: int(n.atualizadoEm, 0, 9e15, agora),
+    tags: Array.isArray(n.tags) ? n.tags.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.slice(0, 40)).slice(0, 30) : [], favorito: n.favorito === true, ...(n.fixada === true ? { fixada: true } : {}), dia: diaOk(n.dia) ?? diaDe(new Date()), criadoEm: int(n.criadoEm, 0, 9e15, agora), atualizadoEm: int(n.atualizadoEm, 0, 9e15, agora),
   }] : []));
   const lembretes = lista(d.lembretes).flatMap((x): Lembrete[] => (idOk(x.id) && /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(x.hora)) ? [{ id: x.id, titulo: txt(x.titulo, 80), hora: txt(x.hora), dias: Array.isArray(x.dias) ? [...new Set(x.dias.filter((n): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 7))].sort() : [], ativo: x.ativo !== false, avisadoEm: diaOk(x.avisadoEm), criadoEm: int(x.criadoEm, 0, 9e15, agora) }] : []));
 

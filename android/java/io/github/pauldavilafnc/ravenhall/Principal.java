@@ -99,6 +99,7 @@ public class Principal extends Activity {
         Uri u = i == null ? null : i.getData();
         return u != null && "ravenhall".equals(u.getScheme()) && u.getEncodedPath() != null && u.getEncodedPath().length() > 1 ? "#" + u.getEncodedPath() : "";
     }
+    private final java.util.concurrent.ExecutorService buscas = java.util.concurrent.Executors.newSingleThreadExecutor();
     private volatile boolean teclasVolume;
     /** Com a opção ligada e um livro aberto, os botões de volume viram a página em vez de mudar o som. */
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
@@ -298,6 +299,30 @@ public class Principal extends Activity {
         @JavascriptInterface public boolean notificar(String titulo, String texto) { if (!"granted".equals(Principal.this.avisos())) return false; Lembretes.mostrar(Principal.this, titulo, texto); return true; }
         @JavascriptInterface public void lembretes(String json) { Lembretes.guardar(Principal.this, json); }
 
+        @JavascriptInterface public void compartilhar(String titulo, String texto) {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto); if (!titulo.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, titulo);
+            runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { /* nada para receber o texto */ } });
+        }
+        /** Lê o começo de uma página pública, para mostrar o nome e a logo de um link das notas. Sem cookies, só HTTPS e nunca a rede de casa. */
+        @JavascriptInterface public void buscar(String id, String endereco, int max) { buscas.execute(() -> {
+            String dados = "", tipo = "", fim = endereco; java.net.HttpURLConnection c = null;
+            try {
+                java.net.URL u = new java.net.URL(endereco.replaceFirst("^(?i)http:", "https:"));
+                for (int k = 0; k < 6; k++) {
+                    if (!"https".equals(u.getProtocol())) throw new java.io.IOException();
+                    for (java.net.InetAddress a : java.net.InetAddress.getAllByName(u.getHost())) if (a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress()) throw new java.io.IOException();
+                    c = (java.net.HttpURLConnection) u.openConnection(); c.setInstanceFollowRedirects(false); c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"); c.setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.6");
+                    int s = c.getResponseCode(); if (s >= 300 && s < 400 && c.getHeaderField("Location") != null) { u = new java.net.URL(u, c.getHeaderField("Location")); c.disconnect(); continue; }
+                    if (s != 200) throw new java.io.IOException();
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[16384]; int n, teto = Math.min(max, 500000);
+                    try (InputStream e = c.getInputStream()) { while (o.size() < teto && (n = e.read(b)) > 0) o.write(b, 0, n); }
+                    dados = Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP); tipo = c.getContentType() == null ? "" : c.getContentType(); fim = u.toString(); break;
+                }
+            } catch (Exception e) { dados = ""; } finally { if (c != null) c.disconnect(); }
+            String j = "{\"id\":" + JSONObject.quote(id) + ",\"dados\":\"" + dados + "\",\"tipo\":" + JSONObject.quote(tipo) + ",\"url\":" + JSONObject.quote(fim) + "}";
+            runOnUiThread(() -> { if (!isDestroyed()) avisar("busca", j); });
+        }); }
         @JavascriptInterface public void teclasVolume(boolean v) { teclasVolume = v; }
         @JavascriptInterface public void widgets(String json) { Widgets.guardar(Principal.this, json); }
         @JavascriptInterface public void widgetCapa(String id, String b64) { Widgets.guardarCapa(Principal.this, id, b64); }

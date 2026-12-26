@@ -61,7 +61,7 @@ export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
 export type TipoNota = 'nota' | 'resumo' | 'frase' | 'opiniao';
 export interface Nota {
   id: string; tipo: TipoNota; titulo: string; texto: string; livroId: string | null; pagina: number | null;
-  tags: string[]; favorito: boolean; dia: Dia; criadoEm: number; atualizadoEm: number;
+  tags: string[]; favorito: boolean; /** Fica no topo da lista. */ fixada?: boolean; dia: Dia; criadoEm: number; atualizadoEm: number;
 }
 export const TIPOS_NOTA: { id: TipoNota; nome: string; plural: string }[] = [
   { id: 'nota', nome: 'Nota', plural: 'Notas' }, { id: 'resumo', nome: 'Resumo', plural: 'Resumos' }, { id: 'frase', nome: 'Frase', plural: 'Frases' }, { id: 'opiniao', nome: 'Opinião', plural: 'Opiniões' },
