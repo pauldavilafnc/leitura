@@ -171,7 +171,7 @@ export class Motor {
     fixo(cima); cima.el.style.cssText = `visibility:visible;z-index:1;${quadro(R - 1.5)}`; cima.mov.style.transform = `translate(${R}px,${R}px) ${volta} translate(${px(-x - pc * L)},${px(-y)})`;
     this.aba.style.cssText = `visibility:visible;${quadro(R)}`; v.dentro.style.transform = `translate(${R}px,${R}px) scaleX(-1) ${volta} translate(${px(-x)},${px(-y)})`; { const n = `${L} ${T} ${H}`; if (v.medida !== n) { v.medida = n; v.dentro.style.setProperty('--fl', px(L)); v.dentro.style.setProperty('--ft', px(-T)); v.dentro.style.setProperty('--fh', px(H)); } }
     const larg = Math.max(24, (L - x) * 1.12 + Math.abs(k) * H * .5), força = Math.min(1, solto / 70) * Math.min(1, Math.max(0, L + f.x) / 90);
-    v.luz.style.transform = `translate(${px(x)},${px(y + T)}) rotate(${th.toFixed(5)}rad) translate(0,${-R}px) scale(${larg / 100},${(2 * R) / 100})`;
+    v.luz.style.transform = `translate(${px(x)},${px(y + T)}) rotate(${th.toFixed(5)}rad) translate(-2px,${-R}px) scale(${larg / 100},${(2 * R) / 100})`;
     v.fenda.style.cssText = `visibility:visible;opacity:${força.toFixed(3)};height:${2 * R}px;transform:${onde} translate(-2px,${-R}px)`; v.sombra.style.opacity = força.toFixed(3);
   }
   private desenhar(d: 1 | -1, t: number) { this.posicionar(-d * t * this.L); }
