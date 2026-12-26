@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 25/12/2026, versão 2.3.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 26/12/2026, versão 2.4.0.
 
 ## Links
 
@@ -41,6 +41,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 
 ## O que já funciona
 
+- Versão 2.4: seis widgets para a tela inicial do Android (três livros, um livro, continuar, meta, sequência, trecho), atalhos ao segurar o ícone, PIN de 4 ou 6 números, impressão digital, backup com senha, som de página, seis fundos sonoros, livro em 3D, fundo simples e fonte Manrope.
 - Introdução animada de cerca de 3 segundos ao abrir. Um toque pula. Não toca ao trocar de tela nem ao recarregar.
 - Boas-vindas em três telas e configuração inicial: nome, tema, senha opcional e restauração de backup. A cor fica só em Ajustes.
 - Ajustes em seis categorias: Aparência, Leitura, Tela inicial, Segurança, Backup e dados, Aplicativo.
@@ -50,9 +51,9 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Cadastro completo de livros físicos e digitais. Arquivos EPUB, PDF, MOBI, AZW3 e TXT são importados com capa, título e autor, ou anexados a um livro já cadastrado.
 - Capa em JPG ou PNG com ajuste, ou capa desenhada automaticamente a partir do título.
 - Progresso por página, com histórico, desfazer, tempo de leitura, ritmo e previsão de término.
-- Cinco cores (roxo Ravenhall, azul, verde, vermelho e grafite), em quadrados sem nome, tema claro, escuro ou igual ao celular, três intensidades de vidro e opção de desligar animações e corvo.
+- Seis cores (roxo Ravenhall, azul, verde, vermelho, rosa e grafite), em quadrados sem nome, tema claro, escuro ou igual ao celular, três intensidades de vidro e opção de desligar animações e corvo.
 - Backup JSON com capas. O arquivo é validado antes de qualquer mudança, e a restauração pode juntar ou substituir.
-- Senha com código de recuperação.
+- PIN para entrar, com impressão digital opcional. A senha serve para trocar um PIN esquecido e para abrir backup protegido. O código recupera a senha. Depois de cinco erros há uma espera que cresce.
 - Leitor com seis fontes, tamanho por botão ou pinça, espaçamentos, margens, alinhamento, seis cores de página, brilho, cinco efeitos de papel e quatro formas de virar a página (deslizar, folhear, sem efeito e rolagem contínua).
 - No leitor: índice, busca sem acento, marcadores, destaques em quatro cores com comentário, retomada automática e preferências por livro.
 - Notas em quatro tipos (nota, resumo, frase, opinião), com livro, página, data, etiquetas, favorita, busca e gravação automática. Os trechos destacados no leitor aparecem na mesma tela.
@@ -79,7 +80,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 4. O corvo é a arte enviada pelo Paul e não deve ser redesenhado. Ele foi separado em camadas (corpo, cabeça, pupilas, pálpebras) que se movem com transformações leves. Aparece só na introdução, boas-vindas, início, biblioteca vazia, comemorações e senha.
    Minimalismo: ações frequentes em ícone, texto só quando o ícone não basta, informação secundária em gavetas fechadas ("Detalhes", "Histórico"). Paul pediu menos informação sem mudar o estilo.
 5. O tinteiro que enche representa a meta diária e é o símbolo visual do aplicativo.
-6. Paleta base: #1E1C2F, #3E0866, #2D1E36 e #501A5E, com lavanda e prata. Fontes: Cardo nos títulos e DM Sans na interface. As duas vão junto com o aplicativo.
+6. Paleta base: #1E1C2F, #3E0866, #2D1E36 e #501A5E, com lavanda e prata. Desde a 2.4 as cores são mais vivas (roxo #7C3AED e #4C1D95) e a fonte é Manrope em toda a interface, a pedido do Paul. As duas vão junto com o aplicativo.
 7. As cores são calculadas para manter contraste de leitura WCAG AA.
 8. No EPUB e no TXT, 1500 letras valem uma página. Assim o total não muda quando a letra aumenta.
 9. O conteúdo dos livros é recriado a partir de uma lista de elementos permitidos. Scripts e endereços externos nunca entram.
@@ -96,7 +97,8 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 - Livros com DRM e PDFs com senha não abrem, e o aplicativo explica o motivo.
 - PDF não tem troca de fonte nem de margens, só cor de página e ampliação.
 - A trava de rotação depende do navegador: costuma exigir tela cheia ou aplicativo instalado.
-- A senha bloqueia a tela, mas não criptografa os dados. Ela não entra no backup.
+- O PIN bloqueia a tela, mas não criptografa os dados guardados no aparelho. O backup só é criptografado quando a pessoa liga "Proteger com senha", e os arquivos dos livros dentro do pacote ZIP não são.
+- Os widgets mostram título, capa e progresso na tela inicial mesmo com o PIN ligado. Existem só no aplicativo Android.
 - Cada aparelho tem seus próprios dados. A troca entre aparelhos é feita por backup.
 - Limpar os dados do navegador apaga a biblioteca, por isso o backup é importante.
 

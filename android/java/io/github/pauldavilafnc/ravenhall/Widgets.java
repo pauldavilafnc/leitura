@@ -145,7 +145,7 @@ public abstract class Widgets extends AppWidgetProvider {
             final float K = .60f, S = .115f; // largura da capa e da lombada em relação à altura
             float h = Math.min(alt, larg / (K + S)), w = h * K, s = h * S, x0 = x + (larg - w - s) / 2, y0 = y + (alt - h) / 2;
             Bitmap capa = capa(l); int cw = capa.getWidth(), ch = capa.getHeight(); Paint f = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-            Paint sombra = new Paint(); float sx = x0 + (w + s) * .55f, sy = y0 + h * .985f; g.save(); g.translate(sx, sy); g.scale(1, .10f); sombra.setShader(new RadialGradient(0, 0, (w + s) * .62f, new int[] { 0x99000000, 0x44000000, 0 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP)); g.drawCircle(0, 0, (w + s) * .62f, sombra); g.restore();
+            Paint sombra = new Paint(); float sx = x0 + (w + s) * .55f, sy = y0 + h * .985f; g.save(); g.translate(sx, sy); g.scale(1, .10f); sombra.setShader(new RadialGradient(0, 0, (w + s) * .54f, new int[] { 0x99000000, 0x44000000, 0 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP)); g.drawCircle(0, 0, (w + s) * .54f, sombra); g.restore();
             float e = h * .030f, t = h * .055f; Path frente = quadro(x0 + s, y0, x0 + s + w, y0 + t, x0 + s + w, y0 + h - t, x0 + s, y0 + h), lado = quadro(x0, y0 + e, x0 + s, y0, x0 + s, y0 + h, x0, y0 + h - e);
             Matrix m = new Matrix();
             m.setPolyToPoly(new float[] { 0, 0, cw, 0, cw, ch, 0, ch }, 0, new float[] { x0 + s, y0, x0 + s + w, y0 + t, x0 + s + w, y0 + h - t, x0 + s, y0 + h }, 0, 4); g.drawBitmap(capa, m, f);

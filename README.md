@@ -41,7 +41,9 @@ Só em `src/config.ts` (nome e slogan). O letreiro é uma arte à parte, em `src
 | `src/servicos/catalogo.ts` | de onde vêm os livros do Explorar (trocar aqui antes de ir para a Play Store) |
 | `src/servicos/isbn.ts` | leitura do código de barras |
 | `src/dados/selecao.ts` | livros das vitrines |
-| `src/temas` | cinco cores, contraste, cenário de fundo e mascote |
+| `src/servicos/som.ts` | som de página e música de fundo |
+| `src/servicos/widgets.ts`, `android/java/.../Widgets.java` | widgets da tela inicial |
+| `src/temas` | seis cores, contraste, cenário de fundo e mascote |
 | `src/intro.css`, `build.mjs` | introdução, que faz parte da própria página |
 | `src/nav` | rotas e seções |
 | `src/leitor` | motor de leitura (`motor.ts`), busca, importação e um arquivo por formato em `formatos/` |
@@ -54,4 +56,6 @@ Só em `src/config.ts` (nome e slogan). O letreiro é uma arte à parte, em `src
 
 As etapas 1 a 5 estão prontas. A etapa 6, de refinamento, segue conforme o uso nos aparelhos reais.
 
-Fontes Cardo, Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3, licença SIL OFL. Leitura de PDF com PDF.js, licença Apache 2.0.
+Músicas e sons em domínio público (CC0): lista em `public/sons/CREDITOS.txt`.
+
+Fontes Manrope, Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3, licença SIL OFL. Leitura de PDF com PDF.js, licença Apache 2.0.

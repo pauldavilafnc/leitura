@@ -21,7 +21,7 @@ export function Inicio() {
   const { perfil, livros, sessoes, ajustes, lembretes } = useEstado();
   const prox = lembretes.flatMap((l) => { const d = proxima(l); return d ? [{ l, d }] : []; }).sort((a, b) => a.d.getTime() - b.d.getTime())[0];
   const r = resumir(livros, sessoes), dias = paginasPorDia(sessoes), meta = ajustes.metaDiaria;
-  const lendo = lendoAgora(livros, sessoes);
+  const lendo = lendoAgora(livros, sessoes).slice(0, 8);
   const recentes = [...livros].sort((a, b) => b.criadoEm - a.criadoEm).slice(0, 12), favoritos = livros.filter((l) => l.favorito);
   const frase = !livros.length ? 'As estantes esperam o primeiro livro.' : r.hoje >= meta ? 'Meta de hoje cumprida.' : '';
 
@@ -29,7 +29,7 @@ export function Inicio() {
     continuar: lendo.length ? (
       <section key="continuar" className="continuar" aria-label="Continuar lendo"><div className="trilho">{lendo.map((l) => (
         <article key={l.id} className="destaque"><button className="destaque-capa" onClick={() => ir(`/livro/${l.id}`)} aria-label={`Abrir ${l.titulo}`}><Livro3D livro={l} /></button>
-          <div className="destaque-texto"><h2>{l.titulo}</h2><div className="destaque-num"><strong>{textoPorcentagem(l)}</strong><span>{l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : `página ${num(l.paginaAtual)}`}</span></div><Barra livro={l} /><button className="botao claro" onClick={() => (l.arquivo ? ir(`/ler/${l.id}`) : abrirProgresso(l))}>{l.arquivo ? 'Continuar' : 'Registrar leitura'}</button></div></article>))}</div></section>
+          <div className="destaque-texto"><h2>{l.titulo}</h2><div className="destaque-num"><strong>{textoPorcentagem(l)}</strong><span>{l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : `página ${num(l.paginaAtual)}`}</span></div><Barra livro={l} /><button className="botao claro" onClick={() => (l.arquivo ? ir(`/ler/${l.id}`) : abrirProgresso(l))}>{l.arquivo ? 'Continuar' : 'Registrar'}</button></div></article>))}</div></section>
     ) : (
       <section key="continuar" className="destaque vazio"><div className="destaque-texto"><h2>{livros.length ? 'Nenhum livro em andamento' : 'Comece pela sua estante'}</h2><button className="botao claro" onClick={() => ir(livros.length ? '/biblioteca' : '/adicionar')}>{livros.length ? 'Abrir biblioteca' : 'Adicionar livro'}</button></div></section>),
     meta: (
