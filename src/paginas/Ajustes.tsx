@@ -4,19 +4,23 @@ import { ajustar, apagarTudo, avisar, bloquear, limparBiblioteca, pegar, salvarP
 import { abrirFolha, fecharFolha, ir, trocar } from '../nav/rota';
 import { ordemInicio, SECOES_INICIO } from '../tipos/modelos';
 import { Avatar, Chave, Confirmar, Folha, Linha, Segmentos, Topo } from '../componentes/Pecas';
-import { EscolherCor, EscolherTema } from '../componentes/Aparencia';
+import { BotaoTema, EscolherCor } from '../componentes/Aparencia';
 import { CampoSenha, CriarSenha } from '../componentes/Senha';
+import { ConfigurarPin, TecladoPin } from '../componentes/Pin';
+import { ehEscuro } from '../temas/aplicar';
+import { ligarDigital, temDigital } from '../servicos/digital';
 import { Restaurar } from '../componentes/Restaurar';
 import { Recorte } from '../componentes/Recorte';
 import { Letreiro } from '../componentes/Ornamentos';
 import { Icone, type NomeIcone } from '../componentes/Icone';
 import { PainelLeitor } from '../componentes/PainelLeitor';
 import { cortar, prepararImagem, TIPOS_IMAGEM } from '../servicos/imagem';
-import { conferirSenha } from '../servicos/senha';
+import { cifrar, conferirPin, conferirSenha } from '../servicos/senha';
 import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { diaDe, hoje, diaBonito } from '../servicos/datas';
+import { WIDGETS } from '../servicos/widgets';
 import { android, apkPublicado, instalada, temNova, type Apk } from '../servicos/nativo';
 import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
 
@@ -33,7 +37,7 @@ export function Ajustes({ area }: { area?: string }) {
 function Indice() {
   const { perfil } = useEstado(), [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
   return (
-    <main className="pagina ajustes"><h1 className="titulo-pagina">Ajustes</h1>
+    <main className="pagina ajustes"><header className="cabeca"><h1 className="titulo-pagina">Ajustes</h1><BotaoTema /></header>
       <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><b>{perfil?.nome}</b><Icone n="lapis" t={20} /></button>
       <nav className="areas" aria-label="Categorias">{AREAS.map((x) => <button key={x.id} className="cartao" aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><Icone n={x.icone} t={26} /><b>{x.nome}</b></button>)}</nav>
       <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><button type="button" className="trocar-foto" aria-label={perfil?.foto ? 'Trocar foto' : 'Escolher foto'} onClick={() => arq.current?.click()}><Avatar tam={112} /><i><Icone n="foto" t={18} /></i></button>{perfil?.foto && <button type="button" className="botao texto perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover foto</button>}</div>
@@ -46,8 +50,9 @@ const Quadro = ({ titulo, children }: { titulo?: string; children: ReactNode }) 
 
 function Aparencia() {
   const { ajustes } = useEstado();
-  return <><EscolherTema /><EscolherCor />
-    <Quadro><div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
+  return <><EscolherCor />
+    <Quadro><Chave nome="Tema igual ao do celular" valor={ajustes.tema === 'sistema'} mudar={(v) => ajustar({ tema: v ? 'sistema' : ehEscuro(ajustes) ? 'escuro' : 'claro' })} /><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Castelo' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
+      <div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
       <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
 }
 function Leitura() {
@@ -60,27 +65,46 @@ function TelaInicial() {
   return <Quadro><ul className="ordenar">{ordem.map((s, i) => { const nome = SECOES_INICIO.find((x) => x.id === s)!.nome, oculta = ajustes.secoesOcultas.includes(s), mover = (d: number) => { const o = [...ordem]; [o[i], o[i + d]] = [o[i + d], o[i]]; void ajustar({ secoesInicio: o }); }; return <li key={s}><button className="solto" disabled={!i} aria-label={`Subir ${nome}`} onClick={() => mover(-1)}><Icone n="cima" /></button><button className="solto" disabled={i === ordem.length - 1} aria-label={`Descer ${nome}`} onClick={() => mover(1)}><Icone n="abaixo" /></button><Chave nome={nome} valor={!oculta} mudar={(v) => ajustar({ secoesOcultas: v ? ajustes.secoesOcultas.filter((x) => x !== s) : [...ajustes.secoesOcultas, s] })} /></li>; })}</ul></Quadro>;
 }
 function Seguranca() {
-  const { ajustes, seguranca } = useEstado();
-  return <><Quadro>{seguranca ? <><Linha icone="cadeado" nome="Alterar senha" fazer={() => abrirFolha('senha')} /><Linha icone="fechar" nome="Remover senha" fazer={() => abrirFolha('sem-senha')} /><Linha icone="olhoFechado" nome="Bloquear agora" fazer={bloquear} /></> : <Linha icone="cadeado" nome="Criar senha" fazer={() => abrirFolha('senha')} />}</Quadro>
-    {seguranca && <Quadro titulo="Pedir a senha de novo"><div className="linha-bloco"><div className="opcoes">{([[0, 'Ao sair'], [5, 'Após 5 min'], [30, 'Após 30 min'], [-1, 'Só ao abrir']] as const).map(([v, n]) => <button key={v} aria-pressed={ajustes.bloquearApos === v} onClick={() => ajustar({ bloquearApos: v })}>{n}</button>)}</div></div></Quadro>}
-    <Folha nome="senha" titulo={seguranca ? 'Alterar senha' : 'Criar senha'}><TrocarSenha exige={!!seguranca} modo="trocar" /></Folha><Folha nome="sem-senha" titulo="Remover senha"><TrocarSenha exige modo="remover" /></Folha></>;
+  const { ajustes, seguranca, perfil } = useEstado(), pin = seguranca?.pin, [digital, setDigital] = useState(false);
+  useEffect(() => { void temDigital().then(setDigital); }, []);
+  const trocarDigital = (v: boolean) => tentar(async () => { const s = pegar().seguranca!; if (!v) { const { digital: _, ...resto } = s; await salvarSeguranca(resto); return; } const d = await ligarDigital(perfil?.nome ?? 'Leitor'); if (d) { await salvarSeguranca({ ...s, digital: d }); avisar('Impressão digital ligada'); } else avisar('A impressão digital não foi confirmada', 'erro'); });
+  return <><Quadro><Linha icone="cadeado" nome={pin ? 'Alterar PIN' : 'Criar PIN'} ajuda={pin ? undefined : '4 ou 6 dígitos para entrar'} fazer={() => abrirFolha('pin')} />{pin && digital && <Chave nome="Impressão digital" valor={!!seguranca.digital} mudar={(v) => void trocarDigital(v)} />}{seguranca && <><Linha icone="lapis" nome="Alterar senha" ajuda={pin ? 'Recupera o PIN e protege o backup' : undefined} fazer={() => abrirFolha('senha')} /><Linha icone="fechar" nome={pin ? 'Remover PIN' : 'Remover senha'} fazer={() => abrirFolha(pin ? 'sem-pin' : 'sem-senha')} /><Linha icone="olhoFechado" nome="Bloquear agora" fazer={bloquear} /></>}</Quadro>
+    {seguranca && <Quadro titulo={pin ? 'Pedir o PIN de novo' : 'Pedir a senha de novo'}><div className="linha-bloco"><div className="opcoes">{([[0, 'Ao sair'], [5, 'Após 5 min'], [30, 'Após 30 min'], [-1, 'Só ao abrir']] as const).map(([v, n]) => <button key={v} aria-pressed={ajustes.bloquearApos === v} onClick={() => ajustar({ bloquearApos: v })}>{n}</button>)}</div></div></Quadro>}
+    <Folha nome="pin" titulo={pin ? 'Alterar PIN' : 'Criar PIN'}><ComPin exige={!!pin}><ConfigurarPin pronto={() => { fecharFolha(); avisar('PIN ativado'); }} /></ComPin></Folha>
+    <Folha nome="sem-pin" titulo="Remover PIN"><ComPin exige><div className="pilha"><p className="folha-texto">O aplicativo passa a abrir direto. A senha de recuperação também sai.</p><button className="botao perigo" onClick={() => void tentar(async () => { await salvarSeguranca(null); fecharFolha(); avisar('PIN removido'); })}>Remover PIN</button></div></ComPin></Folha>
+    <Folha nome="senha" titulo="Alterar senha"><TrocarSenha exige modo="trocar" /></Folha><Folha nome="sem-senha" titulo="Remover senha"><TrocarSenha exige modo="remover" /></Folha></>;
+}
+/** Mostra o conteúdo só depois do PIN atual. */
+function ComPin({ exige, children }: { exige: boolean; children: ReactNode }) {
+  const { seguranca } = useEstado(), [ok, setOk] = useState(!exige), [erro, setErro] = useState('');
+  if (ok || !seguranca?.pin) return <>{children}</>;
+  return <div className="pilha"><p className="folha-texto centro">Digite o PIN atual</p><TecladoPin rotulo="PIN atual" digitos={seguranca.pin.digitos} erro={erro} pronto={(p) => { setErro(''); void conferirPin(seguranca, p).then((v) => (v ? setOk(true) : setErro('PIN incorreto.'))); }} /></div>;
 }
 function Dados() {
-  const { ajustes, livros } = useEstado(), [indo, setIndo] = useState(false), [frase, setFrase] = useState(''), comArquivo = livros.filter((l) => l.arquivo).length;
-  const exportar = async (completo = false) => {
-    if (indo) return; setIndo(true);
+  const { ajustes, livros } = useEstado(), [indo, setIndo] = useState(false), [frase, setFrase] = useState(''), comArquivo = livros.filter((l) => l.arquivo).length, [comSenha, setComSenha] = useState(false), [completo_, setCompleto] = useState(false);
+  const exportar = async (completo = false, senha = '') => {
+    if (indo) return; if (comSenha && !senha) { setCompleto(completo); abrirFolha('senha-backup'); return; } setIndo(true);
     await tentar(async () => {
-      const e = pegar(), agora = Date.now(), b = await gerarBackup(e.perfil, { ...e.ajustes, ultimoBackup: agora }, e.livros, e.sessoes, e.marcas), nome = `${CONFIG.nome.toLowerCase()}-${completo ? 'completo' : 'backup'}-${hoje()}`;
+      const e = pegar(), agora = Date.now(), cru = await gerarBackup(e.perfil, { ...e.ajustes, ultimoBackup: agora }, e.livros, e.sessoes, e.marcas), b = senha ? await cifrar(cru, senha) : cru, nome = `${CONFIG.nome.toLowerCase()}-${completo ? 'completo' : 'backup'}-${hoje()}`;
       const foi = await salvarArquivo(completo ? `${nome}.zip` : `${nome}.json`, completo ? await gerarPacote(b, e.livros, (id) => ler<ArquivoLivro>('arquivos', id)) : b); if (!foi) return;
-      await ajustar({ ultimoBackup: agora }); avisar('Backup exportado');
+      await ajustar({ ultimoBackup: agora }); avisar('Backup exportado'); if (senha) fecharFolha();
     });
     setIndo(false);
   };
-  return <><Quadro>{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando…' : 'Exportar tudo'} ajuda={'Com os arquivos dos livros'} fazer={() => void exportar(true)} />}<Linha icone="baixar" nome={indo ? 'Preparando…' : comArquivo ? 'Exportar sem os arquivos' : 'Exportar backup'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : undefined} fazer={() => void exportar()} /><Linha icone="subir" nome="Restaurar backup" fazer={() => abrirFolha('restaurar')} /></Quadro>
+  return <><Quadro>{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando…' : 'Exportar tudo'} ajuda={'Com os arquivos dos livros'} fazer={() => void exportar(true)} />}<Linha icone="baixar" nome={indo ? 'Preparando…' : comArquivo ? 'Exportar sem os arquivos' : 'Exportar backup'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : undefined} fazer={() => void exportar()} /><Chave nome="Proteger com senha" ajuda="Só abre com a senha" valor={comSenha} mudar={setComSenha} /><Linha icone="subir" nome="Restaurar backup" fazer={() => abrirFolha('restaurar')} /></Quadro>
     <Quadro><Linha icone="livros" nome="Limpar biblioteca" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Quadro>
+    <Folha nome="senha-backup" titulo="Senha do backup"><SenhaBackup indo={indo} pronto={(x) => void exportar(completo_, x)} /></Folha>
     <Folha nome="restaurar" titulo="Restaurar backup"><Restaurar pronto={fecharFolha} /></Folha>
     <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length} livro(s), arquivos, marcas e histórico serão apagados. Perfil, notas e ajustes ficam. Não dá para desfazer.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { await limparBiblioteca(); fecharFolha(); avisar('Biblioteca limpa'); })} />
     <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, notas, lembretes, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta.</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha></>;
+}
+/** Quem já tem senha usa a mesma; quem não tem cria uma só para o arquivo. */
+function SenhaBackup({ indo, pronto }: { indo: boolean; pronto: (s: string) => void }) {
+  const { seguranca } = useEstado(), [a, setA] = useState(''), [b, setB] = useState(''), [ver, setVer] = useState(false), [erro, setErro] = useState('');
+  return <form className="pilha" onSubmit={(e) => { e.preventDefault(); void (async () => { if (seguranca ? !(await conferirSenha(seguranca, a)) : a !== b) { setErro(seguranca ? 'Senha incorreta.' : 'As senhas não são iguais.'); return; } pronto(a); })(); }}>
+    <p className="folha-texto">{seguranca ? 'Use a sua senha do Ravenhall.' : 'Sem ela, ninguém abre o arquivo. Nem você, então anote.'}</p>
+    <CampoSenha rotulo="Senha" valor={a} mudar={(v) => { setA(v); setErro(''); }} ver={ver} setVer={setVer} auto={seguranca ? 'current-password' : 'new-password'} />{!seguranca && <CampoSenha rotulo="Repita a senha" valor={b} mudar={(v) => { setB(v); setErro(''); }} ver={ver} />}
+    <p className="erro-campo" role="alert">{erro}</p><button className="botao cor" disabled={indo || a.length < 4 || (!seguranca && !b)}>{indo ? 'Protegendo…' : 'Exportar'}</button></form>;
 }
 function Aplicativo() {
   const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null), [apk, setApk] = useState<Apk | null>(null), [baixando, setBaixando] = useState(false), mb = apk ? `${Math.max(1, Math.round(apk.bytes / 1e6))} MB` : '';
@@ -90,7 +114,9 @@ function Aplicativo() {
     <Quadro>{android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${apk.versao}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
       : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`APK ${apk.versao}, ${mb}`} fazer={() => abrirFolha('apk')} />
       : !instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}
+      {android?.porWidget && <Linha icone="grade" nome="Widgets" ajuda="Para a tela inicial do celular" fazer={() => abrirFolha('widgets')} />}
       <dl className="linha-bloco"><div><dt>Versão</dt><dd>{instalada?.nome ?? CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
+    <Folha nome="widgets" titulo="Widgets"><div className="pilha escolha">{WIDGETS.map((w) => <button key={w.id} className="linha" onClick={() => { if (!android!.porWidget(w.id)) avisar('Segure um espaço vazio da tela inicial e escolha Widgets', 'erro'); }}><span className="linha-texto"><b>{w.nome}</b></span><Icone n="mais" t={20} /></button>)}</div></Folha>
     <Folha nome="apk" titulo="Ravenhall para Android"><div className="pilha"><ol className="passos"><li>Baixe e abra o arquivo.</li><li>Se o Android pedir, permita instalar deste navegador.</li>{livros.length > 0 && <li>O aplicativo começa vazio. Leve seus livros com um backup.</li>}</ol><a className="botao cor" href={`./ravenhall.apk?v=${apk?.codigo ?? 0}`} download={`ravenhall-${apk?.versao ?? ''}.apk`}><Icone n="baixar" t={20} />Baixar APK</a>{livros.length > 0 && <button className="botao vidro" onClick={() => trocar('/ajustes/dados')}>Fazer backup</button>}</div></Folha>
     <Folha nome="instalar" titulo="Instalar no celular"><ol className="passos"><li>Toque nos três pontos do navegador.</li><li>Escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.</li></ol></Folha></>;
 }

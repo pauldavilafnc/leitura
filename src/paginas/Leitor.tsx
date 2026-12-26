@@ -8,12 +8,14 @@ import { abrirLivro, preparar } from '../leitor/formatos';
 import { Motor, temRealce, type Situacao } from '../leitor/motor';
 import { buscar, type Resultado } from '../leitor/buscar';
 import { alternarTelaCheia, manterAcesa, sairTelaCheia, temTelaCheia, travarOrientacao } from '../servicos/tela';
+import { Fundo, prepararPagina, somDePagina } from '../servicos/som';
 import { hoje, num } from '../servicos/datas';
 import { paginasPorDia } from '../servicos/calculos';
 import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
 import { PainelLeitor } from '../componentes/PainelLeitor';
+import { Tinteiro } from '../componentes/Tinteiro';
 import { Selo } from '../componentes/Ornamentos';
 
 const escura = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 110; };
@@ -21,22 +23,22 @@ interface Aberto { livro: LivroAberto; leitura: Leitura | undefined }
 
 export function Leitor({ id }: { id: string }) {
   const { livros } = useEstado(), l = livros.find((x) => x.id === id);
-  const [ab, setAb] = useState<Aberto | null>(null), [erro, setErro] = useState(''), [falta, setFalta] = useState(false), [vez, setVez] = useState(0), [anda, setAnda] = useState('');
+  const [ab, setAb] = useState<Aberto | null>(null), [erro, setErro] = useState(''), [falta, setFalta] = useState(false), [vez, setVez] = useState(0), [anda, setAnda] = useState(''), [nivel, setNivel] = useState(.35);
   useEffect(() => {
     let vivo = true, meu: LivroAberto | null = null; setAb(null); setErro(''); setFalta(false);
     void (async () => {
       try {
         const [a, leitura] = await Promise.all([ler<ArquivoLivro>('arquivos', id), ler<Leitura>('leituras', id)]);
         if (!a) { if (vivo) setFalta(true); return; }
-        let { indice } = a;
-        if (!indice) { ({ indice } = await preparar(a.blob, a.nome, a.formato, (x, y) => vivo && setAnda(`Preparando o livro, ${Math.round((x / y) * 100)}%`))); const at = pegar().livros.find((x) => x.id === id); if (at) await salvarArquivo(at, { ...a, indice }); }
-        meu = await abrirLivro(a.blob, a.formato, indice); if (vivo) setAb({ livro: meu, leitura }); else meu.fechar();
+        let { indice } = a; if (vivo) setNivel(.6);
+        if (!indice) { ({ indice } = await preparar(a.blob, a.nome, a.formato, (x, y) => { if (vivo) { setNivel(.6 + (x / y) * .3); setAnda(`Preparando o livro, ${Math.round((x / y) * 100)}%`); } })); const at = pegar().livros.find((x) => x.id === id); if (at) await salvarArquivo(at, { ...a, indice }); }
+        if (vivo) setNivel(.95); meu = await abrirLivro(a.blob, a.formato, indice); if (vivo) setAb({ livro: meu, leitura }); else meu.fechar();
       } catch (e) { console.error(e); if (vivo) setErro(e instanceof Error ? e.message : 'Não consegui abrir esse livro.'); }
     })();
     return () => { vivo = false; meu?.fechar(); };
   }, [id, vez]);
   if (!l || erro || falta) return <main className="leitor-aviso"><div className="nada"><Selo /><h2>{!l ? 'Esse livro não está na estante' : falta ? 'O arquivo não está neste aparelho' : 'Não consegui abrir esse livro'}</h2><p>{erro || (falta && l ? `Escolha de novo “${l.arquivo?.nome ?? l.titulo}”. Sua página e suas marcas continuam guardadas.` : '')}</p>{falta && l && <Importar para={l} compacto pronto={() => setVez(vez + 1)} />}<button className="botao texto" onClick={() => voltar('/biblioteca')}>Voltar</button></div></main>;
-  if (!ab) return <main className="leitor-aviso"><div className="nada" role="status"><Selo /><p>{anda || 'Abrindo o livro…'}</p></div></main>;
+  if (!ab) return <main className="leitor-aviso"><div className="nada" role="status"><Tinteiro nivel={nivel} tam={96} /><p>{anda || 'Abrindo o livro…'}</p></div></main>;
   return <Aberta key={id} l={l} ab={ab} />;
 }
 
@@ -72,6 +74,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   useEffect(() => {
     let primeira = true;
     const m = new Motor(palco.current!, livro, refPrefs.current, {
+      virou: () => { if (refPrefs.current.somPagina) void somDePagina(); },
       mover: (s) => { mover(s, primeira); primeira = false; }, tocarCentro: () => setMenu((v) => !v), tocarMarca: (x) => { setAberta(x); abrirFolha('marca'); },
       link: (h, s) => void livro.ancora(s, h).then((x) => (x ? pular(x) : avisar('Esse link não leva a nenhum lugar do livro', 'erro'))), fora: (u) => { window.open(u, '_blank', 'noopener,noreferrer'); },
       tamanho: (n) => mudar({ tamanho: Math.min(40, Math.max(13, refPrefs.current.tamanho + n)) }),
@@ -89,6 +92,10 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   }, []);
   useEffect(() => { void motor.current?.aplicar(prefs); }, [prefs]);
   useEffect(() => { motor.current?.marcar(marcas); }, [marcas]);
+  const fundo = useRef<Fundo | null>(null);
+  useEffect(() => { const f = fundo.current = new Fundo(() => avisar('A música não carregou. Confira a internet.', 'erro')); return () => { f.fechar(); fundo.current = null; }; }, []);
+  useEffect(() => { fundo.current?.volume(prefs.volume); void fundo.current?.tocar(prefs.musica); }, [prefs.musica, prefs.volume]);
+  useEffect(() => { if (prefs.somPagina) void prepararPagina().catch(() => 0); }, [prefs.somPagina]);
   useEffect(() => (prefs.telaAcesa ? manterAcesa() : undefined), [prefs.telaAcesa]);
   useEffect(() => { void travarOrientacao(prefs.orientacao); }, [prefs.orientacao]);
   useEffect(() => { if (!volta) return; const t = setTimeout(() => setVolta(null), 15000); return () => clearTimeout(t); }, [volta]);

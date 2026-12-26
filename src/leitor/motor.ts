@@ -4,7 +4,7 @@ import { FONTES, type LivroAberto, type Lugar, type Marca, type PrefsLeitor } fr
 interface Camada { s: number; el: HTMLDivElement; mov: HTMLDivElement; cont: HTMLDivElement; n: number; k: number; pronta: Promise<void>; nos: Text[] | null; ini: number[]; morta: boolean }
 export interface Trecho { s: number; c: number; f: number }
 export interface Situacao { lugar: Lugar; fim: boolean; inicio: boolean; salto: boolean }
-interface Eventos { mover(s: Situacao): void; tocarCentro(): void; tocarMarca(id: string): void; link(href: string, s: number): void; fora(url: string): void; tamanho(passo: number): void }
+interface Eventos { virou(): void; mover(s: Situacao): void; tocarCentro(): void; tocarMarca(id: string): void; link(href: string, s: number): void; fora(url: string): void; tamanho(passo: number): void }
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 const suave = (t: number) => 1 - (1 - t) ** 3;
@@ -32,7 +32,7 @@ export class Motor {
     this.rolo.addEventListener('scroll', () => this.aoRolar(), { passive: true, signal: this.sinal.signal });
   }
   async abrir(l: Lugar) { this.ancora = l; await this.refazer(); }
-  async aplicar(p: PrefsLeitor) { const so = (['brilho', 'fundo', 'tinta', 'papel', 'textura', 'grao', 'sombra', 'amarelado', 'folhas', 'orientacao', 'telaAcesa'] as string[]); const muda = Object.keys(p).some((k) => !so.includes(k) && p[k as keyof PrefsLeitor] !== this.prefs[k as keyof PrefsLeitor]); this.prefs = p; if (muda) await this.refazer(); }
+  async aplicar(p: PrefsLeitor) { const so = (['brilho', 'fundo', 'tinta', 'papel', 'textura', 'grao', 'sombra', 'amarelado', 'folhas', 'orientacao', 'telaAcesa', 'somPagina', 'musica', 'volume'] as string[]); const muda = Object.keys(p).some((k) => !so.includes(k) && p[k as keyof PrefsLeitor] !== this.prefs[k as keyof PrefsLeitor]); this.prefs = p; if (muda) await this.refazer(); }
   fechar() { this.fechado = true; this.vez++; cancelAnimationFrame(this.quadro); clearTimeout(this.espera); this.obs.disconnect(); this.sinal.abort(); this.soltarTudo(); for (const c of ['amarelo', 'verde', 'azul', 'rosa', 'busca']) realces?.delete('l-' + c); this.palco.replaceChildren(); }
 
   /* ---------- montagem ---------- */
@@ -143,6 +143,7 @@ export class Motor {
     if (this.modo === 'rolagem') { this.rolo.scrollBy({ top: d * this.A * .88, behavior: this.semMov() ? 'auto' : 'smooth' }); return; }
     if (this.animando) { cancelAnimationFrame(this.quadro); this.concluir?.(); }
     const al = this.alvo(d); if (!al) { this.voltarAoLugar(d, de); if (d > 0) this.avisar(false); return; }
+    this.ev.virou();
     const fim = () => { this.animando = false; this.concluir = null; this.s = al.s; if (al.c) { this.p = al.p; this.posicionar(); this.ancora = { s: this.s, c: this.letraDaPagina(al.c, this.p) }; this.avisar(false); this.vizinhos(++this.vez); } else void this.ir({ s: al.s, c: d > 0 ? 0 : 1e9 }).then(() => 0); };
     if (!al.c || this.prefs.virada === 'simples' || this.semMov()) { fim(); return; }
     this.animar(de, 1, this.prefs.virada === 'folhear' ? 420 : 240, (t) => this.desenhar(d, t, al), fim);

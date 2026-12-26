@@ -95,3 +95,9 @@ export function porGenero(livros: Livro[], max = 6): { nome: string; valor: numb
   const o = [...m.values()].sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR')); if (o.length <= max) return o;
   return [...o.slice(0, max - 1), { nome: 'Outros', valor: o.slice(max - 1).reduce((t, x) => t + x.valor, 0) }];
 }
+
+/** Quando a pessoa mexeu pela última vez no livro. */
+export const ultimaVez = (l: Livro, s: Sessao[]) => s.reduce((m, x) => (x.livroId === l.id ? Math.max(m, x.quando) : m), 0) || l.atualizadoEm;
+/** Livros em leitura, do mais recente para o mais antigo. */
+export const lendoAgora = (livros: Livro[], s: Sessao[]) => livros.filter((l) => l.status === 'lendo').map((l) => ({ l, q: ultimaVez(l, s) })).sort((a, b) => b.q - a.q).map((x) => x.l);
+export const ultimoLido = (livros: Livro[], s: Sessao[]): Livro | undefined => lendoAgora(livros, s)[0];

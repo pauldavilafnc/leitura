@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { avisar, mudarMetas, useEstado } from './estado/loja';
+import { avisar, mudarMetas, novoId, pegar, useEstado } from './estado/loja';
 import { fecharFolha, ir, trocar, useRota } from './nav/rota';
 import { SECOES } from './nav/secoes';
+import { encher } from './servicos/carga';
 import { registrarSW } from './servicos/aparelho';
 import { IconeSolido } from './componentes/IconeSolido';
 import { Letreiro, Selo } from './componentes/Ornamentos';
@@ -24,6 +25,8 @@ import { Metas } from './paginas/Metas';
 import { Estatisticas } from './paginas/Estatisticas';
 import { FaixaCronometro } from './componentes/Cronometro';
 import { android, apkPublicado, sincronizarLembretes, temNova } from './servicos/nativo';
+import { ultimoLido } from './servicos/calculos';
+import { sincronizarWidgets } from './servicos/widgets';
 import { vigiarLembretes } from './servicos/lembretes';
 
 const rolagens = new Map<string, number>();
@@ -31,17 +34,19 @@ export function App() {
   const e = useEstado(), rota = useRota(), [a = '', b] = rota.partes;
   useEffect(() => registrarSW((aplicar) => avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: aplicar })), []);
   useEffect(vigiarLembretes, []);
+  useEffect(() => { if (e.fase !== 'carregando') encher(1); }, [e.fase]);
   useEffect(() => { if (e.fase === 'pronto') sincronizarLembretes(e.lembretes, e.sessoes, e.ajustes); }, [e.fase, e.lembretes, e.sessoes, e.ajustes]);
+  useEffect(() => { if (e.fase === 'pronto') sincronizarWidgets(e); }, [e.fase, e.livros, e.sessoes, e.marcas, e.notas, e.ajustes]);
   useEffect(() => { const f = (x: Event) => { if ((x as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
   useEffect(() => { if (android) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, []);
   // cada tela lembra a posição de rolagem; a troca de folha não mexe nela
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => rolagens.set(c, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 
-  if (e.fase === 'carregando') return <Fundo><div className="carregando" role="status" aria-label="Carregando"><Tinteiro nivel={.5} tam={96} /></div></Fundo>;
+  if (e.fase === 'carregando') return <Fundo><div className="carregando" role="status" aria-label="Carregando" /></Fundo>;
   if (e.fase === 'erro') return <Fundo><main className="pagina"><div className="nada"><Selo /><h2>Não consegui abrir seus dados</h2><p>{e.erro}</p><button className="botao cor" onClick={() => location.reload()}>Tentar de novo</button></div></main></Fundo>;
   if (e.bloqueado) return <Fundo><Trava /><Avisos /></Fundo>;
   if (!e.perfil) return <Fundo><BoasVindas /><Avisos /></Fundo>;
-  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : <Perdida />;
+  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : a === 'continuar' ? <ContinuarLendo /> : a === 'nova-nota' ? <NovaNota /> : <Perdida />;
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
@@ -57,8 +62,11 @@ function LeitorTardio({ id }: { id: string }) {
   const [m, setM] = useState(() => modulo), [erro, setErro] = useState(false);
   useEffect(() => { if (!m) import('./paginas/Leitor').then((x) => { modulo = x; setM(() => x); }, () => setErro(true)); }, []);
   if (erro) return <main className="leitor-aviso"><div className="nada"><h2>O leitor não carregou</h2><p>Confira a conexão e recarregue.</p><button className="botao cor" onClick={() => location.reload()}>Recarregar</button></div></main>;
-  return m ? <m.Leitor key={id} id={id} /> : <main className="leitor-aviso"><Tinteiro nivel={.5} tam={96} /></main>;
+  return m ? <m.Leitor key={id} id={id} /> : <main className="leitor-aviso"><Tinteiro nivel={.3} tam={96} /></main>;
 }
+/** Endereços dos atalhos do ícone e dos widgets. */
+function ContinuarLendo() { useEffect(() => { const e = pegar(), l = ultimoLido(e.livros, e.sessoes); trocar(!l ? '/biblioteca' : l.arquivo ? `/ler/${l.id}` : `/livro/${l.id}`); }, []); return null; }
+const NovaNota = () => { useEffect(() => trocar(`/nota/${novoId()}`), []); return null; };
 const Perdida = () => { useEffect(() => trocar('/'), []); return null; };
 function FolhaMeta() { return <Folha nome="meta" titulo="Suas metas"><Meta /></Folha>; }
 function Meta() {

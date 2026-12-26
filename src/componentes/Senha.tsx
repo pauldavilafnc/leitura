@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { criarSenha, senhaDisponivel } from '../servicos/senha';
-import { avisar, salvarSeguranca, tentar } from '../estado/loja';
+import { criarPin, criarSenha, senhaDisponivel } from '../servicos/senha';
+import { avisar, pegar, salvarSeguranca, tentar } from '../estado/loja';
 
 /** Olho do campo de senha: fechado quando a senha está oculta; aberto, olha de um lado para o outro. */
 function OlhoVivo({ aberto }: { aberto: boolean }) {
@@ -14,7 +14,7 @@ export function CampoSenha({ rotulo, valor, mudar, ver, setVer, auto = 'new-pass
   return <div className="campo"><span><label htmlFor={id}>{rotulo}</label></span><span className="campo-senha"><input id={id} type={ver ? 'text' : 'password'} value={valor} autoComplete={auto} onChange={(e) => mudar(e.currentTarget.value)} />{setVer && <button type="button" onClick={() => setVer(!ver)} aria-label={ver ? 'Ocultar senha' : 'Mostrar senha'}><OlhoVivo aberto={ver} /></button>}</span></div>;
 }
 /** Cria a senha e mostra o código de recuperação uma única vez. */
-export function CriarSenha({ pronto, espiar }: { pronto: () => void; espiar?: (oculta: boolean) => void }) {
+export function CriarSenha({ pronto, espiar, pin }: { pronto: () => void; pin?: string; espiar?: (oculta: boolean) => void }) {
   const [a, setA] = useState(''), [b, setB] = useState(''), [ver, setVer] = useState(false), [indo, setIndo] = useState(false), [codigo, setCodigo] = useState('');
   if (!senhaDisponivel()) return <p className="folha-texto">Este navegador só permite criar senha em páginas seguras (https).</p>;
   if (codigo) return (
@@ -23,7 +23,7 @@ export function CriarSenha({ pronto, espiar }: { pronto: () => void; espiar?: (o
       <div className="lado-a-lado"><button className="botao vidro" onClick={async () => { try { await navigator.clipboard.writeText(codigo); avisar('Código copiado'); } catch { avisar('Não deu para copiar. Anote o código.', 'erro'); } }}>Copiar</button><button className="botao cor" onClick={pronto}>Já guardei</button></div></div>);
   const erro = a && a.length < 4 ? 'Use pelo menos 4 caracteres.' : b && a !== b ? 'As senhas não são iguais.' : '';
   return (
-    <form className="pilha" onSubmit={async (e) => { e.preventDefault(); if (a.length < 4 || a !== b) return; setIndo(true); await tentar(async () => { const r = await criarSenha(a); await salvarSeguranca(r.seguranca); setCodigo(r.codigo); }); setIndo(false); }}>
+    <form className="pilha" onSubmit={async (e) => { e.preventDefault(); if (a.length < 4 || a !== b) return; setIndo(true); await tentar(async () => { const r = await criarSenha(a); const { pin: p, digital } = pegar().seguranca ?? {}; await salvarSeguranca({ ...r.seguranca, ...(pin ? { pin: await criarPin(pin) } : p && { pin: p }), ...(digital && { digital }) }); setCodigo(r.codigo); }); setIndo(false); }}>
       <CampoSenha rotulo="Senha" valor={a} mudar={(s) => { setA(s); espiar?.(!ver); }} ver={ver} setVer={(v) => { setVer(v); espiar?.(!v && !!a); }} />
       <CampoSenha rotulo="Repita a senha" valor={b} mudar={setB} ver={ver} />
       <p className="erro-campo" role="alert">{erro}</p>

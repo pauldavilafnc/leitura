@@ -1,10 +1,12 @@
 // Guarda o aplicativo inteiro no aparelho. Os livros ficam no IndexedDB e nunca passam por aqui.
-const PREFIXO = 'app-leitura-', CACHE = PREFIXO + '__VERSAO__', ARQUIVOS = __ARQUIVOS__;
+const PREFIXO = 'app-leitura-', CACHE = PREFIXO + '__VERSAO__', ARQUIVOS = __ARQUIVOS__, SONS = PREFIXO + 'sons';
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: 'reload' }))))));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIXO) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIXO) && k !== CACHE && k !== SONS).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', (e) => { if (e.data === 'atualizar') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin || e.request.url.includes('.apk')) return;
+  // sons só baixam quando alguém liga, e continuam guardados quando o aplicativo muda de versão
+  if (e.request.url.includes('/sons/')) { e.respondWith(caches.open(SONS).then(async (c) => { const g = await c.match(e.request.url); if (g) return g; const r = await fetch(e.request); if (r.ok) await c.put(e.request.url, r.clone()); return r; })); return; }
   e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })) ?? fetch(e.request)));
 });
 

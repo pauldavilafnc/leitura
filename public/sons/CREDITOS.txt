@@ -1,0 +1,9 @@
+Todas as gravações abaixo estão em domínio público (CC0 1.0): podem ser usadas, alteradas e distribuídas, inclusive em aplicativo pago, sem pedir licença nem citar o autor. Os nomes ficam aqui por reconhecimento.
+
+medieval    Medieval: The Old Tower Inn, de RandomMind (opengameart.org)
+classica    The Celebrated Minuet for Piano, de Boccherini, por Rafael Krux (freepd.com)
+piano       Nostalgic Piano, de Rafael Krux (freepd.com)
+relaxante   Kalimba Relaxation Music, de Kevin MacLeod (freepd.com), encurtada
+pagina1 a 3 RPG Audio, de Kenney (kenney.nl)
+
+chuva e lareira foram sintetizadas para o Ravenhall (ferramentas/ambiente.py).

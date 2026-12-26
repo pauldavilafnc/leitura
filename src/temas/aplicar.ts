@@ -17,19 +17,20 @@ export function aplicarTema(a: Ajustes) {
   const raiz = document.documentElement, escuro = ehEscuro(a), p = paleta(a.cor, escuro);
   for (const [k, v] of Object.entries(variaveis(p))) raiz.style.setProperty(k, v);
   raiz.dataset.tema = escuro ? 'escuro' : 'claro';
-  raiz.dataset.vidro = a.vidro;
+  raiz.dataset.vidro = a.vidro; raiz.dataset.fundo = a.fundo;
   raiz.dataset.movimento = a.movimento && !menosMovimento.matches ? 'sim' : 'nao';
   raiz.style.colorScheme = escuro ? 'dark' : 'light';
   if (android) { raiz.dataset.app = ''; sombrasNitidas(); }
   android?.tema(p.fundo[0], p.fundo[1], p.fundo[2], escuro);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa
-  try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('movimento', raiz.dataset.movimento); } catch { /* modo privado */ }
+  try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('carga', [p.cor, p.cor2, escuro ? p.fundo : p.cor2].map((c) => `rgb(${c.join(',')})`).join('|')); localStorage.setItem('movimento', raiz.dataset.movimento); } catch { /* modo privado */ }
   if (!raiz.style.getPropertyValue('--grao')) for (const [k, t] of [['--grao', 128], ['--textura', 256]] as const) raiz.style.setProperty(k, `url("${desenharPapel(t, k === '--textura')}")`);
   for (const [k, m] of [['--moldura', moldura(escuro ? 'rgba(206,196,226,.42)' : 'rgba(92,70,118,.38)')], ['--moldura-clara', moldura(luz(p.sobre))]] as const) {
     if (!android) raiz.style.setProperty(k, m);
     else void molduraPronta(m).then((u) => { raiz.style.setProperty('--corte', '42'); raiz.style.setProperty(k, u); });
   }
+  if (a.fundo === 'simples') { chaveCena = ''; raiz.style.removeProperty('--cena'); if (urlCena) URL.revokeObjectURL(urlCena); urlCena = ''; return; }
   const largo = innerWidth > innerHeight, chave = `${a.cor}-${escuro}-${largo}`;
   if (chave !== chaveCena) {
     chaveCena = chave;

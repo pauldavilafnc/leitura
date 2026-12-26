@@ -45,8 +45,9 @@ export interface Sessao {
 export interface Capa { id: string; cheia: Blob; mini: Blob; original: Blob }
 
 export type Tema = 'claro' | 'escuro' | 'sistema';
-export type NomeCor = 'roxo' | 'azul' | 'verde' | 'vermelho' | 'grafite';
+export type NomeCor = 'roxo' | 'azul' | 'verde' | 'vermelho' | 'rosa' | 'grafite';
 export type Vidro = 'leve' | 'equilibrado' | 'intenso';
+export type FundoTela = 'cenario' | 'simples';
 export type Visao = 'grade' | 'lista' | 'prateleira';
 export type Ordem = 'adicao' | 'titulo' | 'autor' | 'genero' | 'progresso' | 'status';
 export type Agrupar = 'status' | 'genero' | 'autor';
@@ -76,6 +77,8 @@ export interface Ajustes {
   tema: Tema;
   cor: NomeCor;
   vidro: Vidro;
+  /** Cenário desenhado ou cor lisa, mais leve para o aparelho. */
+  fundo: FundoTela;
   movimento: boolean;
   mascote: boolean;
   metaDiaria: number;
@@ -100,6 +103,10 @@ export interface Perfil { nome: string; foto: Blob | null; criadoEm: number }
 export interface Seguranca {
   sal: string; hash: string; voltas: number;
   salCodigo: string; hashCodigo: string;
+  /** PIN que abre o aplicativo. A senha fica para backup protegido e para quem esquecer o PIN. */
+  pin?: { sal: string; hash: string; voltas: number; digitos: 4 | 6 };
+  /** Impressão digital ligada; no navegador guarda a identificação da chave do aparelho. */
+  digital?: string;
 }
 
 export const STATUS: { id: StatusLivro; nome: string; plural: string }[] = [
@@ -119,7 +126,7 @@ export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
 }
 
 export const AJUSTES_PADRAO: Ajustes = {
-  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', movimento: true, mascote: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
+  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
   secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], ultimoBackup: 0, leitor: PREFS_PADRAO,
 };

@@ -15,3 +15,7 @@
 #intro .pup{position:absolute}
 @keyframes i-letra{from{opacity:0}}@keyframes i-forja{from{opacity:0;transform:translateY(7px) scale(1.05)}}@keyframes i-ave{from{opacity:0;transform:translateY(9%) scale(.97)}45%{opacity:1}}@keyframes i-cab{from{transform:rotate(7deg)}60%{transform:rotate(-1.5deg)}}
 #intro.parada *{animation:none!important}
+
+#carga{--k1:#7c3aed;--k2:#4c1d95;--k3:#140f28;position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:radial-gradient(70% 45% at 50% 48%,var(--k1),var(--k2) 62%,var(--k3));transition:opacity .2s}
+#carga.sai{opacity:0;pointer-events:none}#carga .nv{transform:translateY(98px);transition:transform .42s cubic-bezier(.3,.8,.4,1)}#carga .o1{animation:c-onda 3.4s linear infinite}#carga .o2{animation:c-onda 5s linear infinite reverse}
+#carga.parada *,#carga.parada{animation:none!important;transition:none!important}@keyframes c-onda{to{transform:translateX(50px)}}

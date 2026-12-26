@@ -3,7 +3,7 @@ import { CONFIG } from '../config';
 import { Corvo } from '../componentes/Corvo';
 import { Icone } from '../componentes/Icone';
 import { EscolherTema } from '../componentes/Aparencia';
-import { CriarSenha } from '../componentes/Senha';
+import { ConfigurarPin } from '../componentes/Pin';
 import { Restaurar } from '../componentes/Restaurar';
 import { Filete, Letreiro } from '../componentes/Ornamentos';
 import { CASTELO, JANELAS, ogiva, VOO } from '../temas/castelo';
@@ -26,7 +26,7 @@ export function BoasVindas() {
     <main className="bv passo"><Cabeca voltar={() => setPasso(i ? PASSOS[i - 1] : 'slides')} etapa={i} />
       {passo === 'nome' && <form className="passo-corpo" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) setPasso('aparencia'); }}><h1>Como devo chamar você?</h1><Filete /><label className="campo"><span>Seu nome</span><input value={nome} maxLength={30} autoComplete="given-name" enterKeyHint="next" onChange={(e) => setNome(e.currentTarget.value)} /></label><button className="botao cor" disabled={!nome.trim()}>Continuar</button></form>}
       {passo === 'aparencia' && <section className="passo-corpo"><h1>Noite ou manhã?</h1><Filete /><EscolherTema /><button className="botao cor" onClick={() => setPasso('senha')}>Continuar</button></section>}
-      {passo === 'senha' && <section className="passo-corpo"><Corvo busto tam={200} olhosFechados={oculta} className="passo-corvo" /><h1>Trancar a porta?</h1><CriarSenha pronto={terminar} espiar={setOculta} /><button className="botao texto" onClick={terminar}>Entrar sem senha</button></section>}
+      {passo === 'senha' && <section className="passo-corpo"><Corvo busto tam={150} olhosFechados={oculta} className="passo-corvo" /><h1>Trancar a porta?</h1><ConfigurarPin pronto={terminar} espiar={setOculta} /><button className="botao texto" onClick={terminar}>Entrar sem PIN</button></section>}
     </main>);
 }
 const Cabeca = ({ voltar, etapa }: { voltar: () => void; etapa?: number }) => <header className="passo-topo"><button className="redondo" onClick={voltar} aria-label="Voltar"><Icone n="voltar" /></button>{etapa !== undefined && <span className="losangos" role="img" aria-label={`Etapa ${etapa + 1} de 3`}>{PASSOS.map((p, k) => <i key={p} className={k === etapa ? 'atual' : k < etapa ? 'feito' : ''} />)}</span>}</header>;

@@ -4,6 +4,7 @@ import { AJUSTES_PADRAO } from '../tipos/modelos';
 import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
 import { aplicarTema } from '../temas/aplicar';
 import { CORES } from '../temas/cores';
+import { encher } from '../servicos/carga';
 import { hoje } from '../servicos/datas';
 import { juntar, type BackupLido } from '../servicos/backup';
 import { esquecerCapas } from '../servicos/capas';
@@ -44,8 +45,9 @@ export async function tentar(fazer: () => Promise<unknown>): Promise<boolean> {
 /* ---------- início ---------- */
 export async function iniciar() {
   try {
+    let feitos = 0; const conta = <T,>(p: Promise<T>) => p.then((x) => { encher(.5 + .4 * (++feitos / 8)); return x; }); encher(.5);
     const [perfil, ajustes, seguranca, livros, sessoes, marcas, notas, lembretes] = await Promise.all([
-      ler<Perfil>('chaves', 'perfil'), ler<Ajustes>('chaves', 'ajustes'), ler<Seguranca>('chaves', 'seguranca'), lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'), lerTodos<Nota>('notas'), lerTodos<Lembrete>('lembretes'),
+      conta(ler<Perfil>('chaves', 'perfil')), conta(ler<Ajustes>('chaves', 'ajustes')), conta(ler<Seguranca>('chaves', 'seguranca')), conta(lerTodos<Livro>('livros')), conta(lerTodos<Sessao>('sessoes')), conta(lerTodos<Marca>('marcas')), conta(lerTodos<Nota>('notas')), conta(lerTodos<Lembrete>('lembretes')),
     ]);
     const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
     if (!CORES.some((c) => c.id === aj.cor)) aj.cor = AJUSTES_PADRAO.cor; // cor que saiu do aplicativo

@@ -6,10 +6,11 @@ import type { NomeCor } from '../tipos/modelos';
  */
 export interface DefCor { id: NomeCor; nome: string; h: number; c: number; vizinha: number }
 export const CORES: DefCor[] = [
-  { id: 'roxo', nome: 'Ravenhall', h: 305, c: .15, vizinha: 318 },
-  { id: 'azul', nome: 'Azul', h: 258, c: .19, vizinha: 292 },
-  { id: 'verde', nome: 'Verde', h: 158, c: .13, vizinha: 195 },
-  { id: 'vermelho', nome: 'Vermelho', h: 24, c: .19, vizinha: 352 },
+  { id: 'roxo', nome: 'Ravenhall', h: 295, c: .24, vizinha: 325 },
+  { id: 'azul', nome: 'Azul', h: 262, c: .22, vizinha: 230 },
+  { id: 'verde', nome: 'Verde', h: 160, c: .17, vizinha: 185 },
+  { id: 'vermelho', nome: 'Vermelho', h: 22, c: .22, vizinha: 45 },
+  { id: 'rosa', nome: 'Rosa', h: 355, c: .23, vizinha: 320 },
   { id: 'grafite', nome: 'Grafite', h: 270, c: .012, vizinha: 250 },
 ];
 export type RGB = [number, number, number];
@@ -43,28 +44,28 @@ export interface Paleta {
 }
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
 /** Tons de referência do Ravenhall: noite, violeta profundo, ameixa e púrpura. */
-export const RAVENHALL = { noite: hex('#1E1C2F'), violeta: hex('#3E0866'), ameixa: hex('#2D1E36'), purpura: hex('#501A5E') };
+export const RAVENHALL = { noite: hex('#1E1C2F'), violeta: hex('#4A12A6'), ameixa: hex('#2C1757'), purpura: hex('#7A1C9E') };
 export function paleta(id: NomeCor, escuro: boolean): Paleta {
   const d = CORES.find((c) => c.id === id)!, cinza = id === 'grafite', casa = id === 'roxo', R = RAVENHALL;
-  const suave = cinza ? .006 : Math.min(.034, d.c * .2), branco: RGB = [255, 255, 255];
-  const fundo = escuro ? (casa ? hex('#1A1829') : oklch(.215, suave * .8, d.h)) : casa ? hex('#EAE5EE') : oklch(.93, suave * .38, d.h);
-  const superficie = escuro ? (casa ? hex('#2B2338') : oklch(.275, suave, d.h)) : casa ? hex('#FBF8FA') : oklch(.982, suave * .15, d.h);
+  const suave = cinza ? .006 : Math.min(.05, d.c * .24), branco: RGB = [255, 255, 255];
+  const fundo = escuro ? (casa ? hex('#140F28') : oklch(.215, suave * .8, d.h)) : casa ? hex('#F1ECFB') : oklch(.93, suave * .38, d.h);
+  const superficie = escuro ? (casa ? hex('#271C48') : oklch(.275, suave, d.h)) : casa ? hex('#FDFBFF') : oklch(.982, suave * .15, d.h);
   const tinta = escuro ? (casa ? hex('#F2EDF7') : oklch(.955, suave * .3, d.h)) : casa ? R.noite : oklch(.235, suave, d.h);
   const preto = oklch(.2, suave, d.h);
   const fitas = casa
-    ? (escuro ? [R.violeta, R.purpura, R.ameixa, hex('#0F0D18')] : [hex('#CFC1DE'), hex('#D9CCE0'), hex('#C9C3D6'), hex('#FFFBF5')])
+    ? (escuro ? [R.violeta, R.purpura, R.ameixa, hex('#0C0819')] : [hex('#CDB4F7'), hex('#EBC4F2'), hex('#C6C4F5'), hex('#FFFBF7')])
     : escuro ? [oklch(.30, d.c * .7, d.h), oklch(.33, d.c * .55, d.vizinha), oklch(.26, suave * 1.4, d.h), oklch(.14, suave * .7, d.h)]
       : [oklch(.84, d.c * .32, d.h), oklch(.87, d.c * .25, d.vizinha), oklch(.83, suave * .8, d.h), oklch(.99, .008, 80)];
   // pior caso para o texto: o ponto mais forte do cenário, só levemente coberto pelo vidro
   const cobertas = fitas.slice(0, 3).map((f) => f.map((v, i) => v + (superficie[i] - v) * .25) as RGB);
   const piorFundo = cobertas.reduce((a, b) => ((luminancia(b) > luminancia(a)) === escuro ? b : a));
   const claroNoBotao = cinza && escuro, sobre = claroNoBotao ? preto : branco;
-  const cor = claroNoBotao ? oklch(cinza ? .84 : .77, d.c * .85, d.h) : casa ? (escuro ? hex('#74379B') : R.purpura) : cinza ? oklch(.34, .012, d.h) : ate(escuro ? .50 : .42, -.01, d.c * .85, d.h, branco, 4.9);
-  const cor2 = claroNoBotao ? oklch(cinza ? .70 : .68, d.c * .82, d.vizinha) : casa ? (escuro ? hex('#46127A') : R.violeta) : cinza ? oklch(.22, .01, d.h) : ate(escuro ? .38 : .31, -.01, d.c * .75, d.vizinha, branco, 4.9);
+  const cor = claroNoBotao ? oklch(cinza ? .84 : .77, d.c * .85, d.h) : casa ? (escuro ? hex('#7C3AED') : hex('#6D28D9')) : cinza ? oklch(.34, .012, d.h) : ate(escuro ? .56 : .50, -.01, d.c, d.h, branco, 4.7);
+  const cor2 = claroNoBotao ? oklch(cinza ? .70 : .68, d.c * .82, d.vizinha) : casa ? (escuro ? hex('#4C1D95') : hex('#4C1D95')) : cinza ? oklch(.22, .01, d.h) : ate(escuro ? .42 : .38, -.01, d.c * .9, d.vizinha, branco, 4.9);
   return {
     fundo, superficie, tinta, cor, cor2, sobre, fitas,
     tinta2: escuro ? ate(.76, .01, suave * .6, d.h, piorFundo, 4.6) : ate(.46, -.01, suave, d.h, piorFundo, 4.6),
-    corTexto: escuro ? ate(.80, .01, d.c * .55, casa ? 305 : d.h, piorFundo, 4.6) : casa ? ate(.42, -.01, .15, 312, piorFundo, 4.6) : ate(.48, -.01, d.c, d.h, piorFundo, 4.6),
+    corTexto: escuro ? ate(.80, .01, d.c * .62, casa ? 300 : d.h, piorFundo, 4.6) : casa ? ate(.46, -.01, .24, 295, piorFundo, 4.6) : ate(.48, -.01, d.c, d.h, piorFundo, 4.6),
     perigo: escuro ? ate(.76, .01, .13, 18, piorFundo, 4.6) : ate(.48, -.01, .17, 20, piorFundo, 4.6),
   };
 }

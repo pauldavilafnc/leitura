@@ -2,6 +2,7 @@ import { ajustar, useEstado } from '../estado/loja';
 import { CORES, paleta } from '../temas/cores';
 import { ehEscuro } from '../temas/aplicar';
 import { CASTELO, JANELAS, ogiva, VOO } from '../temas/castelo';
+import { useId } from 'react';
 import type { Tema } from '../tipos/modelos';
 import { Icone } from './Icone';
 const rgb = (c: number[]) => `rgb(${c.join(' ')})`;
@@ -22,6 +23,14 @@ export function EscolherTema() {
       </div>
       <button className="tema-auto" role="radio" aria-checked={ajustes.tema === 'sistema'} aria-label="Celular" onClick={() => por(ajustes.tema === 'sistema' ? (escuro ? 'escuro' : 'claro') : 'sistema')}><Icone n={ajustes.tema === 'sistema' ? 'ok' : 'celular'} t={17} />Seguir o celular</button>
     </div>);
+}
+/** O mesmo interruptor, pequeno, para ficar no canto da tela. */
+export function BotaoTema() {
+  const { ajustes } = useEstado(), escuro = ehEscuro(ajustes), id = useId();
+  return <button className="mini-tema" role="switch" aria-checked={escuro} aria-label="Tema escuro" onClick={() => ajustar({ tema: escuro ? 'claro' : 'escuro' })}><span className="mini-pista" data-noite={escuro}>
+    <svg viewBox="0 0 64 32" aria-hidden="true"><defs><linearGradient id={id + 'd'} x2="0" y2="1"><stop stopColor="#ffd9a0" /><stop offset="1" stopColor="#f7a8c4" /></linearGradient><linearGradient id={id + 'n'} x2="0" y2="1"><stop stopColor="var(--cor)" /><stop offset="1" stopColor="var(--cor2)" /></linearGradient></defs>
+      <g className="cena-dia"><rect width="64" height="32" fill={`url(#${id}d)`} /><circle cx="20" cy="15" r="6.500" fill="#fffaf0" /><circle cx="20" cy="15" r="11" fill="#fffaf0" opacity=".35" /><path d="M0 27q8-6 16-2t16-2 14 1v8H0z" fill="#fff" opacity=".55" /></g>
+      <g className="cena-noite"><rect width="64" height="32" fill={`url(#${id}n)`} /><path d="M48 7a8 8 0 1 0 7 12.500A6.600 6.600 0 0 1 48 7z" fill="#f6f0ff" /><path d="M35 9l.8 1.700 1.700.8-1.700.8-.8 1.700-.8-1.700-1.700-.8 1.700-.8zM39 21l.6 1.300 1.300.6-1.300.6-.6 1.300-.6-1.300-1.300-.6 1.300-.6z" fill="#f6f0ff" /></g></svg><i /></span></button>;
 }
 export function EscolherCor() {
   const { ajustes } = useEstado(), escuro = ehEscuro(ajustes);

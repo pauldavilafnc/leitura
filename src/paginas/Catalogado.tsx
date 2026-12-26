@@ -6,7 +6,7 @@ import { baixarCapa, detalhar, edicoes, emPortugues, naBiblioteca, rapida, type 
 import { num } from '../servicos/datas';
 import { vibrar } from '../servicos/aparelho';
 import { Folha, Topo } from '../componentes/Pecas';
-import { Vitral } from '../componentes/Ornamentos';
+import { Livro3D } from '../componentes/Livro3D';
 import { CapaWeb } from '../componentes/CapaWeb';
 import { Icone } from '../componentes/Icone';
 
@@ -32,7 +32,7 @@ export function Catalogado({ id }: { id: string }) {
   };
   return (
     <main className="pagina detalhe catalogado"><Topo titulo="" reserva="/explorar" />
-      <section className="detalhe-topo"><Vitral /><CapaWeb tam="cheia" url={v.capa} titulo={v.titulo} autor={v.autor} /><h1>{v.titulo}</h1>{v.autor && <p>{v.autor}</p>}
+      <section className="detalhe-topo"><Livro3D livro={{ id: '', capa: 0, titulo: v.titulo, autor: v.autor }} web={v.capa} /><h1>{v.titulo}</h1>{v.autor && <p>{v.autor}</p>}
         <div className="botoes-ler">{meu ? <button className="botao vidro" onClick={() => ir(`/livro/${meu.id}`)}><Icone n="ok" t={20} />{nomeStatus(meu.status)}, abrir na biblioteca</button> : <button className="botao cor" onClick={() => abrirFolha('estante')}><Icone n="mais" t={20} />Adicionar à biblioteca</button>}</div></section>
       {fase === 'indo' && !v.sinopse && <p className="procurando" role="status">Buscando detalhes…</p>}
       {fase === 'erro' && <div className="nada" role="alert"><p>{erro}</p><button className="botao vidro" onClick={() => setVez(vez + 1)}>Tentar de novo</button></div>}

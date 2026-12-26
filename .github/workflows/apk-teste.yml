@@ -39,5 +39,6 @@ jobs:
           command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
           mkdir -p /tmp/telas /tmp/telas-jpg; cd /tmp/telas-jpg
           for f in /tmp/telas/*.png; do ffmpeg -loglevel error -y -i "$f" -vf scale=360:-1 -q:v 4 "$(basename "$f" .png).jpg" || true; done
+          cp /tmp/telas/amostra-*.png . 2>/dev/null || true
           git init -q -b telas-apk && git add -A && git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm "Capturas do teste do APK" --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" telas-apk

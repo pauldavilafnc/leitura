@@ -13,7 +13,10 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
+import android.os.CancellationSignal;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -89,7 +92,16 @@ public class Principal extends Activity {
         if (teste()) WebView.setWebContentsDebuggingEnabled(true);
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(baixou, f, Context.RECEIVER_EXPORTED); else registerReceiver(baixou, f);
-        abrir(b == null ? "" : b.getString("rota", ""));
+        abrir(b == null ? rotaDe(getIntent()) : b.getString("rota", ""));
+    }
+    /** Widgets e atalhos abrem ravenhall://abrir/caminho, que vira a rota #/caminho. */
+    private static String rotaDe(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        return u != null && "ravenhall".equals(u.getScheme()) && u.getEncodedPath() != null && u.getEncodedPath().length() > 1 ? "#" + u.getEncodedPath() : "";
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i);
+        String r = rotaDe(i); if (!r.isEmpty()) tela.evaluateJavascript("location.hash=" + JSONObject.quote(r), null);
     }
 
     private boolean teste() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
@@ -99,7 +111,7 @@ public class Principal extends Activity {
         tela.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = tela.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100);
-        s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setSupportMultipleWindows(false); s.setGeolocationEnabled(false);
+        s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setSupportMultipleWindows(false); s.setGeolocationEnabled(false); s.setMediaPlaybackRequiresUserGesture(false);
         tela.setWebViewClient(new Cliente()); tela.setWebChromeClient(new Janelas());
         tela.addJavascriptInterface(new Ponte(), "RavenhallAndroid");
         raiz.addView(tela, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -152,7 +164,7 @@ public class Principal extends Activity {
     private static String tipo(String c) {
         switch (c.substring(c.lastIndexOf('.') + 1)) {
             case "html": return "text/html"; case "js": return "text/javascript"; case "css": return "text/css"; case "json": case "webmanifest": return "application/json";
-            case "webp": return "image/webp"; case "png": return "image/png"; case "woff2": return "font/woff2"; case "wasm": return "application/wasm"; default: return "application/octet-stream";
+            case "webp": return "image/webp"; case "png": return "image/png"; case "woff2": return "font/woff2"; case "woff": return "font/woff"; case "webm": return "audio/webm"; case "wasm": return "application/wasm"; default: return "application/octet-stream";
         }
     }
     private void fora(Uri u) {
@@ -277,6 +289,35 @@ public class Principal extends Activity {
         }
         @JavascriptInterface public boolean notificar(String titulo, String texto) { if (!"granted".equals(Principal.this.avisos())) return false; Lembretes.mostrar(Principal.this, titulo, texto); return true; }
         @JavascriptInterface public void lembretes(String json) { Lembretes.guardar(Principal.this, json); }
+
+        @JavascriptInterface public void widgets(String json) { Widgets.guardar(Principal.this, json); }
+        @JavascriptInterface public void widgetCapa(String id, String b64) { Widgets.guardarCapa(Principal.this, id, b64); }
+        /** Abre a janela do Android que põe o widget na tela inicial. */
+        @JavascriptInterface public boolean porWidget(String nome) {
+            Class<?> c = Widgets.classe(nome); android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
+            return c != null && m != null && m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new android.content.ComponentName(Principal.this, c), null, null);
+        }
+        /** Só nas montagens de teste: devolve o desenho de um widget, em PNG. */
+        @JavascriptInterface public String amostraDeWidget(String nome, int l, int a) { return teste() ? Widgets.amostra(Principal.this, nome, l, a) : ""; }
+
+        @JavascriptInterface public boolean digitalDisponivel() {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            BiometricManager m = getSystemService(BiometricManager.class); if (m == null) return false;
+            return (Build.VERSION.SDK_INT >= 30 ? m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) : m.canAuthenticate()) == BiometricManager.BIOMETRIC_SUCCESS;
+        }
+        /** A janela é do Android; aqui só chega se a pessoa foi reconhecida. */
+        @JavascriptInterface public void pedirDigital() {
+            if (Build.VERSION.SDK_INT < 28) { runOnUiThread(() -> avisar("digital", "{\"estado\":\"erro\"}")); return; }
+            runOnUiThread(() -> {
+                BiometricPrompt.Builder p = new BiometricPrompt.Builder(Principal.this).setTitle("Ravenhall").setSubtitle("Confirme que é você").setNegativeButton("Cancelar", getMainExecutor(), (d, n) -> avisar("digital", "{\"estado\":\"cancelado\"}"));
+                if (Build.VERSION.SDK_INT >= 29) p.setConfirmationRequired(false);
+                if (Build.VERSION.SDK_INT >= 30) p.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+                p.build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { avisar("digital", "{\"estado\":\"ok\"}"); }
+                    @Override public void onAuthenticationError(int c, CharSequence t) { avisar("digital", "{\"estado\":\"cancelado\"}"); }
+                });
+            });
+        }
 
         /** Baixa a versão nova publicada e abre o instalador do Android, que confere se a assinatura é a mesma. */
         @JavascriptInterface public boolean atualizar(String versao) {

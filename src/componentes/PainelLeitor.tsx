@@ -1,4 +1,5 @@
 import { FONTES, PAPEIS, type Formato, type Papel, type PrefsLeitor } from '../leitor/tipos';
+import { MUSICAS, somDePagina } from '../servicos/som';
 import { Chave, Mais, Segmentos } from './Pecas';
 
 const Deslizante = ({ nome, valor, min, max, passo, mudar, mostrar }: { nome: string; valor: number; min: number; max: number; passo: number; mudar: (n: number) => void; mostrar: string }) =>
@@ -20,6 +21,9 @@ export function PainelLeitor({ prefs: p, mudar, formato }: { prefs: PrefsLeitor;
         <Deslizante nome="Linhas" valor={p.linhas} min={1.1} max={2.4} passo={.1} mostrar={p.linhas.toFixed(1).replace('.', ',')} mudar={(linhas) => mudar({ linhas })} />
         <Deslizante nome="Parágrafos" valor={p.paragrafos} min={0} max={2} passo={.1} mostrar={p.paragrafos.toFixed(1).replace('.', ',')} mudar={(paragrafos) => mudar({ paragrafos })} />
         <Deslizante nome="Margens" valor={p.margem} min={8} max={64} passo={4} mostrar={String(p.margem)} mudar={(margem) => mudar({ margem })} /></>}
+      <div className="campo"><span>Música de fundo</span><div className="opcoes" role="group" aria-label="Música de fundo">{MUSICAS.map((m) => <button key={m.id} aria-pressed={p.musica === m.id} onClick={() => mudar({ musica: m.id })}>{m.nome}</button>)}</div></div>
+      {p.musica !== 'nenhuma' && <Deslizante nome="Volume" valor={p.volume} min={5} max={100} passo={5} mostrar={`${p.volume}%`} mudar={(volume) => mudar({ volume })} />}
+      {p.virada !== 'rolagem' && <Chave nome="Som ao virar a página" valor={p.somPagina} mudar={(somPagina) => { if (somPagina) void somDePagina(); mudar({ somPagina }); }} />}
       <Mais titulo="Efeitos de papel">
         <Chave nome="Textura de papel" valor={p.textura} mudar={(textura) => mudar({ textura })} /><Chave nome="Granulado" valor={p.grao} mudar={(grao) => mudar({ grao })} /><Chave nome="Sombra nas bordas" valor={p.sombra} mudar={(sombra) => mudar({ sombra })} /><Chave nome="Fundo amarelado" valor={p.amarelado} mudar={(amarelado) => mudar({ amarelado })} /><Chave nome="Folhas empilhadas" valor={p.folhas} mudar={(folhas) => mudar({ folhas })} /></Mais>
       <div className="campo"><span>Tela</span><Segmentos rotulo="Orientação" valor={p.orientacao} mudar={(orientacao) => mudar({ orientacao })} opcoes={[{ id: 'auto', nome: 'Livre' }, { id: 'vertical', nome: 'Vertical' }, { id: 'horizontal', nome: 'Horizontal' }]} /></div>

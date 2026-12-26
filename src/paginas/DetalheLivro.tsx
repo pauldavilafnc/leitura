@@ -4,12 +4,12 @@ import { STATUS, nomeStatus } from '../tipos/modelos';
 import { paginasRestantes, porcentagem, ritmoDoLivro, textoPorcentagem } from '../servicos/calculos';
 import { diaBonito, hoje, num, somarDias, tempoBonito } from '../servicos/datas';
 import { Confirmar, Estrelas, Folha, Mais, Topo } from '../componentes/Pecas';
-import { Capa } from '../componentes/Capa';
+import { Livro3D } from '../componentes/Livro3D';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
 import { Mostrador } from '../componentes/Tinteiro';
 import { iniciar, useCronometro } from '../servicos/cronometro';
-import { Selo, Vitral } from '../componentes/Ornamentos';
+import { Selo } from '../componentes/Ornamentos';
 
 export function DetalheLivro({ id }: { id: string }) {
   const crono = useCronometro();
@@ -28,7 +28,7 @@ export function DetalheLivro({ id }: { id: string }) {
   const dele = notas.filter((n) => n.livroId === id).sort((a, b) => b.atualizadoEm - a.atualizadoEm), trechos = marcas.filter((m) => m.livroId === id).sort((a, b) => a.s - b.s || a.c - b.c);
   return (
     <main className="pagina detalhe"><Topo titulo="" reserva="/biblioteca"><button className={`redondo${l.favorito ? ' aceso' : ''}`} aria-pressed={l.favorito} aria-label="Favorito" onClick={() => void tentar(() => mudarLivro(id, { favorito: !l.favorito }))}><Icone n="coracao" cheio={l.favorito} /></button><button className="redondo" onClick={() => ir(`/editar/${id}`)} aria-label="Editar"><Icone n="lapis" /></button></Topo>
-      <section className="detalhe-topo"><Vitral /><Capa livro={l} tam="cheia" /><h1>{l.titulo}</h1>{l.autor && <p>{l.autor}</p>}<Estrelas valor={l.avaliacao} mudar={(avaliacao) => void tentar(() => mudarLivro(id, { avaliacao }))} /><button className="botao vidro status" data-status={l.status} onClick={() => abrirFolha('status')}>{nomeStatus(l.status)}<Icone n="abaixo" t={18} /></button></section>
+      <section className="detalhe-topo"><Livro3D livro={l} /><h1>{l.titulo}</h1>{l.autor && <p>{l.autor}</p>}<Estrelas valor={l.avaliacao} mudar={(avaliacao) => void tentar(() => mudarLivro(id, { avaliacao }))} /><button className="botao vidro status" data-status={l.status} onClick={() => abrirFolha('status')}>{nomeStatus(l.status)}<Icone n="abaixo" t={18} /></button></section>
       <section className="progresso"><Mostrador valor={porcentagem(l) ?? 0} texto={l.paginas ? textoPorcentagem(l) : num(l.paginaAtual)} sub={l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : 'página atual'} /><div className="botoes-ler">{l.arquivo && <button className="botao cor" onClick={() => ir(`/ler/${id}`)}><Icone n="livro" t={20} />{l.status === 'concluido' ? 'Ler de novo' : l.paginaAtual ? 'Continuar lendo' : 'Ler agora'}</button>}<button className={`botao ${l.arquivo ? 'vidro' : 'cor'}`} onClick={() => ir(`/livro/${id}?f=progresso&livro=${id}`)}>{l.status === 'concluido' ? 'Corrigir página' : 'Registrar leitura'}</button>{!l.arquivo && <div className="lado-a-lado">{l.status !== 'concluido' && crono?.livroId !== id && <button className="botao vidro" onClick={() => iniciar(id)}><Icone n="relogio" t={18} />Cronometrar</button>}<Importar para={l} compacto pronto={() => undefined} /></div>}</div></section>
       <section className="cartao gavetas">
         <Mais titulo="Detalhes">{fatos.length + ficha.length > 0 && <dl>{[...fatos, ...ficha].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}{l.descricao && <p className="corrido">{l.descricao}</p>}{l.observacoes && <p className="corrido">{l.observacoes}</p>}</Mais>

@@ -1,10 +1,8 @@
 @font-face { font-family: 'Gelasio'; src: url('../../public/fontes/gelasio.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
-@font-face { font-family: 'Cardo'; src: url('../../public/fontes/cardo.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Cardo'; src: url('../../public/fontes/cardo-negrito.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Cardo'; src: url('../../public/fontes/cardo-italico.woff2') format('woff2'); font-style: italic; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('../../public/fontes/manrope.woff') format('woff'); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: 'DM Sans'; src: url('../../public/fontes/dmsans.woff2') format('woff2'); font-weight: 100 1000; font-display: swap; }
 :root {
-  --titulo: 'Cardo', Georgia, serif; --texto: 'DM Sans', system-ui, sans-serif;
+  --titulo: 'Manrope', system-ui, sans-serif; --texto: 'Manrope', system-ui, sans-serif;
   --lado: 16px; --barra-alt: 64px; --baixo: env(safe-area-inset-bottom, 0px); --cima: env(safe-area-inset-top, 0px);
   --brilho: 255 255 255; --vidro-a: .56; --fio: .62; --desfoque: none; --desfoque-cartao: none;
   --fundo: #eae5ee; --tinta: #1e1c2f; --tinta-t: 30 28 47; --superficie-t: 251 248 250; --raio: 14px; --sombra: .30;
@@ -20,9 +18,9 @@
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html { background: var(--fundo); transition: background-color .35s; -webkit-text-size-adjust: 100%; }
-body { margin: 0; font: 400 16px/1.45 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums; overflow-x: hidden; overscroll-behavior-y: none; }
+body { margin: 0; font: 450 15.5px/1.48 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums; overflow-x: hidden; overscroll-behavior-y: none; }
 h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
-h1, h2, h3 { font-family: var(--titulo); font-weight: 700; line-height: 1.12; letter-spacing: -.005em; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--titulo); font-weight: 700; line-height: 1.12; letter-spacing: -.022em; text-wrap: balance; }
 button, input, textarea { font: inherit; color: inherit; } button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:disabled { cursor: default; } small { font-size: 13px; color: var(--tinta2); } img { display: block; }
 :focus-visible { outline: 3px solid var(--cor-texto); outline-offset: 3px; }
@@ -68,3 +66,5 @@ button:disabled { cursor: default; } small { font-size: 13px; color: var(--tinta
   .nav button { grid-auto-flow: column; justify-content: start; justify-items: start; align-items: center; align-content: center; gap: 12px; font-size: 15px; padding: 5px 10px; }
   .nav-marca { grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; padding: 0 8px 12px; } .nav-marca .letreiro { display: block; width: 118px; }
 }
+/* fundo simples: só cor, sem cenário nem desfoque, para aparelhos fracos */
+:root[data-fundo=simples] { --desfoque: none; --desfoque-cartao: none; } :root[data-fundo=simples] .fundo { background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 13%, var(--fundo)), var(--fundo) 46%); }

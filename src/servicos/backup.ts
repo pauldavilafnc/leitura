@@ -6,6 +6,7 @@ import { lerTodos } from '../db/banco';
 import { arrumarPrefs, CORES_DESTAQUE, type ArquivoLivro, type Formato, type Leitura, type Marca } from '../leitor/tipos';
 import { diaDe } from './datas';
 import { abrirZip, criarZip } from './zip';
+import { decifrar, ehCifrado } from './senha';
 import { deDataUrl, paraDataUrl } from './imagem';
 
 const FORMATO = `${CONFIG.idInterno}/backup`;
@@ -42,10 +43,10 @@ export async function gerarPacote(json: Blob, livros: Livro[], ler: (id: string)
   return criarZip(itens);
 }
 /** Aceita o JSON ou o pacote ZIP. */
-export async function lerBackup(arquivo: Blob): Promise<BackupLido> {
-  if ((await arquivo.slice(0, 2).text()) !== 'PK') return lerJson(arquivo);
+export async function lerBackup(arquivo: Blob, senha?: string): Promise<BackupLido> {
+  if ((await arquivo.slice(0, 2).text()) !== 'PK') return lerJson(arquivo, senha);
   const z = await abrirZip(arquivo); if (!z.tem('dados.json')) throw new Error(`Esse ZIP não é um pacote do ${CONFIG.nome}.`);
-  const b = await lerJson(await z.blob('dados.json'));
+  const b = await lerJson(await z.blob('dados.json'), senha);
   for (const l of b.livros) if (l.arquivo) { const n = `arquivos/${l.id}.${l.arquivo.formato}`; if (z.tem(n)) b.arquivos.push({ id: l.id, blob: await z.blob(n), formato: l.arquivo.formato, nome: l.arquivo.nome, indice: null }); }
   return b;
 }
@@ -60,9 +61,10 @@ const idOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 const secoes = (v: unknown) => SECOES_INICIO.map((s) => s.id).filter((s) => Array.isArray(v) && v.includes(s)).sort((x, y) => (v as string[]).indexOf(x) - (v as string[]).indexOf(y));
 const status = STATUS.map((s) => s.id);
 
-async function lerJson(arquivo: Blob): Promise<BackupLido> {
+async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
   let d: unknown;
   try { d = JSON.parse(await arquivo.text()); } catch { throw new Error('Esse arquivo não é um JSON válido.'); }
+  if (obj(d) && ehCifrado(d)) d = JSON.parse(await decifrar(d, senha));
   if (!obj(d) || d.formato !== FORMATO) throw new Error(`Esse arquivo não é um backup do ${CONFIG.nome}.`);
   if (typeof d.versao !== 'number' || d.versao > VERSAO) throw new Error('Esse backup foi feito em uma versão mais nova. Atualize o aplicativo primeiro.');
   if (!Array.isArray(d.livros) || !Array.isArray(d.sessoes)) throw new Error('O backup está incompleto: faltam os livros ou o histórico.');
@@ -114,7 +116,7 @@ async function lerJson(arquivo: Blob): Promise<BackupLido> {
   const ajustes: Ajustes = {
     ...P,
     tema: um(a.tema, ['claro', 'escuro', 'sistema'] as const, P.tema), cor: um(a.cor, CORES.map((c) => c.id), P.cor),
-    vidro: um(a.vidro, ['leve', 'equilibrado', 'intenso'] as const, P.vidro), movimento: a.movimento !== false, mascote: a.mascote !== false,
+    vidro: um(a.vidro, ['leve', 'equilibrado', 'intenso'] as const, P.vidro), fundo: um(a.fundo, ['cenario', 'simples'] as const, P.fundo), movimento: a.movimento !== false, mascote: a.mascote !== false,
     metaDiaria: int(a.metaDiaria, 1, 1000, P.metaDiaria), metaSemanal: int(a.metaSemanal, 0, 9999, 0),
     historicoMetas: lista(a.historicoMetas).flatMap((h) => { const desde = diaOk(h.desde); return desde ? [{ desde, diaria: int(h.diaria, 1, 1000, P.metaDiaria), semanal: int(h.semanal, 0, 9999, 0) }] : []; }),
     secoesInicio: secoes(a.secoesInicio), secoesOcultas: secoes(a.secoesOcultas), visao: um(a.visao, ['grade', 'lista', 'prateleira'] as const, P.visao),

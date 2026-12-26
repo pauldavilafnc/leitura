@@ -4,6 +4,8 @@ import { ogiva, VOO } from '../temas/castelo';
 type Dados = Pick<Livro, 'id' | 'capa' | 'titulo' | 'autor'>;
 const semente = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
+export const sementeCapa = (l: Pick<Livro, 'titulo' | 'autor'>) => semente(l.titulo + l.autor);
+
 /** Encadernação de couro usada quando o livro ainda não tem capa. O mesmo título gera sempre a mesma. */
 function Desenho({ n, k }: { n: number; k: number }) {
   const v = 5 + (k & 3);
@@ -21,7 +23,7 @@ function Desenho({ n, k }: { n: number; k: number }) {
 const tamanhoTitulo = (t: string) => Math.max(7, Math.min(t.length > 26 ? 11 : t.length > 18 ? 12.500 : 15.5, 112 / Math.max(1, ...t.split(/\s+/).map((p) => p.length))));
 export function Capa({ livro, tam = 'mini', className = '' }: { livro: Dados; tam?: 'mini' | 'cheia'; className?: string }) {
   const url = useCapa(livro, tam);
-  const k = semente(livro.titulo + livro.autor);
+  const k = sementeCapa(livro);
   return (
     <span className={`capa ${className}`} data-paleta={k % 6}>
       {livro.capa ? (url && <img src={url} alt={`Capa de ${livro.titulo}`} draggable={false} />) : (
