@@ -7,7 +7,7 @@ interface Passo { icone: NomeIcone; titulo: string; texto: string; /** O que fic
 /** Passeio curto: escurece a tela, acende a parte de que está falando e explica em um cartão. */
 function Passeio({ passos, nome, fim }: { passos: Passo[]; nome: string; fim: () => void }) {
   const [i, setI] = useState(0), [foco, setFoco] = useState<{ x: number; y: number; l: number; a: number } | null>(null), ref = useRef<HTMLDialogElement>(null), p = passos[i], ultimo = i === passos.length - 1;
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); document.documentElement.style.overflow = 'hidden'; return () => { d.close(); document.documentElement.style.overflow = ''; }; }, []);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); const antes = scrollY; document.documentElement.style.overflow = 'hidden'; return () => { d.close(); document.documentElement.style.overflow = ''; scrollTo(0, antes); }; }, []);
   useLayoutEffect(() => {
     const medir = () => { const e = p.alvo ? [...document.querySelectorAll<HTMLElement>(p.alvo)].find((x) => x.getClientRects().length) : null; if (!e) { setFoco(null); return; } let r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight * .55 && !e.closest('.nav')) { scrollTo(0, scrollY + r.top - 90); r = e.getBoundingClientRect(); } const m = 6; setFoco({ x: r.left - m, y: r.top - m, l: r.width + 2 * m, a: r.height + 2 * m }); };
     medir(); const t = setTimeout(medir, 350); addEventListener('resize', medir); ref.current?.querySelector<HTMLElement>('[data-seguir]')?.focus(); return () => { clearTimeout(t); removeEventListener('resize', medir); };
