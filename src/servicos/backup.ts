@@ -121,7 +121,7 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
     historicoMetas: lista(a.historicoMetas).flatMap((h) => { const desde = diaOk(h.desde); return desde ? [{ desde, diaria: int(h.diaria, 1, 1000, P.metaDiaria), semanal: int(h.semanal, 0, 9999, 0) }] : []; }),
     secoesInicio: secoes(a.secoesInicio), secoesOcultas: secoes(a.secoesOcultas), visao: um(a.visao, ['grade', 'lista', 'prateleira'] as const, P.visao),
     ordem: um(a.ordem, ['adicao', 'titulo', 'autor', 'genero', 'progresso', 'status'] as const, P.ordem), agrupar: um(a.agrupar, ['status', 'genero', 'autor'] as const, P.agrupar),
-    bloquearApos: int(a.bloquearApos, -1, 1440, P.bloquearApos), ultimoBackup: int(a.ultimoBackup, 0, 9e15, 0), leitor: arrumarPrefs(a.leitor),
+    bloquearApos: int(a.bloquearApos, -1, 1440, P.bloquearApos), viuBackup: a.viuBackup === true, ultimoBackup: int(a.ultimoBackup, 0, 9e15, 0), leitor: arrumarPrefs(a.leitor),
   };
   let perfil: Perfil | null = null;
   if (obj(d.perfil) && txt(d.perfil.nome).trim()) {

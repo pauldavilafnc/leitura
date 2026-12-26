@@ -94,6 +94,10 @@ export interface Ajustes {
   /** Ordem das seções da tela inicial, pronta para ser personalizada. */
   secoesInicio: SecaoInicio[];
   secoesOcultas: SecaoInicio[];
+  /** Tutorial de abertura à espera: só para quem acabou de criar o perfil. */
+  novato: boolean;
+  /** Já viu a explicação sobre backup, na primeira visita aos Ajustes. */
+  viuBackup: boolean;
   ultimoBackup: number;
   leitor: PrefsLeitor;
 }
@@ -128,5 +132,5 @@ export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
 export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
-  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], ultimoBackup: 0, leitor: PREFS_PADRAO,
+  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, leitor: PREFS_PADRAO,
 };

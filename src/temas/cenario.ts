@@ -1,7 +1,7 @@
 import type { Paleta, RGB } from './cores';
-import { CASTELO, JANELAS, ogiva, VOO } from './castelo';
+import { CASTELO, JANELAS, VOO } from './castelo';
 /**
- * Cenário de fundo. Escuro: o castelo na neblina, sob a lua. Claro: o salão da biblioteca com luz entrando.
+ * Cenário de fundo, bem discreto. Escuro: o castelo na neblina. Claro: fileiras de livros e corvos ao longe.
  * É desenhado uma única vez e vira imagem parada, então não custa nada para rolar a tela.
  */
 const rgba = (c: RGB, a: number) => `rgba(${c.map(Math.round).join(',')},${a})`;
@@ -14,23 +14,33 @@ export function desenharCenario(p: Paleta, escuro: boolean, L: number, A: number
   const d = g.createLinearGradient(0, 0, 0, A);
   if (escuro) {
     [[0, mist(p.fundo, luz, .35)], [.30, mist(p.fundo, f1, .42)], [.58, mist(p.fundo, f2, .46)], [.82, mist(p.fundo, f3, .5)], [1, mist(p.fundo, luz, .55)]].forEach(([k, v]) => d.addColorStop(k as number, rgba(v as RGB, 1))); g.fillStyle = d; g.fillRect(0, 0, L, A);
-    const lx = L * .80, ly = A * .115, prata: RGB = [214, 204, 236]; nevoa(g, lx, ly, U * .75, U * .75, mist(f1, prata, .45), .34); nevoa(g, lx, ly, U * .17, U * .17, prata, .30);
-    for (let i = 0; i < 9; i++) nevoa(g, r() * L, A * (.05 + r() * .5), U * (.3 + r() * .5), U * (.07 + r() * .10), i % 2 ? f1 : f2, .22);
+    const prata: RGB = [214, 204, 236];
+    for (let i = 0; i < 9; i++) nevoa(g, r() * L, A * (.05 + r() * .5), U * (.3 + r() * .5), U * (.07 + r() * .10), i % 2 ? f1 : f2, .13);
     const e = (U * 1.06) / 400, cx = L / 2 - 200 * e, cy = A * .80 - 340 * e, pedra = mist(luz, f1, .30);
-    g.save(); g.translate(cx, cy); g.scale(e, e); g.fillStyle = rgba(pedra, .5); g.fill(new Path2D(CASTELO)); g.fillStyle = 'rgba(236,190,128,.20)'; g.fill(new Path2D(JANELAS)); g.restore();
-    g.fillStyle = rgba(luz, .55); for (const [x, y, t, v] of [[.30, .20, .9, .2], [.42, .27, .6, -.2], [.62, .24, .7, .1], [.20, .31, .5, .1], [.52, .17, .5, -.1], [.72, .33, .45, .25]]) { g.save(); g.translate(L * x, A * y); g.rotate(v); const z = (t * U) / 420; g.scale(z, z); g.fill(new Path2D(VOO)); g.restore(); }
-    for (let i = 0; i < 7; i++) nevoa(g, r() * L, A * (.66 + r() * .2), U * (.4 + r() * .5), U * (.06 + r() * .08), i % 2 ? mist(f1, prata, .12) : f2, .34);
-    g.strokeStyle = rgba(mist(luz, p.fundo, .3), .5); g.lineCap = 'round'; arvore(g, L * .02, A * 1.01, U * .24, -1.25, r); arvore(g, L * .99, A * 1.01, U * .27, -1.9, r); arvore(g, L * .82, A * 1.02, U * .15, -1.7, r);
+    g.save(); g.translate(cx, cy); g.scale(e, e); g.fillStyle = rgba(pedra, .30); g.fill(new Path2D(CASTELO)); g.fillStyle = 'rgba(236,190,128,.11)'; g.fill(new Path2D(JANELAS)); g.restore();
+    g.fillStyle = rgba(luz, .34); for (const [x, y, t, v] of [[.30, .20, .9, .2], [.42, .27, .6, -.2], [.62, .24, .7, .1], [.20, .31, .5, .1], [.52, .17, .5, -.1], [.72, .33, .45, .25]]) { g.save(); g.translate(L * x, A * y); g.rotate(v); const z = (t * U) / 420; g.scale(z, z); g.fill(new Path2D(VOO)); g.restore(); }
+    for (let i = 0; i < 7; i++) nevoa(g, r() * L, A * (.66 + r() * .2), U * (.4 + r() * .5), U * (.06 + r() * .08), i % 2 ? mist(f1, prata, .12) : f2, .20);
+    g.strokeStyle = rgba(mist(luz, p.fundo, .3), .28); g.lineCap = 'round'; arvore(g, L * .02, A * 1.01, U * .24, -1.25, r); arvore(g, L * .99, A * 1.01, U * .27, -1.9, r); arvore(g, L * .82, A * 1.02, U * .15, -1.7, r);
   } else {
     [[0, mist(p.fundo, luz, .55)], [.45, p.fundo], [1, mist(p.fundo, f1, .55)]].forEach(([k, v]) => d.addColorStop(k as number, rgba(v as RGB, 1))); g.fillStyle = d; g.fillRect(0, 0, L, A);
-    // nave em perspectiva: arcos ogivais que se aproximam da janela ao fundo
-    const cx = L / 2, topo = A * .02; nevoa(g, cx, A * .40, U * .8, A * .42, luz, .95);
-    for (let i = 0; i < 6; i++) { const k = .80 ** i, w = L * 1.16 * k, y = topo + (A * .40 - topo) * (1 - k), h = A * 1.1 - y; g.lineWidth = Math.max(1, U * .024 * k); g.strokeStyle = rgba(mist(f3, p.tinta, .10), .42 - i * .035); g.stroke(new Path2D(ogiva(cx - w / 2, y, w, h))); g.lineWidth = 1; g.strokeStyle = rgba(luz, .8); g.stroke(new Path2D(ogiva(cx - w / 2 + U * .02 * k, y + U * .02 * k, w - U * .04 * k, h))); }
-    const w = L * 1.16 * .80 ** 6, y = topo + (A * .40 - topo) * (1 - .80 ** 6), h = A * 1.1 - y; g.save(); g.clip(new Path2D(ogiva(cx - w / 2, y, w, h))); g.fillStyle = rgba(luz, 1); g.fillRect(0, 0, L, A); [f1, f2, f3].forEach((q, i) => { g.fillStyle = rgba(q, .5); g.fillRect(cx - w / 2 + (i * w) / 3, y, w / 3 - 2, h); }); nevoa(g, cx, y + w * .5, w * .42, w * .42, luz, 1); g.restore();
-    // o piso some na claridade
-    const q0 = g.createLinearGradient(0, A * .50, 0, A * .86); q0.addColorStop(0, rgba(mist(p.fundo, f1, .30), 0)); q0.addColorStop(1, rgba(mist(p.fundo, f1, .38), .94)); g.fillStyle = q0; g.fillRect(0, A * .5, L, A * .5);
-    // feixes de luz da tarde
-    g.save(); g.globalCompositeOperation = 'soft-light'; for (const [x, a] of [[.16, .75], [.40, .55], [.66, .65]]) { const q = g.createLinearGradient(L * x, 0, L * (x + .30), A * .8); q.addColorStop(0, `rgba(255,248,232,${a})`); q.addColorStop(1, 'rgba(255,248,232,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(L * x, -10); g.lineTo(L * (x + .10), -10); g.lineTo(L * (x + .52), A * .9); g.lineTo(L * (x + .20), A * .9); g.fill(); } g.restore();
+    const tom = mist(p.fundo, p.cor, .5), casa = (k: number) => rgba(tom, k), chao = A * .985, u = U / 360;
+    nevoa(g, L * .5, A * .06, L * .9, A * .32, luz, .7);
+    // uma fileira de livros em pé: larguras e alturas variadas, alguns inclinados, filetes na lombada
+    const fila = (base: number, escala: number, forca: number) => {
+      let x = -6 * u;
+      while (x < L) {
+        const w = (11 + r() * 17) * u * escala, h = (62 + r() * 58) * u * escala, sorte = r(), k = forca * (.62 + r() * .5);
+        if (sorte > .93) { x += w * 1.6; continue; }
+        g.save(); g.translate(x, base); if (sorte < .07) { g.translate(w * .9, 0); g.rotate(-.17); }
+        g.fillStyle = casa(k); g.beginPath(); g.roundRect(0, -h, w, h, [2.500 * u, 2.500 * u, 0, 0]); g.fill();
+        g.fillStyle = rgba(luz, .42); g.fillRect(0, -h * .86, w, 1.500 * u); g.fillRect(0, -h * .80, w, 1 * u); g.fillRect(0, -h * .14, w, 1.500 * u); if (sorte > .5) { g.beginPath(); g.arc(w / 2, -h * .5, w * .17, 0, 7); g.fill(); }
+        g.restore(); x += w + (sorte < .07 ? w * 1.1 : 1.500 * u);
+      }
+      g.fillStyle = casa(forca * 1.25); g.fillRect(0, base, L, 5 * u * escala);
+    };
+    fila(A * .80, .82, .10); fila(chao, 1.12, .17);
+    // corvos ao longe
+    g.fillStyle = casa(.24); for (const [x, y, t, v] of [[.40, .17, .8, .1], [.56, .23, .55, -.15], [.22, .40, .5, .2], [.74, .33, .6, .05]]) { g.save(); g.translate(L * x, A * y); g.rotate(v); const z = t * u * .9; g.scale(z, z); g.fill(new Path2D(VOO)); g.restore(); }
   }
   return c;
 }

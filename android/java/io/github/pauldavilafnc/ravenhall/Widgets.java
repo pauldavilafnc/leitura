@@ -150,7 +150,7 @@ public abstract class Widgets extends AppWidgetProvider {
             Matrix m = new Matrix();
             m.setPolyToPoly(new float[] { 0, 0, cw, 0, cw, ch, 0, ch }, 0, new float[] { x0 + s, y0, x0 + s + w, y0 + t, x0 + s + w, y0 + h - t, x0 + s, y0 + h }, 0, 4); g.drawBitmap(capa, m, f);
             Paint luz = new Paint(Paint.ANTI_ALIAS_FLAG); luz.setShader(new LinearGradient(x0 + s, 0, x0 + s + w, 0, new int[] { 0x3D000000, 0, 0x2EFFFFFF, 0, 0x33000000 }, new float[] { 0, .05f, .08f, .4f, 1 }, Shader.TileMode.CLAMP)); g.drawPath(frente, luz);
-            int fatia = Math.max(1, cw / 8); Bitmap tira = Bitmap.createBitmap(capa, 0, 0, fatia, ch); // a lombada continua a borda da capa
+            int fatia = Math.max(1, cw / 28); Bitmap tira = Bitmap.createBitmap(capa, 0, 0, fatia, ch); // a lombada continua a borda da capa
             m.setPolyToPoly(new float[] { 0, 0, fatia, 0, fatia, ch, 0, ch }, 0, new float[] { x0, y0 + e, x0 + s, y0, x0 + s, y0 + h, x0, y0 + h - e }, 0, 4); g.drawBitmap(tira, m, f);
             luz.setShader(new LinearGradient(x0, 0, x0 + s, 0, 0x99000000, 0x4D000000, Shader.TileMode.CLAMP)); g.drawPath(lado, luz);
             TextPaint p = letra(1, 700, 0xF2FFFFFF); p.setTextSize(s * .46f); String n = TextUtils.ellipsize(l.optString("titulo"), p, h * .8f, TextUtils.TruncateAt.END).toString(); g.save(); g.translate(x0 + s * .5f, y0 + h / 2); g.rotate(90); p.setTextAlign(Paint.Align.CENTER); g.drawText(n, 0, s * .16f, p); g.restore();

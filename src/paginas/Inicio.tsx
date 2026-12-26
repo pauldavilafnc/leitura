@@ -12,6 +12,7 @@ import { Livro3D } from '../componentes/Livro3D';
 import { BotaoTema } from '../componentes/Aparencia';
 import { Icone } from '../componentes/Icone';
 import { IconeSolido } from '../componentes/IconeSolido';
+import { TutorialInicio } from '../componentes/Tutorial';
 import { Tinteiro } from '../componentes/Tinteiro';
 import type { Livro } from '../tipos/modelos';
 
@@ -43,7 +44,7 @@ export function Inicio() {
       <section key="atividade" className="bloco"><h2>Atividade</h2><ul className="cartao atividade">{[...sessoes].sort((a, b) => b.quando - a.quando).slice(0, 3).map((s) => { const l = livros.find((x) => x.id === s.livroId); return l && <li key={s.id}><button onClick={() => ir(`/livro/${l.id}`)}><Capa livro={l} /><span><b>{l.titulo}</b><small>{s.ate >= s.de ? `${s.ate - s.de} páginas` : 'Correção'}</small></span><time>{diaBonito(s.dia)}</time></button></li>; })}</ul></section>),
   };
   return (
-    <main className="pagina inicio"><header className="ola"><button className="ola-avatar" onClick={() => ir('/ajustes')} aria-label="Ajustes"><Avatar tam={48} /></button><h1><small>{saudacao()}</small>{perfil?.nome}</h1><button className="solto" onClick={() => ir('/lembretes')} aria-label="Metas e lembretes"><IconeSolido n="lembretes" t={22} />{prox && <i className="ponto-aviso" />}</button><BotaoTema /></header>
+    <main className="pagina inicio">{ajustes.novato && <TutorialInicio />}<header className="ola"><button className="ola-avatar" onClick={() => ir('/ajustes')} aria-label="Ajustes"><Avatar tam={48} /></button><h1><small>{saudacao()}</small>{perfil?.nome}</h1><button className="solto" onClick={() => ir('/lembretes')} aria-label="Metas e lembretes"><IconeSolido n="lembretes" t={22} />{prox && <i className="ponto-aviso" />}</button><BotaoTema /></header>
       <div className={`poleiro${ajustes.mascote ? '' : ' so-texto'}`}><section className="semana" aria-label="Sequência"><p><strong>{r.sequencia}</strong> {r.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}{frase && <small>{frase}</small>}</p>
         <ol aria-label="Últimos 7 dias">{[6, 5, 4, 3, 2, 1, 0].map((n) => { const d = somarDias(hoje(), -n), p = dias.get(d) ?? 0; return <li key={d} className={`${p ? 'leu' : ''}${n ? '' : ' hoje'}`} aria-label={`${diaBonito(d)}: ${p} páginas`}><span aria-hidden="true">{'DSTQQSS'[paraData(d).getDay()]}</span><Icone n="gota" t={20} cheio={!!p} /></li>; })}</ol></section>{ajustes.mascote && <Corvo tam={86} />}</div>
       {ordemInicio(ajustes).filter((s) => !ajustes.secoesOcultas.includes(s)).map((s) => secoes[s])}

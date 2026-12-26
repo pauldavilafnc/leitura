@@ -9,7 +9,7 @@ const req = createRequire(import.meta.url);
 const esbuild = await import(process.env.ESBUILD ?? req.resolve('esbuild')).then((m) => m.default ?? m);
 const saida = 'dist';
 
-const ler = (f) => readFile(f, 'utf8'), modulo = async (f) => import('data:text/javascript,' + encodeURIComponent((await esbuild.transform(await ler(f), { loader: 'ts', format: 'esm' })).code));
+const ler = (f) => readFile(f, 'utf8'), modulo = async (f, ajuste = (x) => x) => import('data:text/javascript,' + encodeURIComponent((await esbuild.transform(ajuste(await ler(f)), { loader: 'ts', format: 'esm' })).code));
 const { CONFIG } = await modulo('src/config.ts'), { LETREIRO } = await modulo('src/temas/letreiro.ts'), { CASTELO } = await modulo('src/temas/castelo.ts');
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 await rm(saida, { recursive: true, force: true }); await mkdir(saida, { recursive: true });
@@ -25,15 +25,15 @@ const r = await esbuild.build({
  * Introdução: faz parte da própria página, então aparece antes de o aplicativo carregar e cobre esse tempo.
  * Toca quando o site é aberto; não toca ao recarregar nem ao trocar de tela. Um toque pula.
  */
-const letras = (t) => [...t].map((c, n) => `<span style="--n:${n}">${esc(c)}</span>`).join('');
-const intro = `<div id="intro" aria-hidden="true"><div class="palco" style="container-type:inline-size"><svg class="longe" viewBox="0 0 400 340"><path d="${CASTELO}"/></svg><p class="lema">${letras(CONFIG.slogan)}</p><div class="nome">${LETREIRO.letras.map((d, n) => `<svg style="--n:${n}" viewBox="0 0 ${LETREIRO.largura} ${LETREIRO.altura}" fill="#fff" fill-rule="evenodd"><path d="${d}"/></svg>`).join('')}</div><div class="ave"><img src="./corpo.webp" alt=""><div class="cab" style="position:absolute;inset:0"><img src="./cabeca.webp" alt=""><img class="pup" src="./pupila0.webp" alt="" style="left:54.785%;top:18.229%;width:5.957%"><img class="pup" src="./pupila1.webp" alt="" style="left:75.098%;top:23.242%;width:4.59%"></div></div><p class="pe">${letras(`©${CONFIG.nome}. Todos os direitos reservados.`)}</p></div></div>
+const { CORVO } = await modulo('src/temas/sprites.ts', (x) => x.replace(/^import (\w+) from '.*\/([^/]+)';$/gm, "const $1 = './$2';")), cx = (p) => `left:${p.x}%;top:${p.y}%;width:${p.l}%;height:${p.a}%`;
+const intro = `<div id="intro" aria-hidden="true"><div class="palco" style="container-type:inline-size"><svg class="longe" viewBox="0 0 400 340"><defs><linearGradient id="ig" x2="0" y2="1"><stop offset=".45" stop-color="#1a0a2c"/><stop offset=".96" stop-color="#1a0a2c" stop-opacity="0"/></linearGradient></defs><path fill="url(#ig)" d="${CASTELO}"/></svg><p class="lema">${esc(CONFIG.slogan)}</p><svg class="nome" viewBox="0 0 ${LETREIRO.largura} ${LETREIRO.altura}" fill="#fff" fill-rule="evenodd">${LETREIRO.letras.map((d) => `<path d="${d}"/>`).join('')}</svg><div class="ave"><img src="./corpo.webp" alt=""><div class="cab"><img src="./cabeca.webp" alt="">${CORVO.pupilas.map((p) => `<img class="pup" src="${p.url}" alt="" style="${cx(p)}">`).join('')}<div class="pal" style="${cx(CORVO.palpebras)}"><img src="${CORVO.palpebras.url}" alt=""></div></div></div><p class="pe">© ${CONFIG.ano} ${esc(CONFIG.autor)}. Todos os direitos reservados.</p></div></div>
 <script>(function(){var i=document.getElementById('intro'),t0=performance.now(),vista,nav,calma;try{vista=sessionStorage.getItem('intro');sessionStorage.setItem('intro','1');calma=localStorage.getItem('movimento')==='nao'}catch(e){}
 nav=(performance.getEntriesByType('navigation')[0]||{}).type;calma=calma||matchMedia('(prefers-reduced-motion: reduce)').matches;
 if((vista&&nav!=='navigate')||location.hash.length>2){i.remove();return}if(calma)i.classList.add('parada');
-var a=i.querySelector('.ave'),fim=0;Promise.all([].map.call(a.querySelectorAll('img'),function(m){return m.decode().catch(function(){})})).then(function(){a.style.setProperty('--ja',Math.min(1.02,(performance.now()-t0)/1000)+'s');a.classList.add('ok')});
+var a=i.querySelector('.ave'),fim=0;Promise.all([].map.call(a.querySelectorAll('img'),function(m){return m.decode().catch(function(){})})).then(function(){a.classList.add('ok')});
 function sair(){if(fim)return;fim=1;removeEventListener('keydown',sair);i.classList.add('sai');setTimeout(function(){i.remove()},400)}
 i.addEventListener('click',sair);addEventListener('keydown',sair);
-setTimeout(function v(){var r=document.getElementById('raiz');if((r.firstChild&&!r.querySelector('.carregando')&&!document.getElementById('carga'))||performance.now()-t0>7000)sair();else setTimeout(v,80)},calma?1100:2650)})()</script>`;
+setTimeout(function v(){var r=document.getElementById('raiz');if((r.firstChild&&!r.querySelector('.carregando')&&!document.getElementById('carga'))||performance.now()-t0>7000)sair();else setTimeout(v,80)},calma?1100:2500)})()</script>`;
 /** Tela de carregamento: o pote enche conforme o aplicativo baixa, abre e lê os dados. As cores são as da última visita. */
 const onda = 'q12.5 5 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0v90h-200z', corpo = 'M34 34h32v7c0 3 2 4.500 5 6 11 5 17 13 17 25v14c0 9-6 14-15 14H27c-9 0-15-5-15-14V72c0-12 6-20 17-25 3-1.500 5-3 5-6z';
 const carga = `<div id="carga" role="status" aria-label="Carregando"><svg viewBox="0 0 100 106" width="132" height="140" aria-hidden="true"><defs><clipPath id="cg"><path d="M37 34h26v8c0 4 3 6 6 7.500 10 5 15 12 15 23v13c0 7-4.500 10.500-12 10.500H28c-7.500 0-12-3.500-12-10.500v-13c0-11 5-18 15-23 3-1.500 6-3.500 6-7.500z"/></clipPath><linearGradient id="ct" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="var(--k1)"/></linearGradient></defs><ellipse cx="50" cy="101" rx="36" ry="4" fill="#000" opacity=".28"/><path d="${corpo}" fill="#fff" fill-opacity=".14"/><g clip-path="url(#cg)"><g class="nv"><path class="o2" d="M-100 3${onda}" fill="#fff" opacity=".35"/><path class="o1" d="M-100 5${onda}" fill="url(#ct)"/></g></g><path d="${corpo}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/><path d="M20 72c0-8 4-13 10-17M19.500 81v4" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/><rect x="30" y="25" width="40" height="10" rx="4" fill="#fff"/><path d="M36 25v-7c0-3 2-5 5-5h18c3 0 5 2 5 5v7z" fill="#fff" opacity=".78"/></svg></div>
@@ -44,7 +44,7 @@ const cabeca = `<meta charset="utf-8"><meta name="viewport" content="width=devic
 const inicio = `<script>try{var f=localStorage.getItem('fundo');if(f)document.documentElement.style.background=f}catch(e){}</script>`;
 
 {
-  await cp('public/icones', 'dist', { recursive: true }); await cp('public/sons', 'dist/sons', { recursive: true });
+  await cp('public/icones', 'dist', { recursive: true }); await cp('public/sons', 'dist/sons', { recursive: true }); await cp('public/apps', 'dist/apps', { recursive: true });
   const nomes = Object.keys(r.metafile.outputs).map((p) => path.relative('dist', p)), js = nomes.find((n) => /^app-.*\.js$/.test(n)), css = nomes.find((n) => /^app-.*\.css$/.test(n)), fontes = ['manrope.woff'];
   // PDF.js: motor, decodificadores de imagem e fontes padrão, tudo servido pelo próprio aplicativo
   const pdf = path.dirname(req.resolve('pdfjs-dist/package.json'));

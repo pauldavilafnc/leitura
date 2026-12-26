@@ -8,7 +8,7 @@ import { Restaurar } from '../componentes/Restaurar';
 import { Filete, Letreiro } from '../componentes/Ornamentos';
 import { CASTELO, JANELAS, ogiva, VOO } from '../temas/castelo';
 import { LETREIRO } from '../temas/letreiro';
-import { pegar, salvarPerfil, tentar } from '../estado/loja';
+import { ajustar, pegar, salvarPerfil, tentar } from '../estado/loja';
 import { protegerDados } from '../servicos/aparelho';
 import { movimentoLigado } from '../temas/aplicar';
 import { trocar } from '../nav/rota';
@@ -18,7 +18,7 @@ const PASSOS: Passo[] = ['nome', 'aparencia', 'senha'];
 export function BoasVindas() {
   const [passo, setPasso] = useState<Passo>('abertura'), [nome, setNome] = useState(''), [oculta, setOculta] = useState(false);
   useEffect(() => { document.querySelector('.bv')?.scrollTo(0, 0); }, [passo]);
-  const terminar = async () => { await tentar(async () => { await salvarPerfil({ nome: nome.trim() || 'Leitor' }); }); void protegerDados(); trocar('/'); }, i = PASSOS.indexOf(passo);
+  const terminar = async () => { await tentar(async () => { await ajustar({ novato: !pegar().livros.length }); await salvarPerfil({ nome: nome.trim() || 'Leitor' }); }); void protegerDados(); trocar('/'); }, i = PASSOS.indexOf(passo);
   if (passo === 'abertura') return <main className="bv abertura"><header><Letreiro /><p>{CONFIG.slogan}</p></header><Corvo tam={250} reage /><div className="abertura-acoes"><button className="botao cor" onClick={() => setPasso('slides')}>Começar</button><button className="botao texto" onClick={() => setPasso('restaurar')}>Já tenho um backup</button></div></main>;
   if (passo === 'slides') return <Slides fim={() => setPasso('nome')} voltar={() => setPasso('abertura')} />;
   if (passo === 'restaurar') return <main className="bv passo"><Cabeca voltar={() => setPasso('abertura')} /><section className="passo-corpo"><h1>Restaurar backup</h1><Restaurar pronto={() => { if (pegar().perfil) { void protegerDados(); trocar('/'); } else setPasso('nome'); }} /></section></main>;

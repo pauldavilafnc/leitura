@@ -3,7 +3,7 @@ import { CONFIG } from '../config';
 import { ajustar, apagarTudo, avisar, bloquear, limparBiblioteca, pegar, salvarPerfil, salvarSeguranca, tentar, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, ir, trocar } from '../nav/rota';
 import { ordemInicio, SECOES_INICIO } from '../tipos/modelos';
-import { Avatar, Chave, Confirmar, Folha, Linha, Segmentos, Topo } from '../componentes/Pecas';
+import { Avatar, Chave, Confirmar, Folha, Linha, Mais, Segmentos, Topo } from '../componentes/Pecas';
 import { BotaoTema, EscolherCor } from '../componentes/Aparencia';
 import { CampoSenha, CriarSenha } from '../componentes/Senha';
 import { ConfigurarPin, TecladoPin } from '../componentes/Pin';
@@ -20,27 +20,35 @@ import { cifrar, conferirPin, conferirSenha } from '../servicos/senha';
 import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
-import { diaDe, hoje, diaBonito } from '../servicos/datas';
+import { TutorialBackup } from '../componentes/Tutorial';
+import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
 import { WIDGETS } from '../servicos/widgets';
 import { android, apkPublicado, instalada, temNova, type Apk } from '../servicos/nativo';
 import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
 
-const AREAS: { id: string; nome: string; icone: NomeIcone }[] = [
-  { id: 'aparencia', nome: 'Aparência', icone: 'paleta' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'inicio', nome: 'Tela inicial', icone: 'inicio' },
-  { id: 'seguranca', nome: 'Segurança', icone: 'cadeado' }, { id: 'dados', nome: 'Backup', icone: 'dados' }, { id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' },
+type Area = { id: string; nome: string; icone: NomeIcone };
+const GRUPOS: { titulo: string; areas: Area[] }[] = [
+  { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }] },
+  { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
+  { titulo: 'Ravenhall', areas: [{ id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' }, { id: 'apps', nome: 'Nossos outros apps', icone: 'apps' }, { id: 'sobre', nome: 'Sobre', icone: 'info' }] },
 ];
+const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
 export function Ajustes({ area }: { area?: string }) {
-  const a = AREAS.find((x) => x.id === area);
-  if (!a) return <Indice />;
-  const Tela = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo }[a.id]!;
+  const a = GRUPOS.flatMap((g) => g.areas).find((x) => x.id === area); if (!a) return <Indice />;
+  const Tela = TELAS[a.id];
   return <main className="pagina ajustes-area"><Topo titulo={a.nome} reserva="/ajustes" /><Tela /></main>;
 }
 function Indice() {
-  const { perfil } = useEstado(), [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
+  const { perfil, ajustes, livros, seguranca } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), dias = ajustes.ultimoBackup ? diasEntre(diaDe(new Date(ajustes.ultimoBackup)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
+  const atrasado = livros.length > 0 && (dias < 0 || dias > 14), valores: Record<string, string> = {
+    aparencia: { sistema: 'Automática', claro: 'Clara', escuro: 'Escura' }[ajustes.tema], leitura: `${ajustes.metaDiaria} páginas por dia`, dados: dias < 0 ? 'Nunca feito' : dias === 0 ? 'Feito hoje' : dias === 1 ? 'Feito ontem' : `Há ${dias} dias`,
+    seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
+  };
   return (
     <main className="pagina ajustes"><header className="cabeca"><h1 className="titulo-pagina">Ajustes</h1><BotaoTema /></header>
-      <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><b>{perfil?.nome}</b><Icone n="lapis" t={20} /></button>
-      <nav className="areas" aria-label="Categorias">{AREAS.map((x) => <button key={x.id} className="cartao" aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><Icone n={x.icone} t={26} /><b>{x.nome}</b></button>)}</nav>
+      {!ajustes.viuBackup && <TutorialBackup />}
+      <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><span><b>{perfil?.nome}</b><small>{livros.length ? `${num(livros.length)} ${livros.length === 1 ? 'livro' : 'livros'}, ${num(lidas)} páginas lidas` : 'Estante vazia por enquanto'}</small></span><Icone n="lapis" t={20} /></button>
+      {GRUPOS.map((g) => <section key={g.titulo} className="menu-grupo" aria-label={g.titulo}><h2>{g.titulo}</h2><div className="cartao">{g.areas.map((x) => { const v = valores[x.id]; return <button key={x.id} className="menu-item" data-area={x.id} aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><span className="menu-icone"><Icone n={x.icone} t={21} /></span><b>{x.nome}</b>{v && <small className={x.id === 'dados' && atrasado ? 'alerta' : ''}>{v}</small>}<Icone n="seta" t={17} /></button>; })}</div></section>)}
       <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><button type="button" className="trocar-foto" aria-label={perfil?.foto ? 'Trocar foto' : 'Escolher foto'} onClick={() => arq.current?.click()}><Avatar tam={112} /><i><Icone n="foto" t={18} /></i></button>{perfil?.foto && <button type="button" className="botao texto perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover foto</button>}</div>
         <input ref={arq} type="file" hidden accept={TIPOS_IMAGEM} aria-label="Arquivo da foto" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void tentar(async () => { setFoto(await prepararImagem(f, 1000)); abrirFolha('foto'); }); }} />
         <label className="campo"><span>Nome</span><input value={nome} maxLength={30} onChange={(e) => setNome(e.currentTarget.value)} /></label><button className="botao cor" disabled={!nome.trim()}>Salvar</button></form></Folha>
@@ -52,7 +60,7 @@ const Quadro = ({ titulo, children }: { titulo?: string; children: ReactNode }) 
 function Aparencia() {
   const { ajustes } = useEstado();
   return <><EscolherCor />
-    <Quadro><Chave nome="Tema igual ao do celular" valor={ajustes.tema === 'sistema'} mudar={(v) => ajustar({ tema: v ? 'sistema' : ehEscuro(ajustes) ? 'escuro' : 'claro' })} /><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Castelo' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
+    <Quadro><Chave nome="Tema igual ao do celular" valor={ajustes.tema === 'sistema'} mudar={(v) => ajustar({ tema: v ? 'sistema' : ehEscuro(ajustes) ? 'escuro' : 'claro' })} /><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Ilustrado' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
       <div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
       <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
 }
@@ -111,15 +119,34 @@ function Aplicativo() {
   const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null), [apk, setApk] = useState<Apk | null>(null), [baixando, setBaixando] = useState(false), mb = apk ? `${Math.max(1, Math.round(apk.bytes / 1e6))} MB` : '';
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
   useEffect(() => { void apkPublicado().then(setApk); const f = () => setBaixando(false); addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
-  return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={92} height={92} /><Letreiro /><p>{CONFIG.slogan}</p></section>
-    <Quadro>{android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${apk.versao}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
+  return <><Quadro>{android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${apk.versao}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
       : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`APK ${apk.versao}, ${mb}`} fazer={() => abrirFolha('apk')} />
       : !instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}
       {android?.porWidget && <Linha icone="grade" nome="Widgets" ajuda="Para a tela inicial do celular" fazer={() => abrirFolha('widgets')} />}
+      <Linha icone="play" nome="Ver o tutorial de novo" fazer={() => void tentar(async () => { await ajustar({ novato: true, viuBackup: false }); trocar('/'); })} />
       <dl className="linha-bloco"><div><dt>Versão</dt><dd>{instalada?.nome ?? CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
     <Folha nome="widgets" titulo="Widgets"><div className="pilha escolha">{WIDGETS.map((w) => <button key={w.id} className="linha" onClick={() => { if (!android!.porWidget(w.id)) avisar('Segure um espaço vazio da tela inicial e escolha Widgets', 'erro'); }}><span className="linha-texto"><b>{w.nome}</b></span><Icone n="mais" t={20} /></button>)}</div></Folha>
     <Folha nome="apk" titulo="Ravenhall para Android"><div className="pilha"><ol className="passos"><li>Baixe e abra o arquivo.</li><li>Se o Android pedir, permita instalar deste navegador.</li>{livros.length > 0 && <li>O aplicativo começa vazio. Leve seus livros com um backup.</li>}</ol><a className="botao cor" href={`./ravenhall.apk?v=${apk?.codigo ?? 0}`} download={`ravenhall-${apk?.versao ?? ''}.apk`}><Icone n="baixar" t={20} />Baixar APK</a>{livros.length > 0 && <button className="botao vidro" onClick={() => trocar('/ajustes/dados')}>Fazer backup</button>}</div></Folha>
     <Folha nome="instalar" titulo="Instalar no celular"><ol className="passos"><li>Toque nos três pontos do navegador.</li><li>Escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.</li></ol></Folha></>;
+}
+const SITE = 'https://pauldavilafnc.github.io/';
+function OutrosApps() {
+  return <section className="cartao outro-app"><div className="outro-topo"><img src="./apps/joannes.webp" alt="" width={64} height={64} /><div><h2>Joannes</h2><p>Seu dinheiro, suas regras.</p></div></div>
+    <img className="outro-lobo" src="./apps/joannes-lobo.webp" alt="" loading="lazy" />
+    <p className="corrido">Controle financeiro pessoal. Você anota o que entra e o que sai, e ele acompanha saldo, contas, cartões, metas e vencimentos. Os dados ficam no seu aparelho.</p>
+    <div className="lado-a-lado"><a className="botao vidro" href={`${SITE}wolfin/apresentacao.html`} target="_blank" rel="noopener">Conhecer</a><a className="botao cor" href={`${SITE}wolfin/`} target="_blank" rel="noopener">Abrir</a></div></section>;
+}
+function Sobre() {
+  return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={104} height={104} /><Letreiro /><p>{CONFIG.slogan}</p><small>Versão {instalada?.nome ?? CONFIG.versao}</small></section>
+    <Quadro><dl className="linha-bloco"><div><dt>Criado por</dt><dd>{CONFIG.autor}</dd></div><div><dt>Desenvolvimento</dt><dd>Com auxílio de inteligência artificial</dd></div></dl></Quadro>
+    <Quadro titulo="Avisos importantes"><div className="avisos-sobre">
+      <Mais titulo="Seus dados"><p className="corrido">Livros, notas, fotos e progresso ficam só neste aparelho. Não há conta nem servidor, e ninguém mais tem acesso. Por isso, se o aplicativo for apagado ou o celular for perdido, só um backup traz tudo de volta.</p></Mais>
+      <Mais titulo="Livros e direitos autorais"><p className="corrido">O Ravenhall não vende nem fornece livros. Importe apenas arquivos que você tem o direito de usar. Capas, títulos e marcas pertencem aos seus autores e editoras.</p></Mais>
+      <Mais titulo="Internet"><p className="corrido">Só o Explorar, a busca por atualização e o download das músicas no site usam a internet. O Explorar envia o que você pesquisou à Open Library e à BrasilAPI. As informações dos livros vêm dessas bases e podem ter erros.</p></Mais>
+      <Mais titulo="Segurança"><p className="corrido">O PIN tranca a tela, mas não criptografa os dados do aparelho. O backup só fica protegido se você ligar “Proteger com senha”. Uma senha esquecida não pode ser recuperada por ninguém.</p></Mais>
+      <Mais titulo="Uso"><p className="corrido">O aplicativo é gratuito e oferecido como está. Ele é testado a cada versão, mas falhas podem acontecer: mantenha um backup em dia.</p></Mais>
+      <Mais titulo="Créditos e licenças"><p className="corrido">Leitura de PDF com PDF.js, da Mozilla (Apache 2.0). Fontes Manrope, Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3 (SIL Open Font License). Músicas em domínio público (CC0): RandomMind, Rafael Krux e Kevin MacLeod. Som de página: Kenney (CC0).</p></Mais></div></Quadro>
+    <p className="direitos">© {CONFIG.ano} {CONFIG.autor}. Todos os direitos reservados.</p></>;
 }
 function TrocarSenha({ exige, modo }: { exige: boolean; modo: 'trocar' | 'remover' }) {
   const { seguranca } = useEstado(), [ok, setOk] = useState(!exige), [s, setS] = useState(''), [ver, setVer] = useState(false), [erro, setErro] = useState(''), [indo, setIndo] = useState(false);
