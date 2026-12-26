@@ -7,7 +7,7 @@ export interface Situacao { lugar: Lugar; fim: boolean; inicio: boolean; salto: 
 interface Eventos { virou(): void; mover(s: Situacao): void; tocarCentro(): void; tocarMarca(id: string): void; link(href: string, s: number): void; fora(url: string): void; tamanho(passo: number): void }
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
-const suave = (t: number) => 1 - (1 - t) ** 3, vaiVem = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const suave = (t: number) => 1 - (1 - t) ** 3;
 const faz = (classe: string, pai?: HTMLElement) => { const e = document.createElement('div'); e.className = classe; pai?.append(e); return e; };
 /** Onde está a ponta da folha que a mão segura, e a altura em que ela foi pega. */
 interface Mao { x: number; y: number; g: number }
@@ -22,14 +22,14 @@ export const temRealce = !!Realce && !!realces;
  */
 export class Motor {
   private L = 0; private A = 0; private zoom = 1; private modo: 'pagina' | 'rolagem' = 'pagina';
-  private camadas = new Map<number, Camada>(); private copia: Camada | null = null; private aba: HTMLDivElement; private verso: { dentro: HTMLDivElement; folha: HTMLDivElement; luz: HTMLDivElement; fenda: HTMLDivElement; chave: string }; private T = 0; private H = 0; private mao: Mao | null = null; private rolo: HTMLDivElement;
+  private camadas = new Map<number, Camada>(); private copia: Camada | null = null; private aba: HTMLDivElement; private verso: { dentro: HTMLDivElement; folha: HTMLDivElement; luz: HTMLDivElement; fenda: HTMLDivElement; sombra: HTMLDivElement; chave: string; medida: string }; private T = 0; private H = 0; private mao: Mao | null = null; private rolo: HTMLDivElement;
   private s = 0; private p = 0; private ancora: Lugar = { s: 0, c: 0 }; private vez = 0; private quadro = 0; private animando = false; private fechado = false;
   private marcas: Marca[] = []; private achado: Trecho | null = null; private espera = 0; private pan = { x: 0, y: 0 }; private obs: ResizeObserver; private sinal = new AbortController(); private proprio = 0;
   readonly n: number;
 
   constructor(private palco: HTMLElement, private livro: LivroAberto, private prefs: PrefsLeitor, private ev: Eventos) {
     this.n = livro.formato === 'pdf' ? livro.indice.total : livro.indice.secoes.length;
-    this.aba = faz('aba'); this.aba.setAttribute('aria-hidden', 'true'); this.rolo = faz('rolo'); const fenda = faz('aba-fenda'), dentro = faz('aba-dentro', this.aba), folha = faz('aba-folha', dentro); faz('aba-sombra', dentro); this.verso = { dentro, folha, luz: faz('aba-luz'), fenda, chave: '' }; palco.replaceChildren(this.rolo, fenda, this.aba);
+    this.aba = faz('aba'); this.aba.setAttribute('aria-hidden', 'true'); this.rolo = faz('rolo'); const fenda = faz('aba-fenda'), dentro = faz('aba-dentro', this.aba), folha = faz('aba-folha', dentro); const sombra = faz('aba-sombra', dentro); this.verso = { dentro, folha, luz: faz('aba-luz'), fenda, sombra, chave: '', medida: '' }; palco.replaceChildren(this.rolo, fenda, this.aba);
     this.obs = new ResizeObserver(() => { const l = palco.clientWidth, a = palco.clientHeight; if (this.L && (l !== this.L || a !== this.A) && l && a) { clearTimeout(this.espera); this.espera = window.setTimeout(() => void this.refazer(), 120); } });
     this.obs.observe(palco); this.gestos();
     this.rolo.addEventListener('scroll', () => this.aoRolar(), { passive: true, signal: this.sinal.signal });
@@ -111,6 +111,8 @@ export class Motor {
     // carrega as seções ao lado quando o aparelho estiver parado
     const fazer = async () => {
       for (const k of [this.s + 1, this.s - 1]) if (k >= 0 && k < this.n) { await this.camada(k).pronta; if (v !== this.vez || this.fechado) return; await new Promise((r) => setTimeout(r, 30)); }
+      // deixa o verso da próxima folha pronto, para a virada começar na hora
+      const al = this.alvo(1); if (this.podeDobrar(al) && !this.animando && !this.mao) this.prepararVerso(1, al);
       this.camadas.forEach((c, k) => { if (Math.abs(k - this.s) > 1) { this.soltar(c); this.camadas.delete(k); } });
       if (this.prefs.virada === 'folhear' && this.livro.formato !== 'pdf') { if (this.copia && this.copia.s !== this.s) { this.soltar(this.copia); this.copia = null; } this.copia ??= this.nova(this.s); await this.copia.pronta; }
       if (v === this.vez && !this.animando) this.posicionar();
@@ -148,6 +150,11 @@ export class Motor {
     else { this.indexar(c); const a = this.letraDaPagina(c, p), b = p + 1 < c.n ? this.letraDaPagina(c, p + 1) : c.ini[c.ini.length - 1], r = this.margens().col === 1 ? this.faixa(c, a, b) : null; if (r) f.append(r.cloneContents()); }
     v.folha.replaceChildren(f, v.luz);
   }
+  /** Ao encostar o dedo, a página de baixo já vai sendo desenhada, escondida atrás da atual, para a virada começar lisa. */
+  private aquecer() {
+    const al = this.alvo(1), at = this.camadas.get(this.s); if (this.modo !== 'pagina' || this.animando || this.mao || !at || !this.podeDobrar(al)) return; const outra = al.s === this.s ? this.copia! : al.c;
+    at.el.style.zIndex = '1'; outra.el.style.cssText = 'visibility:visible;z-index:0;pointer-events:none'; const m = outra.mov.style; m.transformOrigin = '0 0'; m.width = px(this.L); m.height = px(this.A); m.transform = `translate3d(${px(-al.p * this.L)},0,0)`;
+  }
   private dobrar(d: 1 | -1, al: { c: Camada; s: number; p: number }, f: Mao) {
     this.mao = f; const at = this.camadas.get(this.s)!, outra = al.s === this.s ? this.copia! : al.c, cima = d > 0 ? at : outra, baixo = d > 0 ? outra : at, pc = d > 0 ? this.p : al.p, pb = d > 0 ? al.p : this.p, { L, A, T, H, verso: v } = this;
     const x = (L + f.x) / 2, y = (f.g + f.y) / 2, solto = Math.max(0, L - f.x), livre = Math.max(0, x);
@@ -159,12 +166,13 @@ export class Motor {
     this.camadas.forEach((c) => { if (c !== cima && c !== baixo) c.el.style.visibility = 'hidden'; }); if (this.copia && this.copia !== cima && this.copia !== baixo) this.copia.el.style.visibility = 'hidden';
     const fixo = (c: Camada) => { const m = c.mov.style; m.transformOrigin = '0 0'; m.width = px(L); m.height = px(A); };
     fixo(baixo); baixo.el.style.cssText = 'visibility:visible;z-index:0'; baixo.mov.style.transform = `translate3d(${px(-pb * L)},0,0)`;
-    const quadro = `inset:auto;left:0;top:0;width:${R}px;height:${2 * R}px;transform-origin:0 0;transform:${onde} translate(${-R}px,${-R}px)`;
-    fixo(cima); cima.el.style.cssText = `visibility:visible;z-index:1;${quadro}`; cima.mov.style.transform = `translate(${R}px,${R}px) ${volta} translate(${px(-x - pc * L)},${px(-y)})`;
-    this.aba.style.cssText = `visibility:visible;${quadro}`; v.dentro.style.transform = `translate(${R}px,${R}px) scaleX(-1) ${volta} translate(${px(-x)},${px(-y)})`; v.dentro.style.setProperty('--fl', px(L)); v.dentro.style.setProperty('--ft', px(-T)); v.dentro.style.setProperty('--fh', px(H));
+    // a página de cima acaba um tico antes da dobra, por baixo do verso, para a borda clara dela não aparecer
+    const quadro = (w: number) => `inset:auto;left:0;top:0;width:${w}px;height:${2 * R}px;transform-origin:0 0;transform:${onde} translate(${-R}px,${-R}px)`;
+    fixo(cima); cima.el.style.cssText = `visibility:visible;z-index:1;${quadro(R - 1.5)}`; cima.mov.style.transform = `translate(${R}px,${R}px) ${volta} translate(${px(-x - pc * L)},${px(-y)})`;
+    this.aba.style.cssText = `visibility:visible;${quadro(R)}`; v.dentro.style.transform = `translate(${R}px,${R}px) scaleX(-1) ${volta} translate(${px(-x)},${px(-y)})`; { const n = `${L} ${T} ${H}`; if (v.medida !== n) { v.medida = n; v.dentro.style.setProperty('--fl', px(L)); v.dentro.style.setProperty('--ft', px(-T)); v.dentro.style.setProperty('--fh', px(H)); } }
     const larg = Math.max(24, (L - x) * 1.12 + Math.abs(k) * H * .5), força = Math.min(1, solto / 70) * Math.min(1, Math.max(0, L + f.x) / 90);
     v.luz.style.transform = `translate(${px(x)},${px(y + T)}) rotate(${th.toFixed(5)}rad) translate(0,${-R}px) scale(${larg / 100},${(2 * R) / 100})`;
-    v.fenda.style.cssText = `visibility:visible;opacity:${força.toFixed(3)};height:${2 * R}px;transform:${onde} translate(0,${-R}px)`; v.dentro.style.setProperty('--fs', força.toFixed(3));
+    v.fenda.style.cssText = `visibility:visible;opacity:${força.toFixed(3)};height:${2 * R}px;transform:${onde} translate(-2px,${-R}px)`; v.sombra.style.opacity = força.toFixed(3);
   }
   private desenhar(d: 1 | -1, t: number) { this.posicionar(-d * t * this.L); }
   avancar(d: 1 | -1, de = 0) {
@@ -175,13 +183,15 @@ export class Motor {
     const fim = () => { this.animando = false; this.concluir = null; this.mao = null; this.s = al.s; if (al.c) { this.p = al.p; this.posicionar(); this.ancora = { s: this.s, c: this.letraDaPagina(al.c, this.p) }; this.avisar(false); this.vizinhos(++this.vez); } else void this.ir({ s: al.s, c: d > 0 ? 0 : 1e9 }).then(() => 0); };
     if (!al.c || this.prefs.virada === 'simples' || this.semMov()) { fim(); return; }
     if (this.podeDobrar(al)) { const mao = de ? this.mao : null; if (!mao) this.prepararVerso(d, al); this.levar(d, al, mao ?? this.ponta(d), this.ponta(d > 0 ? -1 : 1, mao?.g), !mao, fim); return; }
-    this.animar(de, 1, 240, (t) => this.desenhar(d, t), fim);
+    this.animar(de, 1, 200, (t) => this.desenhar(d, t), fim);
   }
   /** Leva a ponta da folha de um lugar a outro. Sem dedo, ela sobe um pouco no caminho, como quando a mão vira a página. */
   private levar(d: 1 | -1, al: { c: Camada; s: number; p: number }, a: Mao, b: Mao, arco: boolean, fim: () => void) {
-    const ms = arco ? 640 : Math.max(190, 560 * Math.abs(b.x - a.x) / (2 * this.L));
-    this.animar(0, 1, ms, (t) => this.dobrar(d, al, { x: a.x + (b.x - a.x) * t, y: a.y + (a.g - a.y) * t - (arco ? Math.sin(Math.PI * t) * this.A * .15 : 0), g: a.g }), fim, arco ? vaiVem : suave);
+    // depois do dedo, segue no embalo dele: gesto rápido, virada rápida
+    const falta = Math.abs(b.x - a.x), ms = arco ? 370 : Math.max(110, Math.min(300 * falta / (2 * this.L), this.embalo > .1 ? falta / this.embalo : 1e4)); this.embalo = 0;
+    this.animar(0, 1, ms, (t) => this.dobrar(d, al, { x: a.x + (b.x - a.x) * t, y: a.y + (a.g - a.y) * t - (arco ? Math.sin(Math.PI * t) * this.A * .15 : 0), g: a.g }), fim, suave);
   }
+  private embalo = 0;
   private concluir: (() => void) | null = null;
   private voltarAoLugar(d: 1 | -1, de: number) {
     const al = this.alvo(d), fim = () => { this.animando = false; this.concluir = null; this.mao = null; this.posicionar(); }; if (!de) { this.posicionar(); return; }
@@ -255,7 +265,7 @@ export class Motor {
     const texto = this.livro.formato !== 'pdf', selecionando = () => !!getSelection()?.toString();
     this.palco.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) { t = null; pinca = { d: dist(e), z: this.zoom, feito: 0, mx: (e.touches[0].clientX + e.touches[1].clientX) / 2, my: (e.touches[0].clientY + e.touches[1].clientY) / 2 }; if (!this.animando && this.modo === 'pagina') this.posicionar(); return; }
-      if (e.touches.length === 1) { if (this.animando) { cancelAnimationFrame(this.quadro); this.concluir?.(); } t = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now(), eixo: '', px: this.pan.x, py: this.pan.y, ux: e.touches[0].clientX, ut: performance.now(), vx: 0 }; }
+      if (e.touches.length === 1) { if (this.animando) { cancelAnimationFrame(this.quadro); this.concluir?.(); } t = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now(), eixo: '', px: this.pan.x, py: this.pan.y, ux: e.touches[0].clientX, ut: performance.now(), vx: 0 }; this.aquecer(); }
     }, { ...o, passive: true });
     this.palco.addEventListener('touchmove', (e) => {
       if (pinca && e.touches.length === 2) {
@@ -273,7 +283,7 @@ export class Motor {
     const soltou = (e: TouchEvent) => {
       if (pinca) { if (e.touches.length < 2) { const era = pinca; pinca = null; if (!texto && this.modo === 'rolagem') { const m = /scale\(([\d.]+)\)/.exec(this.rolo.style.transform); this.rolo.style.cssText = ''; if (m) { this.zoom = Math.max(1, Math.min(3, era.z * Number(m[1]))); const v = ++this.vez; this.soltarTudo(); void this.irPara(this.ancora, v, false); } } } return; }
       if (!t) return; const f = e.changedTouches[0], dx = f.clientX - t.x, ms = performance.now() - t.t, era = t; t = null;
-      if (this.modo === 'pagina' && era.eixo === 'x' && !selecionando()) { const d = dx < 0 ? 1 : -1, foi = Math.min(1, Math.abs(dx) / this.L); const volta = era.vx * d > .25 && performance.now() - era.ut < 120; if (e.type !== 'touchcancel' && !volta && (foi > .28 || (ms < 320 && Math.abs(dx) > 28))) this.avancar(d, this.prefs.virada === 'simples' ? 0 : foi); else this.voltarAoLugar(d, foi); }
+      if (this.modo === 'pagina' && era.eixo === 'x' && !selecionando()) { const d = dx < 0 ? 1 : -1, foi = Math.min(1, Math.abs(dx) / this.L); const volta = era.vx * d > .25 && performance.now() - era.ut < 120; if (e.type !== 'touchcancel' && !volta && (foi > .28 || (ms < 320 && Math.abs(dx) > 28))) { this.embalo = performance.now() - era.ut < 120 ? Math.abs(era.vx) : 0; this.avancar(d, this.prefs.virada === 'simples' ? 0 : foi); } else this.voltarAoLugar(d, foi); } else if (this.modo === 'pagina' && !this.animando && !this.mao && this.zoom <= 1) setTimeout(() => { if (!this.animando && !this.mao && !this.fechado) this.posicionar(); }, 60);
     };
     this.palco.addEventListener('touchend', soltou, o); this.palco.addEventListener('touchcancel', soltou, o);
     this.palco.addEventListener('click', (e) => {

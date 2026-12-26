@@ -5,7 +5,8 @@
  */
 export function repintarDepoisDeMudar(raiz: HTMLElement) {
   let espera = 0, par = false, primeira = 0;
-  const pintar = () => { espera = 0; primeira = 0; if (document.hidden) return; par = !par; raiz.style.backgroundColor = par ? 'rgb(0 0 0 / .004)' : 'rgb(40 0 40 / .004)'; };
+  const virando = () => { const a = document.querySelector<HTMLElement>('.aba'); return !!a && a.style.visibility === 'visible'; };
+  const pintar = () => { espera = 0; primeira = 0; if (document.hidden) return; if (virando()) { espera = window.setTimeout(pintar, 300); return; } par = !par; raiz.style.backgroundColor = par ? 'rgb(0 0 0 / .004)' : 'rgb(40 0 40 / .004)'; };
   // animação contínua não pode adiar para sempre
   const pedir = () => { const agora = performance.now(); primeira ||= agora; clearTimeout(espera); espera = window.setTimeout(pintar, agora - primeira > 900 ? 0 : 160); };
   raiz.style.minHeight = '100vh';
