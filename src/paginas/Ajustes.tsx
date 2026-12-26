@@ -45,7 +45,7 @@ function Indice() {
     seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
   };
   return (
-    <main className="pagina ajustes"><header className="cabeca"><h1 className="titulo-pagina">Ajustes</h1><BotaoTema /></header>
+    <main className="pagina ajustes"><Topo titulo="Ajustes"><BotaoTema /></Topo>
       {!ajustes.viuBackup && <TutorialBackup />}
       <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><span><b>{perfil?.nome}</b><small>{livros.length ? `${num(livros.length)} ${livros.length === 1 ? 'livro' : 'livros'}, ${num(lidas)} páginas lidas` : 'Estante vazia por enquanto'}</small></span><Icone n="lapis" t={20} /></button>
       {GRUPOS.map((g) => <section key={g.titulo} className="menu-grupo" aria-label={g.titulo}><h2>{g.titulo}</h2><div className="cartao">{g.areas.map((x) => { const v = valores[x.id]; return <button key={x.id} className="menu-item" data-area={x.id} aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><span className="menu-icone"><Icone n={x.icone} t={21} /></span><b>{x.nome}</b>{v && <small className={x.id === 'dados' && atrasado ? 'alerta' : ''}>{v}</small>}<Icone n="seta" t={17} /></button>; })}</div></section>)}

@@ -51,7 +51,7 @@ export function App() {
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
-    <Fundo><div className="casca"><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
+    <Fundo><div className={`casca${rota.caminho.startsWith('/ajustes') ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
       {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'explorar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
       <FaixaCronometro /><FolhasProgresso /><FolhaMeta /><Avisos /></Fundo>);
