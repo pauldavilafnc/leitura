@@ -47,14 +47,14 @@ function abrir(): Promise<IDBDatabase> {
 const pedido = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, falha) => { r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); });
 
 /** Executa tudo em uma única transação: ou grava tudo, ou não grava nada. */
-export async function transacao(lojas: readonly Loja[], escrever: (loja: (l: Loja) => IDBObjectStore) => void): Promise<void> {
+export async function transacao(lojas: readonly Loja[], escrever: (loja: (l: Loja) => IDBObjectStore) => void, fechar = false): Promise<void> {
   const db = await abrir();
   return new Promise((ok, falha) => {
     const tx = db.transaction([...lojas], 'readwrite');
     tx.oncomplete = () => ok();
     tx.onerror = () => falha(tx.error);
     tx.onabort = () => falha(tx.error ?? new Error('Gravação cancelada.'));
-    try { escrever((l) => tx.objectStore(l)); } catch (e) { tx.abort(); falha(e); }
+    try { escrever((l) => tx.objectStore(l)); if (fechar) tx.commit?.(); } catch (e) { tx.abort(); falha(e); }
   });
 }
 export async function ler<T>(loja: Loja, chave: string): Promise<T | undefined> {
@@ -65,4 +65,5 @@ export async function lerTodos<T>(loja: Loja): Promise<T[]> {
   const db = await abrir();
   return pedido(db.transaction(loja).objectStore(loja).getAll()) as Promise<T[]>;
 }
-export const gravarChave = (chave: string, valor: unknown) => transacao(['chaves'], (l) => { l('chaves').put(valor, chave); });
+/** Fecha a gravação na hora: vale mesmo se o aplicativo for fechado logo depois do toque. */
+export const gravarChave = (chave: string, valor: unknown) => transacao(['chaves'], (l) => { l('chaves').put(valor, chave); }, true);
