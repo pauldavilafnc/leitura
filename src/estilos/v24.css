@@ -61,3 +61,8 @@ dialog[data-espiando] [data-na-mao] { border-radius: 16px; background: var(--sup
 @media (max-height: 640px) { .passeio-cartao { gap: 8px; padding: 16px 16px 8px; } .passeio-corpo { gap: 6px; } .passeio-corpo .menu-icone { display: none; } .passeio-cartao.embaixo { bottom: calc(10px + var(--baixo)); } }
 /* dentro dos Ajustes a barra de baixo sai: volta pela seta ou pelo botão do celular */
 @media (max-width: 759px) { .sem-barra { --barra-alt: 0px; } .sem-barra > .nav { display: none; } }
+/* aplicativo: menos redesenho parcial, que solta quadrados coloridos em aparelhos simples (ver temas/repintar.ts) */
+:root[data-app] :is(.fundo, .com-selo) { will-change: transform; } :root[data-app] :is(.capa, .capa-gerada) { overflow: visible; } :root[data-app] :is(.capa img, .capa-gerada) { border-radius: inherit; }
+:root[data-app] :is(button.cartao, .item-capa, .menu-item):active { transform: none; opacity: 1; }
+/* o conteúdo que rola não passa por baixo do relógio do celular */
+:root[data-app] .casca::before { content: ''; position: fixed; z-index: 18; top: 0; left: 0; right: 0; height: var(--cima); background: var(--fundo); opacity: .94; pointer-events: none; }
