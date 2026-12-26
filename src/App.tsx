@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { avisar, mudarMetas, novoId, pegar, useEstado } from './estado/loja';
 import { fecharFolha, ir, trocar, useRota } from './nav/rota';
 import { SECOES } from './nav/secoes';
@@ -38,7 +38,8 @@ export function App() {
   useEffect(() => { if (e.fase === 'pronto') sincronizarLembretes(e.lembretes, e.sessoes, e.ajustes); }, [e.fase, e.lembretes, e.sessoes, e.ajustes]);
   useEffect(() => { if (e.fase === 'pronto') sincronizarWidgets(e); }, [e.fase, e.livros, e.sessoes, e.marcas, e.notas, e.ajustes]);
   useEffect(() => { const f = (x: Event) => { if ((x as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
-  useEffect(() => { if (android) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, []);
+  const dentro = e.fase === 'pronto' && !!e.perfil && !e.bloqueado, avisou = useRef(false);
+  useEffect(() => { if (android && dentro && !avisou.current && (avisou.current = true)) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, [dentro]);
   // cada tela lembra a posição de rolagem; a troca de folha não mexe nela
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => rolagens.set(c, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 
