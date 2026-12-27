@@ -23,6 +23,7 @@ import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
 import { TutorialBackup } from '../componentes/Tutorial';
 import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
+import { padraoDeLivros, type Padrao } from '../servicos/recebido';
 import { WIDGETS } from '../servicos/widgets';
 import { android, apkPublicado, instalada, temNova, type Apk } from '../servicos/nativo';
 import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
@@ -128,7 +129,13 @@ function SenhaBackup({ indo, pronto }: { indo: boolean; pronto: (s: string) => v
     <CampoSenha rotulo="Senha" valor={a} mudar={(v) => { setA(v); setErro(''); }} ver={ver} setVer={setVer} auto={seguranca ? 'current-password' : 'new-password'} />{!seguranca && <CampoSenha rotulo="Repita a senha" valor={b} mudar={(v) => { setB(v); setErro(''); }} ver={ver} />}
     <p className="erro-campo" role="alert">{erro}</p><button className="botao cor" disabled={indo || a.length < 4 || (!seguranca && !b)}>{indo ? 'Protegendo…' : 'Exportar'}</button></form>;
 }
+/** Como fazer os livros do celular abrirem aqui. O Android só deixa a própria pessoa escolher. */
+function AbrirAqui({ p }: { p: Padrao }) {
+  if (p.nosso) return <div className="pilha"><p className="folha-texto">Tudo certo: ao tocar em um livro nos arquivos do celular, ele abre no Ravenhall.</p><button className="botao cor" onClick={fecharFolha}>Pronto</button></div>;
+  return <div className="pilha"><ol className="passos">{p.nome && <li>Hoje quem abre é o <strong>{p.nome}</strong>. Toque no botão abaixo, entre em “Abrir por padrão” e limpe as preferências dele.</li>}<li>Volte aos seus arquivos e toque em um livro. O Android vai perguntar com qual aplicativo abrir.</li><li>Escolha <strong>Ravenhall</strong> e depois <strong>Sempre</strong>.</li></ol>{p.nome && <button className="botao cor" onClick={() => android!.ajustesDe!(p.pacote)}>Abrir ajustes do {p.nome}</button>}</div>;
+}
 function Aplicativo() {
+  const [padrao, setPadrao] = useState(padraoDeLivros); useEffect(() => { const f = () => setPadrao(padraoDeLivros()); addEventListener('android-volta', f); return () => removeEventListener('android-volta', f); }, []);
   const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null), [apk, setApk] = useState<Apk | null>(null), [baixando, setBaixando] = useState(false), mb = apk ? `${Math.max(1, Math.round(apk.bytes / 1e6))} MB` : '';
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
   useEffect(() => { void apkPublicado().then(setApk); const f = () => setBaixando(false); addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
@@ -136,8 +143,10 @@ function Aplicativo() {
       : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`APK ${apk.versao}, ${mb}`} fazer={() => abrirFolha('apk')} />
       : !instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}
       {android?.porWidget && <Linha icone="grade" nome="Widgets" ajuda="Para a tela inicial do celular" fazer={() => abrirFolha('widgets')} />}
+      {padrao && <Linha icone="livro" nome="Abrir livros do celular" ajuda={padrao.nosso ? 'Abrem no Ravenhall' : padrao.nome ? `Hoje abrem no ${padrao.nome}` : 'O Android pergunta toda vez'} fazer={() => abrirFolha('padrao')} />}
       <Linha icone="play" nome="Ver o tutorial de novo" fazer={() => void tentar(async () => { await ajustar({ novato: true, viuBackup: false }); trocar('/'); })} />
       <dl className="linha-bloco"><div><dt>Versão</dt><dd>{instalada?.nome ?? CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
+    {padrao && <Folha nome="padrao" titulo="Abrir livros aqui"><AbrirAqui p={padrao} /></Folha>}
     <Folha nome="widgets" titulo="Widgets"><div className="pilha escolha">{WIDGETS.map((w) => <button key={w.id} className="linha" onClick={() => { if (!android!.porWidget(w.id)) avisar('Segure um espaço vazio da tela inicial e escolha Widgets', 'erro'); }}><span className="linha-texto"><b>{w.nome}</b></span><Icone n="mais" t={20} /></button>)}</div></Folha>
     <Folha nome="apk" titulo="Ravenhall para Android"><div className="pilha"><ol className="passos"><li>Baixe e abra o arquivo.</li><li>Se o Android pedir, permita instalar deste navegador.</li>{livros.length > 0 && <li>O aplicativo começa vazio. Leve seus livros com um backup.</li>}</ol><a className="botao cor" href={`./ravenhall.apk?v=${apk?.codigo ?? 0}`} download={`ravenhall-${apk?.versao ?? ''}.apk`}><Icone n="baixar" t={20} />Baixar APK</a>{livros.length > 0 && <button className="botao vidro" onClick={() => trocar('/ajustes/dados')}>Fazer backup</button>}</div></Folha>
     <Folha nome="instalar" titulo="Instalar no celular"><ol className="passos"><li>Toque nos três pontos do navegador.</li><li>Escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.</li></ol></Folha></>;

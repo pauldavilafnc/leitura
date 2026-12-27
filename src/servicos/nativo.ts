@@ -10,6 +10,8 @@ interface Ponte {
   teclasVolume(ligar: boolean): void; digitalDisponivel(): boolean; pedirDigital(): void; widgets(json: string): void; widgetCapa(id: string, b64: string): void; porWidget(nome: string): boolean;
   /** Do APK 2.7 em diante. */
   buscar?(id: string, url: string, max: number): void; compartilhar?(titulo: string, texto: string): void;
+  /** Do APK 2.9 em diante. */
+  recebido?(): string; recebidoFeito?(n: number): void; padraoDeLivros?(): string; ajustesDe?(pacote: string): void;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;

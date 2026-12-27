@@ -92,13 +92,42 @@ public class Principal extends Activity {
         if (teste()) WebView.setWebContentsDebuggingEnabled(true);
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(baixou, f, Context.RECEIVER_EXPORTED); else registerReceiver(baixou, f);
-        abrir(b == null ? rotaDe(getIntent()) : b.getString("rota", ""));
+        // reaberto pela lista de recentes, o Android repete o pedido antigo: aí o livro não é aberto de novo
+        boolean livro = b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && receber(getIntent());
+        abrir(livro ? "#/abrindo" : b == null ? rotaDe(getIntent()) : b.getString("rota", ""));
     }
     /** Widgets e atalhos abrem ravenhall://abrir/caminho, que vira a rota #/caminho. */
     private static String rotaDe(Intent i) {
         Uri u = i == null ? null : i.getData();
         return u != null && "ravenhall".equals(u.getScheme()) && u.getEncodedPath() != null && u.getEncodedPath().length() > 1 ? "#" + u.getEncodedPath() : "";
     }
+    /* ---------- livro aberto por fora ---------- */
+    private final java.util.concurrent.ExecutorService copias = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private volatile String recebido = ""; private volatile int vezRecebido;
+    private File pastaRecebido() { return new File(getCacheDir(), "recebido"); }
+    private static String dados(String estado, int n, String nome, String tipo) { return "{\"estado\":\"" + estado + "\",\"n\":" + n + ",\"nome\":" + JSONObject.quote(nome) + ",\"tipo\":" + JSONObject.quote(tipo) + "}"; }
+    /** Copia o arquivo para dentro do aplicativo enquanto a permissão de leitura vale. A página busca a cópia em /recebido/n. */
+    @SuppressWarnings("deprecation") private boolean receber(Intent i) {
+        if (i == null) return false; Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+        if (u == null || !("content".equals(u.getScheme()) || "file".equals(u.getScheme()))) return false;
+        // o endereço vem de outro aplicativo: nunca pode apontar para os arquivos do próprio Ravenhall
+        if ("file".equals(u.getScheme()) && u.getPath() != null) { try { if (new File(u.getPath()).getCanonicalPath().contains(getPackageName())) return false; } catch (java.io.IOException e) { return false; } }
+        if (u.getAuthority() != null && u.getAuthority().startsWith(getPackageName())) return false;
+        final int n = ++vezRecebido; final String pedido = i.getType(); recebido = dados("copiando", n, "", "");
+        copias.execute(() -> {
+            String nome = "", tipo = "", r;
+            try {
+                if ("content".equals(u.getScheme())) { String t = getContentResolver().getType(u); tipo = t == null ? "" : t; try (android.database.Cursor c = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst() && c.getString(0) != null) nome = c.getString(0); } catch (Exception e) { /* sem nome: usa o fim do endereço */ } }
+                if (tipo.isEmpty() && pedido != null) tipo = pedido; if (nome.isEmpty() && u.getLastPathSegment() != null) nome = u.getLastPathSegment(); nome = nome.substring(nome.lastIndexOf('/') + 1); if (nome.isEmpty()) nome = "Livro";
+                File p = pastaRecebido(); p.mkdirs(); File[] velhos = p.listFiles(); if (velhos != null) for (File v : velhos) v.delete();
+                try (InputStream e = getContentResolver().openInputStream(u); OutputStream s = new FileOutputStream(new File(p, String.valueOf(n)))) { if (e == null) throw new java.io.IOException(); byte[] b = new byte[65536]; int k; while ((k = e.read(b)) > 0) s.write(b, 0, k); }
+                r = dados("pronto", n, nome, tipo);
+            } catch (Exception e) { r = dados("erro", n, nome, tipo); }
+            final String f = r; if (n != vezRecebido) return; recebido = f; runOnUiThread(() -> { if (!isDestroyed()) avisar("recebido", f); });
+        });
+        avisar("recebido", recebido); return true;
+    }
+
     private final java.util.concurrent.ExecutorService buscas = java.util.concurrent.Executors.newSingleThreadExecutor();
     private volatile boolean teclasVolume;
     /** Com a opção ligada e um livro aberto, os botões de volume viram a página em vez de mudar o som. */
@@ -109,7 +138,7 @@ public class Principal extends Activity {
         return true;
     }
     @Override protected void onNewIntent(Intent i) {
-        super.onNewIntent(i); setIntent(i);
+        super.onNewIntent(i); setIntent(i); if (receber(i)) return;
         String r = rotaDe(i); if (!r.isEmpty()) tela.evaluateJavascript("location.hash=" + JSONObject.quote(r), null);
     }
 
@@ -143,7 +172,7 @@ public class Principal extends Activity {
         float d = getResources().getDisplayMetrics().density;
         tela.evaluateJavascript(String.format(Locale.ROOT, "(function(e){if(!e)return;e.style.setProperty('--cima','%.1fpx');e.style.setProperty('--baixo','%.1fpx')})(document.documentElement)", cima / d, baixo / d), null);
     }
-    private void avisar(String nome, String json) { tela.evaluateJavascript("window.dispatchEvent(new CustomEvent('android-" + nome + "',{detail:" + json + "}))", null); }
+    private void avisar(String nome, String json) { if (tela != null) tela.evaluateJavascript("window.dispatchEvent(new CustomEvent('android-" + nome + "',{detail:" + json + "}))", null); }
 
     private class Cliente extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -153,6 +182,7 @@ public class Principal extends Activity {
             Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-cache");
             try {
                 if (c.contains("..")) throw new java.io.IOException();
+                if (c.matches("/recebido/\\d+")) return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, new FileInputStream(new File(pastaRecebido(), c.substring(10))));
                 InputStream e = getAssets().open("site" + c);
                 String t = tipo(c);
                 return new WebResourceResponse(t, t.startsWith("text/") || t.endsWith("json") ? "utf-8" : null, 200, "OK", h, e);
@@ -299,6 +329,17 @@ public class Principal extends Activity {
         @JavascriptInterface public boolean notificar(String titulo, String texto) { if (!"granted".equals(Principal.this.avisos())) return false; Lembretes.mostrar(Principal.this, titulo, texto); return true; }
         @JavascriptInterface public void lembretes(String json) { Lembretes.guardar(Principal.this, json); }
 
+        /** Livro que outro aplicativo mandou abrir, ou vazio. */
+        @JavascriptInterface public String recebido() { return recebido; }
+        @JavascriptInterface public void recebidoFeito(int n) { if (n != vezRecebido) return; recebido = ""; copias.execute(() -> new File(pastaRecebido(), String.valueOf(n)).delete()); }
+        /** Quem abre livros hoje, quando a pessoa já escolheu um aplicativo fixo. */
+        @JavascriptInterface public String padraoDeLivros() {
+            android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://livros/livro.epub"), "application/epub+zip"), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            String p = r == null || r.activityInfo == null ? "" : r.activityInfo.packageName; boolean fixo = !p.isEmpty() && !p.equals("android") && !r.activityInfo.name.contains("Resolver") && !r.activityInfo.name.contains("Chooser");
+            return "{\"nosso\":" + p.equals(getPackageName()) + ",\"nome\":" + JSONObject.quote(fixo ? String.valueOf(r.activityInfo.applicationInfo.loadLabel(getPackageManager())) : "") + ",\"pacote\":" + JSONObject.quote(fixo ? p : "") + "}";
+        }
+        /** Tela de ajustes do Android do aplicativo que abre livros hoje, onde fica "Abrir por padrão". */
+        @JavascriptInterface public void ajustesDe(String pacote) { if (pacote.matches("[\\w.]+")) runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pacote))); } catch (Exception e) { /* tela não existe neste aparelho */ } }); }
         @JavascriptInterface public void compartilhar(String titulo, String texto) {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto); if (!titulo.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, titulo);
             runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { /* nada para receber o texto */ } });

@@ -82,3 +82,5 @@ button.marca { width: 44px; height: 44px; margin-left: -11px; margin-right: -10p
 /* no navegador do Android, segurar o texto abre o painel de busca do Google embaixo; a página não consegue desligar, então a barra fica acima dele */
 @media (pointer: coarse) { :root:not([data-app]) .leitor-selecao { bottom: calc(104px + var(--baixo)); } } .leitor .leitor-selecao.em-cima { bottom: auto; top: calc(14px + var(--cima)); }
 .ia .ia-trecho { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; max-height: none; overflow: hidden; white-space: normal; } .ia-resposta small { color: var(--tinta2); }
+/* livro chegando do gerenciador de arquivos */
+.recebendo { z-index: 36; background: var(--fundo); color: var(--tinta); }
