@@ -253,6 +253,8 @@ export class Motor {
     for (const c of this.camadas.values()) if (c.cont.contains(r.startContainer)) { this.indexar(c); const a = this.letraEm(c, r.startContainer, r.startOffset), f = c.cont.contains(r.endContainer) ? this.letraEm(c, r.endContainer, r.endOffset) : c.ini[c.ini.length - 1]; const texto = g.toString().trim(); return f > a && texto ? { s: c.s, c: a, f, texto: texto.slice(0, 4000) } : null; }
     return null;
   }
+  /** O trecho escolhido está na parte de baixo da tela? Aí a barra de ferramentas vai para cima. */
+  selecaoEmbaixo(folga: number): boolean { const g = getSelection(); if (!g?.rangeCount) return false; const r = g.getRangeAt(0).getBoundingClientRect(); return r.bottom > innerHeight - folga && r.top > 190; }
   private letraEm(c: Camada, no: Node, o: number): number { const i = c.nos!.indexOf(no as Text); if (i >= 0) return c.ini[i] + o; const r = document.createRange(); r.selectNodeContents(c.cont); r.setEnd(no, o); return r.toString().length; }
   private letraNoPonto(x: number, y: number): Lugar | null {
     const r = document.caretRangeFromPoint?.(x, y); if (!r || r.startContainer.nodeType !== 3) return null;
