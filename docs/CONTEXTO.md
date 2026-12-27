@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 26/12/2026, versão 2.7.1.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 26/12/2026, versão 2.8.0.
 
 ## Links
 
@@ -43,6 +43,7 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 
 - Versão 2.5: folha de papel que acompanha o dedo nos dois eixos (dobra na mediatriz entre a ponta e a mão, em `motor.ts`), página pelos botões de volume (só no aplicativo), hifenização, prévia da página ao segurar uma opção do leitor, metas com − e +, tela inicial organizada arrastando.
 - Versão 2.4: seis widgets para a tela inicial do Android (três livros, um livro, continuar, meta, sequência, trecho), atalhos ao segurar o ícone, PIN de 4 ou 6 números, impressão digital, backup com senha, som de página, seis fundos sonoros, livro em 3D, fundo simples e fonte Manrope.
+- Assistente de IA (2.8): opcional, desligado até a pessoa colar a própria chave do Google Gemini em Ajustes. Seleção no leitor, botão IA: explicar, resumir, perguntar, guardar em Notas. `servicos/ia.ts` fala direto com o Gemini; a chave fica em `chaves/ia`, fora do backup e do repositório. Nunca embutir uma chave no aplicativo. Para a Play Store será preciso rever: os termos do Gemini proíbem uso por menores de 18 e, no Espaço Econômico Europeu, Suíça e Reino Unido, o plano grátis.
 - Versão 2.7.1: a folha que vira usa só camadas prontas (`will-change` em `leitor.css`); antes o texto era redesenhado a cada quadro. A página de baixo é aquecida ao encostar o dedo (`aquecer`), a duração segue o embalo do gesto e `repintar.ts` espera a virada acabar.
 - Notas (2.7): texto simples com marcas (`textoNota.ts`), lido em `TextoNota.tsx` e escrito na área de texto. Links mostram nome e logo, consultados no próprio site e guardados em `chaves/links` (`elos.ts`); no aplicativo a leitura é feita pela ponte `buscar`. Tarefas, listas, negrito, fixar, compartilhar e copiar.
 - Quadrados coloridos no Moto G06 (2.7): surgem no redesenho parcial, ao tocar. `temas/repintar.ts` pede desenho completo quando a tela sossega; fundo e capas têm camada própria. Não aconteceu no Android virtual em `testes/blocos.mjs`; depende de confirmação no aparelho.

@@ -1,3 +1,4 @@
+import { esquecerIA } from '../servicos/ia';
 import { useSyncExternalStore } from 'react';
 import type { Ajustes, Capa, Lembrete, Livro, Nota, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
 import { AJUSTES_PADRAO } from '../tipos/modelos';
@@ -209,6 +210,6 @@ export async function limparBiblioteca() {
 }
 export async function apagarTudo() {
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); guardarPendente(null); try { localStorage.removeItem('cronometro'); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
+  esquecerCapas(); esquecerIA(); guardarPendente(null); try { localStorage.removeItem('cronometro'); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
   aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

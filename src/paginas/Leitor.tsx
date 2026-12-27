@@ -15,6 +15,8 @@ import { paginasPorDia } from '../servicos/calculos';
 import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
+import { Assistente } from '../componentes/Assistente';
+import { useIA, type Contexto } from '../servicos/ia';
 import { Espiar } from '../componentes/Espiar';
 import { PainelLeitor } from '../componentes/PainelLeitor';
 import { Tinteiro } from '../componentes/Tinteiro';
@@ -121,6 +123,11 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   const nova = (p: Partial<Marca>): Marca => ({ id: novoId(), livroId: id, tipo: 'marcador', s: lugar.s, c: lugar.c, f: lugar.c, texto: '', nota: '', cor: 'amarelo', favorito: false, pagina, criadoEm: Date.now(), ...p });
   const marcar = () => void tentar(async () => { if (marcador) await excluirMarca(marcador.id); else { const t = (await livro.texto(lugar.s)).slice(lugar.c, lugar.c + 140).replace(/\s+/g, ' ').trim(); await salvarMarca(nova({ texto: t })); } });
   const destacar = (cor: CorDestaque, comentar = false) => void tentar(async () => { if (!sel) return; const m = nova({ tipo: 'destaque', s: sel.s, c: sel.c, f: sel.f, texto: sel.texto, cor, pagina: paginaDe(indice, formato, { s: sel.s, c: sel.c }) }); await salvarMarca(m); getSelection()?.removeAllRanges(); setSel(null); if (comentar) { setAberta(m.id); abrirFolha('marca'); } });
+  const temIA = useIA(), [ia, setIa] = useState<{ c: Contexto; pagina: number } | null>(null);
+  const abrirIA = () => void tentar(async () => {
+    if (!sel) return; const { s, c, texto } = sel, antes = (await livro.texto(s)).slice(Math.max(0, c - 700), c).replace(/\s+/g, ' ').trim(); let cp = ''; for (const i of indice.sumario) if (i.s < s || (i.s === s && i.c <= c)) cp = i.t; else break;
+    setIa({ c: { titulo: l.titulo, autor: l.autor, capitulo: cp, antes, trecho: texto }, pagina: paginaDe(indice, formato, { s, c }) }); getSelection()?.removeAllRanges(); setSel(null); abrirFolha('ia');
+  });
   const concluir = () => void tentar(async () => { await gravar(); await registrarProgresso(id, indice.total, 0); trocar(`/livro/${id}?f=festa&livro=${id}`); });
   const estilo = { '--l-fundo': papel.fundo, '--l-tinta': papel.tinta, '--l-fonte': FONTES.find((f) => f.id === prefs.fonte)!.css, '--l-tam': `${prefs.tamanho}px`, '--l-linhas': prefs.linhas, '--l-par': `${prefs.paragrafos}em`, '--l-alinhar': prefs.alinhar === 'justificado' ? 'justify' : 'left' } as Record<string, string | number>;
   const classes = ['leitor', noite && 'noite', !noite && prefs.papel !== 'claro' && 'tingido', prefs.textura && 'textura', prefs.grao && 'grao', prefs.sombra && 'sombra', prefs.amarelado && 'amarelado', prefs.folhas && 'folhas', prefs.hifen && 'hifen', menu && 'com-menu'].filter(Boolean).join(' ');
@@ -135,11 +142,12 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
         <div className="leitor-botoes">{indice.sumario.length > 0 && <button onClick={() => abrirFolha('sumario')}><Icone n="lista" />Índice</button>}<button onClick={() => abrirFolha('marcas')}><Icone n="lapis" />Marcas</button><button onClick={() => abrirFolha('visual')}><Icone n="paleta" />Visual</button>{temTelaCheia() && <button onClick={() => void alternarTelaCheia().catch(() => avisar('O navegador não permitiu a tela cheia', 'erro'))}><Icone n="cheia" />Tela cheia</button>}</div></footer>
       {volta && !sel && <button className="leitor-ficha" onClick={() => { const v = volta; setVolta(null); void motor.current?.ir(v); }}><Icone n="desfazer" t={18} />Voltar à página {num(paginaDe(indice, formato, volta))}</button>}
       {fim && l.status !== 'concluido' && !sel && !volta && <button className="leitor-ficha cheia" onClick={concluir}><Icone n="ok" t={18} />Marcar como concluído</button>}
-      {sel && <div className="leitor-selecao" role="toolbar" aria-label="Trecho selecionado">{temRealce && CORES_DESTAQUE.map((c) => <button key={c} className={`tinta-${c}`} aria-label={`Destacar em ${c}`} onPointerDown={(e) => e.preventDefault()} onClick={() => destacar(c)} />)}{temRealce && <button onPointerDown={(e) => e.preventDefault()} onClick={() => destacar('amarelo', true)}>Comentar</button>}<button onPointerDown={(e) => e.preventDefault()} onClick={async () => { try { await navigator.clipboard.writeText(sel.texto); avisar('Trecho copiado'); getSelection()?.removeAllRanges(); } catch { avisar('Não deu para copiar', 'erro'); } }}>Copiar</button></div>}
+      {sel && <div className={`leitor-selecao${temIA ? ' com-ia' : ''}`} role="toolbar" aria-label="Trecho selecionado">{temRealce && CORES_DESTAQUE.map((c) => <button key={c} className={`tinta-${c}`} aria-label={`Destacar em ${c}`} onPointerDown={(e) => e.preventDefault()} onClick={() => destacar(c)} />)}{temRealce && <button onPointerDown={(e) => e.preventDefault()} onClick={() => destacar('amarelo', true)}>Comentar</button>}<button onPointerDown={(e) => e.preventDefault()} onClick={async () => { try { await navigator.clipboard.writeText(sel.texto); avisar('Trecho copiado'); getSelection()?.removeAllRanges(); } catch { avisar('Não deu para copiar', 'erro'); } }}>Copiar</button>{temIA && <button className="sel-ia" aria-label="Perguntar à IA" onPointerDown={(e) => e.preventDefault()} onClick={abrirIA}><Icone n="faisca" t={19} />IA</button>}</div>}
 
       <Folha nome="sumario" titulo="Índice"><ol className="sumario">{indice.sumario.map((i, k) => <li key={k} style={{ paddingLeft: i.nivel * 18 }}><button className={i.t === cap ? 'atual' : ''} onClick={() => { fecharFolha(); setMenu(false); pular(i); }}><span>{i.t}</span><small>{num(paginaDe(indice, formato, i))}</small></button></li>)}</ol></Folha>
       <Folha nome="visual" titulo="Visual da leitura" className="baixa"><Espiar><PainelLeitor prefs={prefs} mudar={mudar} formato={formato} /><Chave nome="Só neste livro" ajuda="Desligado, vale para todos os livros" valor={!!doLivro} mudar={(v) => { setDoLivro(v ? prefs : null); refLivro.current = v ? prefs : null; void gravar(); }} /></Espiar></Folha>
       <Folha nome="busca" titulo="Buscar no livro"><Busca livro={livro} pagina={(r) => paginaDe(indice, formato, r)} ir={(r) => { fecharFolha(); setMenu(false); motor.current?.buscaAtiva(r); pular(r); }} /></Folha>
+      <Folha nome="ia" titulo="Assistente">{ia ? <Assistente contexto={ia.c} pagina={ia.pagina} livroId={id} /> : <p className="folha-texto">Selecione um trecho do livro para perguntar sobre ele.</p>}</Folha>
       <Folha nome="marcas" titulo="Marcas"><Marcas marcas={marcas} ir={(m) => { fecharFolha(); setMenu(false); pular(m); }} editar={(m) => { setAberta(m.id); abrirFolha('marca'); }} /></Folha>
       <Folha nome="marca" titulo={marca?.tipo === 'marcador' ? 'Página marcada' : 'Trecho destacado'}>{marca ? <EditarMarca key={marca.id} m={marca} /> : <p className="folha-texto">Essa marca não existe mais.</p>}</Folha>
     </main>);

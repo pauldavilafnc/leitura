@@ -20,6 +20,7 @@ import { cifrar, conferirPin, conferirSenha } from '../servicos/senha';
 import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
+import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
 import { TutorialBackup } from '../componentes/Tutorial';
 import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
 import { WIDGETS } from '../servicos/widgets';
@@ -28,11 +29,11 @@ import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREV
 
 type Area = { id: string; nome: string; icone: NomeIcone };
 const GRUPOS: { titulo: string; areas: Area[] }[] = [
-  { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }] },
+  { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }, { id: 'ia', nome: 'Assistente de IA', icone: 'faisca' }] },
   { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
   { titulo: 'Ravenhall', areas: [{ id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' }, { id: 'apps', nome: 'Nossos outros apps', icone: 'apps' }, { id: 'sobre', nome: 'Sobre', icone: 'info' }] },
 ];
-const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
+const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
 export function Ajustes({ area }: { area?: string }) {
   const a = GRUPOS.flatMap((g) => g.areas).find((x) => x.id === area); if (!a) return <Indice />;
   const Tela = TELAS[a.id];
@@ -40,7 +41,7 @@ export function Ajustes({ area }: { area?: string }) {
 }
 function Indice() {
   const { perfil, ajustes, livros, seguranca } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), dias = ajustes.ultimoBackup ? diasEntre(diaDe(new Date(ajustes.ultimoBackup)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
-  const atrasado = livros.length > 0 && (dias < 0 || dias > 14), valores: Record<string, string> = {
+  const atrasado = livros.length > 0 && (dias < 0 || dias > 14), ia = useIA(), valores: Record<string, string> = { ia: ia === undefined ? '' : ia ? 'Ligado' : 'Desligado',
     aparencia: { sistema: 'Automática', claro: 'Clara', escuro: 'Escura' }[ajustes.tema], leitura: `${ajustes.metaDiaria} páginas por dia`, dados: dias < 0 ? 'Nunca feito' : dias === 0 ? 'Feito hoje' : dias === 1 ? 'Feito ontem' : `Há ${dias} dias`,
     seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
   };
@@ -68,6 +69,18 @@ function Leitura() {
   const { ajustes } = useEstado(), l = ajustes.leitor, papel = l.papel === 'proprio' ? l : PAPEIS[l.papel];
   return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} por dia`} fazer={() => abrirFolha('meta')} /><Linha icone="sino" nome="Lembretes" fazer={() => ir('/lembretes')} /></Quadro>
     <Quadro><div className="linha-bloco"><div className="amostra" style={{ '--l-fundo': papel.fundo } as never}><p className="conteudo" style={{ '--l-tinta': papel.tinta, '--l-tam': `${l.tamanho}px`, '--l-linhas': l.linhas, '--l-fonte': FONTES.find((f) => f.id === l.fonte)!.css, '--l-alinhar': l.alinhar === 'justificado' ? 'justify' : 'left' } as never}>O corvo pousou na estante e escolheu, com calma, a próxima página.</p></div><PainelLeitor prefs={l} mudar={(p) => ajustar({ leitor: { ...l, ...p } })} /></div></Quadro></>;
+}
+function AjustesIA() {
+  const ligada = useIA(), [k, setK] = useState(''), [ok, setOk] = useState(false), [erro, setErro] = useState(''), [indo, setIndo] = useState(false);
+  if (ligada === undefined) return null;
+  const ligar = async () => { setErro(''); setIndo(true); try { await ligarIA(k); setK(''); avisar('Assistente ligado'); } catch (e) { setErro(e instanceof ErroIA ? e.message : 'Não consegui guardar a chave. Tente de novo.'); } finally { setIndo(false); } };
+  if (ligada) return <><Quadro><div className="linha-bloco"><b>Pronto para usar</b><p className="corrido">Dentro de um livro, segure o dedo no texto para selecionar um trecho e toque em <strong>IA</strong>. Dá para explicar, resumir ou perguntar.</p></div></Quadro>
+    <Quadro><Linha icone="lixo" nome="Desligar e apagar a chave" perigo fazer={() => void tentar(async () => { await desligarIA(); avisar('Assistente desligado'); })} /></Quadro><p className="nota-conta">Sua chave fica só neste aparelho e não entra no backup.</p></>;
+  return <><Quadro><div className="linha-bloco"><b>Tire dúvidas sobre o que está lendo</b><p className="corrido">Selecione um trecho do livro e peça para explicar, resumir ou pergunte algo. Usa o Google Gemini no plano grátis, com uma chave que é só sua.</p></div></Quadro>
+    <Quadro titulo="Como ligar"><div className="linha-bloco"><ol className="passos"><li>Abra o Google AI Studio e entre com sua conta Google.</li><li>Crie uma chave de API e copie. Não precisa de cartão: se pedirem pagamento, não ative.</li><li>Cole a chave aqui embaixo.</li></ol><a className="botao vidro" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Abrir o Google AI Studio</a></div></Quadro>
+    <form className="pilha" onSubmit={(e) => { e.preventDefault(); void ligar(); }}><label className="campo"><span>Chave do Gemini</span><input type="password" value={k} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => { setK(e.currentTarget.value); setErro(''); }} /></label>
+      <Quadro><Chave nome="Tenho 18 anos ou mais e aceito" ajuda="O trecho e as perguntas vão para o Google, que pode usar para melhorar os produtos dele e mostrar a revisores. Não envie nada pessoal." valor={ok} mudar={setOk} /></Quadro>
+      {erro && <p className="erro-campo" role="alert">{erro}</p>}<button className="botao cor" disabled={!k.trim() || !ok || indo}>{indo ? 'Testando a chave…' : 'Ligar assistente'}</button></form></>;
 }
 function TelaInicial() {
   const { ajustes } = useEstado(), ordem = ordemInicio(ajustes);
@@ -142,7 +155,7 @@ function Sobre() {
     <Quadro titulo="Avisos importantes"><div className="avisos-sobre">
       <Mais titulo="Seus dados"><p className="corrido">Livros, notas, fotos e progresso ficam só neste aparelho. Não há conta nem servidor, e ninguém mais tem acesso. Por isso, se o aplicativo for apagado ou o celular for perdido, só um backup traz tudo de volta.</p></Mais>
       <Mais titulo="Livros e direitos autorais"><p className="corrido">O Ravenhall não vende nem fornece livros. Importe apenas arquivos que você tem o direito de usar. Capas, títulos e marcas pertencem aos seus autores e editoras.</p></Mais>
-      <Mais titulo="Internet"><p className="corrido">Só o Explorar, os links das notas, a busca por atualização e o download das músicas no site usam a internet. Para mostrar o nome e a logo de um link, o aplicativo consulta aquele site. O Explorar envia o que você pesquisou à Open Library e à BrasilAPI. As informações dos livros vêm dessas bases e podem ter erros.</p></Mais>
+      <Mais titulo="Internet"><p className="corrido">Só o Explorar, os links das notas, o assistente de IA, a busca por atualização e o download das músicas no site usam a internet. Para mostrar o nome e a logo de um link, o aplicativo consulta aquele site. O Explorar envia o que você pesquisou à Open Library e à BrasilAPI. As informações dos livros vêm dessas bases e podem ter erros.</p></Mais>
       <Mais titulo="Segurança"><p className="corrido">O PIN tranca a tela, mas não criptografa os dados do aparelho. O backup só fica protegido se você ligar “Proteger com senha”. Uma senha esquecida não pode ser recuperada por ninguém.</p></Mais>
       <Mais titulo="Uso"><p className="corrido">O aplicativo é gratuito e oferecido como está. Ele é testado a cada versão, mas falhas podem acontecer: mantenha um backup em dia.</p></Mais>
       <Mais titulo="Créditos e licenças"><p className="corrido">Leitura de PDF com PDF.js, da Mozilla (Apache 2.0). Fontes Manrope, Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3 (SIL Open Font License). Músicas em domínio público (CC0): RandomMind, Rafael Krux e Kevin MacLeod. Som de página: Kenney (CC0).</p></Mais></div></Quadro>
