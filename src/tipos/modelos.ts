@@ -56,7 +56,7 @@ export type Agrupar = 'status' | 'genero' | 'autor';
 
 export type SecaoInicio = 'continuar' | 'trecho' | 'meta' | 'desafio' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
 export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
-  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'desafio', nome: 'Desafio' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
+  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'desafio', nome: 'Troféus' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
   { id: 'recentes', nome: 'Recentes' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade' },
 ];
 
@@ -88,9 +88,10 @@ export interface Desafio {
 }
 
 /** Avisos automáticos do celular. */
-export type TipoAviso = 'desafio' | 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
+export type TipoAviso = 'desafio' | 'plano' | 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
 export const TIPOS_AVISO: { id: TipoAviso; nome: string; ajuda: string }[] = [
-  { id: 'desafio', nome: 'Desafio de leitura', ajuda: 'O que ler hoje, metade do caminho e reta final' },
+  { id: 'desafio', nome: 'Semana e troféus', ajuda: 'Quando faltar pouco para a semana valer' },
+  { id: 'plano', nome: 'Plano de leitura', ajuda: 'Só para quem montou um plano em Metas' },
   { id: 'hora', nome: 'Hora de ler', ajuda: 'No horário em que você costuma ler, se a meta não foi cumprida' },
   { id: 'volta', nome: 'Saudade de você', ajuda: 'Um recado amigo depois de uns dias sem ler' },
   { id: 'sequencia', nome: 'Sequência em risco', ajuda: 'Quando faltar ler para manter os dias seguidos' },
@@ -166,5 +167,5 @@ export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
   secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0,
-  avisos: { ativos: true, tipos: { desafio: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
+  avisos: { ativos: true, tipos: { desafio: true, plano: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
 };

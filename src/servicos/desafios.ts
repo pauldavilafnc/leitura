@@ -1,17 +1,14 @@
 import type { Desafio, Dia, ItemDesafio, Livro, Sessao, TipoDesafio } from '../tipos/modelos';
+import { corrida, diasLidos, perfeitas, vezes, TROFEUS_SEMANAS, type Semana } from './jornada';
 import { paginasPorDia } from './calculos';
 import { diaDe, diasEntre, paraData, somarDias } from './datas';
 /**
- * Desafio: um prazo, um tempo de leitura por dia e uma lista de livros. Daqui saem as datas previstas, o que ler hoje,
- * se está no ritmo e quando o troféu é ganho. Nada depende de tela nem do banco.
+ * Plano de leitura (chamado de desafio até a 2.14, nome que ficou nos dados): um prazo, um tempo por dia e uma lista de livros.
+ * Daqui saem as datas previstas, o que ler hoje, se está no ritmo e quando ele foi cumprido. Os troféus não vêm daqui: ver jornada.ts. Nada depende de tela nem do banco.
  */
-export interface Tipo { id: TipoDesafio; nome: string; prazo: string; trofeu: string; /** a Pluma, o Tomo */ artigo: 'a' | 'o'; frase: string }
+export interface Tipo { id: TipoDesafio; nome: string; prazo: string }
 export const TIPOS: Tipo[] = [
-  { id: 'semana', nome: 'Semanal', prazo: '7 dias', trofeu: 'Pluma de Bronze', artigo: 'a', frase: 'Um empurrão para começar' },
-  { id: 'mes', nome: 'Mensal', prazo: '1 mês', trofeu: 'Lua de Prata', artigo: 'a', frase: 'Um ou dois livros, sem pressa' },
-  { id: 'trimestre', nome: 'Trimestral', prazo: '3 meses', trofeu: 'Tomo de Ouro', artigo: 'o', frase: 'Uma pilha que vira hábito' },
-  { id: 'semestre', nome: 'Semestral', prazo: '6 meses', trofeu: 'Cálice de Ametista', artigo: 'o', frase: 'Meio ano em boa companhia' },
-  { id: 'ano', nome: 'Anual', prazo: '1 ano', trofeu: 'Coroa de Ravenhall', artigo: 'a', frase: 'O maior de todos' },
+  { id: 'semana', nome: 'Uma semana', prazo: '7 dias' }, { id: 'mes', nome: 'Um mês', prazo: '30 dias' }, { id: 'trimestre', nome: 'Três meses', prazo: '90 dias' }, { id: 'semestre', nome: 'Seis meses', prazo: '180 dias' }, { id: 'ano', nome: 'Um ano', prazo: '365 dias' },
 ];
 export const tipoDe = (t: TipoDesafio) => TIPOS.find((x) => x.id === t)!;
 const MESES: Record<Exclude<TipoDesafio, 'semana'>, number> = { mes: 1, trimestre: 3, semestre: 6, ano: 12 };
@@ -101,10 +98,9 @@ export function conferir(ds: Desafio[], livros: Livro[], hoje: Dia): Desafio[] {
 }
 export const aberto = (d: Desafio, hoje: Dia) => !d.ganhoEm && hoje <= d.fim;
 export const abertos = (ds: Desafio[], hoje: Dia) => ds.filter((d) => aberto(d, hoje)).sort((a, b) => (a.fim < b.fim ? -1 : a.fim > b.fim ? 1 : b.criadoEm - a.criadoEm));
-export const ganhos = (ds: Desafio[], t: TipoDesafio) => ds.filter((d) => d.ganhoEm && d.tipo === t).length;
 
 /* ---------- conquistas ---------- */
-export type IdConquista = 'paginas' | 'livros' | 'sequencia' | 'horas' | 'trechos' | 'generos' | 'trofeus' | 'maratona' | 'coruja' | 'madrugador' | 'palavras' | 'folga' | 'colecao';
+export type IdConquista = 'paginas' | 'livros' | 'sequencia' | 'horas' | 'trechos' | 'generos' | 'trofeus' | 'maratona' | 'coruja' | 'madrugador' | 'palavras' | 'perfeita' | 'constante';
 export interface Conquista { id: IdConquista; nome: string; niveis: number[]; diz: (n: number) => string }
 const um = (n: number, s: string, p: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? s : p}`;
 export const CONQUISTAS: Conquista[] = [
@@ -114,21 +110,21 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'horas', nome: 'Horas de sossego', niveis: [5, 25, 100, 300], diz: (n) => `Somar ${n} horas de leitura` },
   { id: 'trechos', nome: 'Caçador de frases', niveis: [1, 25, 100, 300], diz: (n) => `Destacar ${um(n, 'trecho', 'trechos')}` },
   { id: 'generos', nome: 'Viajante de mundos', niveis: [2, 5, 10], diz: (n) => `Terminar livros de ${n} gêneros` },
-  { id: 'trofeus', nome: 'Guardião da estante', niveis: [1, 5, 12], diz: (n) => `Ganhar ${um(n, 'troféu', 'troféus')}` },
-  { id: 'colecao', nome: 'Coleção completa', niveis: [5], diz: () => 'Ter os cinco troféus diferentes' },
-  { id: 'folga', nome: 'Antes da hora', niveis: [1], diz: () => 'Vencer um desafio com um quarto do prazo sobrando' },
+  { id: 'trofeus', nome: 'Guardião da estante', niveis: [1, 3, 5], diz: (n) => `Ganhar ${um(n, 'troféu', 'troféus')}` },
+  { id: 'perfeita', nome: 'Semana perfeita', niveis: [1, 4, 12], diz: (n) => (n === 1 ? 'Ler os 7 dias de uma semana' : `Fazer ${n} semanas perfeitas`) },
+  { id: 'constante', nome: 'Sem pular semana', niveis: [4, 12, 26], diz: (n) => `Fazer ${n} semanas seguidas valerem` },
   { id: 'maratona', nome: 'Maratonista', niveis: [100], diz: (n) => `Ler ${n} páginas em um dia` },
   { id: 'coruja', nome: 'Coruja', niveis: [1], diz: () => 'Ler entre meia-noite e 4h' },
   { id: 'madrugador', nome: 'Primeira luz', niveis: [1], diz: () => 'Ler entre 5h e 7h' },
   { id: 'palavras', nome: 'Com suas palavras', niveis: [10], diz: (n) => `Escrever ${n} notas` },
 ];
-interface Fonte { livros: Livro[]; sessoes: Sessao[]; marcas: { tipo: string }[]; notas: unknown[]; desafios: Desafio[] }
+interface Fonte { livros: Livro[]; sessoes: Sessao[]; marcas: { tipo: string }[]; notas: unknown[]; semanas: Semana[] }
 /** Quanto a pessoa já tem de cada uma, sempre a partir dos registros reais. */
 export function medidas(e: Fonte): Record<IdConquista, number> {
-  const dias = paginasPorDia(e.sessoes), fins = e.livros.filter((l) => l.status === 'concluido'), g = e.desafios.filter((d) => d.ganhoEm); let maior = 0, n = 0, ant = ''; for (const d of [...dias.keys()].sort()) { n = ant && somarDias(ant, 1) === d ? n + 1 : 1; maior = Math.max(maior, n); ant = d; }
+  const dias = paginasPorDia(e.sessoes), fins = e.livros.filter((l) => l.status === 'concluido'); let maior = 0, n = 0, ant = ''; for (const d of [...dias.keys()].sort()) { n = ant && somarDias(ant, 1) === d ? n + 1 : 1; maior = Math.max(maior, n); ant = d; }
   const naHora = (a: number, b: number) => Number(e.sessoes.some((s) => { if (s.ate <= s.de) return false; const h = new Date(s.quando).getHours(); return h >= a && h < b; }));
   return { paginas: [...dias.values()].reduce((t, x) => t + x, 0), livros: fins.length, sequencia: maior, horas: Math.floor(e.sessoes.reduce((t, s) => t + s.minutos, 0) / 60), trechos: e.marcas.filter((m) => m.tipo === 'destaque').length,
-    generos: new Set(fins.map((l) => l.genero.trim().toLowerCase()).filter(Boolean)).size, trofeus: g.length, colecao: new Set(g.map((d) => d.tipo)).size, folga: Number(g.some((d) => diasEntre(d.ganhoEm!, d.fim) >= (diasEntre(d.inicio, d.fim) + 1) / 4)),
+    generos: new Set(fins.map((l) => l.genero.trim().toLowerCase()).filter(Boolean)).size, trofeus: TROFEUS_SEMANAS.reduce((t, x) => t + vezes(x.id, e.semanas.length), 0), perfeita: perfeitas(e.semanas, diasLidos(e.sessoes)), constante: corrida(e.semanas),
     maratona: Math.max(0, ...dias.values()), coruja: naHora(0, 4), madrugador: naHora(5, 7), palavras: e.notas.length };
 }
 export const chaveDe = (id: IdConquista, nivel: number) => `${id}-${nivel}`;

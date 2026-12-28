@@ -4,8 +4,8 @@ import { ir, rotaAtual, trocar, useRota, voltar } from '../nav/rota';
 import { SELECAO, type Escolhido } from '../dados/selecao';
 import { baixarCapa, detalhar, naBiblioteca, type Ficha } from '../servicos/catalogo';
 import { emQueDia, horaDeLer, horaEscrita } from '../servicos/avisos';
-import { diasEntre, hoje, nPaginas, num, tempoBonito } from '../servicos/datas';
-import { abertos, ateOndeDa, diasDeLeitura, fimDe, minutosPara, minutosQueCabem, planejar, TIPOS, tipoDe, velocidade } from '../servicos/desafios';
+import { diaBonito, diasEntre, hoje, nPaginas, num, tempoBonito } from '../servicos/datas';
+import { abertos, ateOndeDa, diasDeLeitura, fimDe, minutosPara, minutosQueCabem, planejar, TIPOS, velocidade } from '../servicos/desafios';
 import { DIAS, pedirPermissao, permissao } from '../servicos/lembretes';
 import type { Desafio, Dia, ItemDesafio, Livro, TipoDesafio } from '../tipos/modelos';
 import { Abas, Chave, Contador, Topo } from '../componentes/Pecas';
@@ -13,9 +13,8 @@ import { Capa } from '../componentes/Capa';
 import { CapaEscolhida } from '../componentes/CapaWeb';
 import { Icone } from '../componentes/Icone';
 import { Ordenar } from '../componentes/Ordenar';
-import { Trofeu } from '../componentes/Trofeu';
 
-/** Um livro no rascunho do desafio: da estante, ou uma sugestão que só entra nela quando o desafio começa. */
+/** Um livro no rascunho do plano: da estante, ou uma sugestão que só entra nela quando o plano é salvo. */
 interface Escolha { id: string; titulo: string; autor: string; paginas: number | null; /** Página atual. */ pos: number; de: number; /** Parar nesta página; nulo é o livro inteiro. */ ate: number | null; feito: Dia | null; novo?: Escolhido; ficha?: Ficha; buscando?: boolean }
 const GENEROS: { id: string; nome: string; meus: RegExp }[] = [
   { id: 'gotico', nome: 'Gótico', meus: /g[oó]tic/i }, { id: 'misterio', nome: 'Mistério', meus: /mist[eé]r|polic|suspense|thriller|crime/i }, { id: 'fantasia', nome: 'Fantasia', meus: /fanta|fic[cç][aã]o cient|sci/i }, { id: 'assustar', nome: 'Terror', meus: /terror|horror/i },
@@ -23,17 +22,17 @@ const GENEROS: { id: string; nome: string; meus: RegExp }[] = [
   { id: 'aprender', nome: 'Não ficção', meus: /n[aã]o.?fic|hist[oó]ria|ci[eê]nc|biogr|neg[oó]c|autoajuda|psico/i }, { id: 'curtos', nome: 'Curtos', meus: /conto|novela|poe/i },
 ];
 const doLivro = (l: Livro): Escolha => ({ id: l.id, titulo: l.titulo, autor: l.autor, paginas: l.paginas, pos: l.paginaAtual, de: l.paginaAtual, ate: null, feito: null });
-const PASSOS = ['Troféu', 'Tempo', 'Livros', 'Plano'];
+const PASSOS = ['Prazo', 'Tempo', 'Livros', 'Plano'];
 const embaralhar = <T,>(l: T[], n: number) => l.map((x, i) => ({ x, k: Math.imul(i + 1, 2654435761 ^ (n * 40503)) >>> 0 })).sort((a, b) => a.k - b.k).map((o) => o.x);
 
-export function MontarDesafio() {
+export function MontarPlano() {
   const { consulta } = useRota(), { livros, sessoes, desafios } = useEstado(), dia = hoje(), velho = desafios.find((d) => d.id === consulta.get('id')), base = velho ?? desafios.find((d) => d.id === consulta.get('de'));
   const [tipo, setTipo] = useState<TipoDesafio>(() => velho?.tipo ?? TIPOS.find((t) => t.id === consulta.get('t'))?.id ?? base?.tipo ?? (['mes', 'semana', 'trimestre', 'semestre', 'ano'] as const).find((t) => !abertos(desafios, dia).some((d) => d.tipo === t)) ?? 'mes'), [min, setMin] = useState(base?.minutos ?? 30), [dias, setDias] = useState<number[]>(base?.dias ?? [0, 1, 2, 3, 4, 5, 6]);
   const [l, setL] = useState<Escolha[]>(() => (base?.itens ?? []).flatMap((i): Escolha[] => { const x = livros.find((y) => y.id === i.livroId); return velho && i.feito ? [{ id: i.livroId, titulo: i.titulo, autor: i.autor, paginas: x?.paginas ?? i.ate, pos: i.ate, de: i.de, ate: i.ate, feito: i.feito }] : !x || x.status === 'concluido' ? [] : [{ ...doLivro(x), de: velho ? i.de : x.paginaAtual, ate: i.ate < (x.paginas ?? 0) ? i.ate : null }]; }));
   const [lembrar, setLembrar] = useState(velho ? velho.lembrar : horaEscrita(horaDeLer(sessoes).min)), [indo, setIndo] = useState(false), primeiro = velho || consulta.get('t') ? 1 : 0, passo = Math.min(3, Math.max(primeiro, Number(consulta.get('p')) || 0));
-  const inicio = velho?.inicio ?? dia, fim = velho?.fim ?? fimDe(tipo, dia), t = tipoDe(tipo), ocupados = abertos(desafios, dia).filter((d) => d.id !== velho?.id);
+  const inicio = velho?.inicio ?? dia, fim = velho?.fim ?? fimDe(tipo, dia), ocupados = abertos(desafios, dia).filter((d) => d.id !== velho?.id);
   const faltam = l.filter((x) => !x.feito), partes = faltam.map((x) => ({ id: x.id, de: x.pos, resta: Math.max(0, (x.ate ?? x.paginas ?? x.pos) - x.pos), porHora: velocidade(sessoes, x.novo ? undefined : x.id).porHora })), livre = diasDeLeitura(dia, fim, dias) * min, plano = planejar(partes, min, dias, dia), semPagina = faltam.some((x) => !x.paginas), v = velocidade(sessoes);
-  const ate = (n: number) => { const q = new URLSearchParams(rotaAtual().consulta); q.set('p', String(n)); ir('/desafio/novo?' + q.toString()); scrollTo(0, 0); };
+  const ate = (n: number) => { const q = new URLSearchParams(rotaAtual().consulta); q.set('p', String(n)); ir('/plano/novo?' + q.toString()); scrollTo(0, 0); };
   const mudar = (id: string, p: Partial<Escolha>) => setL((a) => a.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const comecar = async () => {
     setIndo(true); let id = '';
@@ -48,24 +47,24 @@ export function MontarDesafio() {
       }
       const d: Desafio = { id: velho?.id ?? novoId(), tipo, inicio, fim, minutos: min, dias, itens, lembrar, criadoEm: velho?.criadoEm ?? Date.now(), ganhoEm: null, visto: false }; await salvarDesafio(d); id = d.id;
     });
-    setIndo(false); if (!id) return; if (lembrar && permissao() === 'default') void pedirPermissao(); avisar(velho ? 'Desafio atualizado' : 'Desafio começou. Boa leitura!'); trocar(`/desafio/${id}`);
+    setIndo(false); if (!id) return; if (lembrar && permissao() === 'default') void pedirPermissao(); avisar(velho ? 'Plano atualizado' : 'Plano pronto. Boa leitura!'); trocar(`/plano/${id}`);
   };
   const pode = passo === 1 ? dias.length > 0 && min >= 5 : passo === 2 ? faltam.length > 0 && !semPagina && partes.some((p) => p.resta > 0) : true;
-  return <main className="pagina montar"><Topo titulo={velho ? 'Ajustar desafio' : 'Novo desafio'} reserva="/desafios"><span className="losangos" role="img" aria-label={`Etapa ${passo + 1 - primeiro} de ${4 - primeiro}: ${PASSOS[passo]}`}>{PASSOS.slice(primeiro).map((p, i) => <i key={p} className={i + primeiro === passo ? 'atual' : i + primeiro < passo ? 'feito' : ''} />)}</span></Topo>
-    {passo === 0 && <><h2 className="montar-titulo">Qual troféu você quer?</h2><div className="escolher-trofeu" role="radiogroup" aria-label="Troféu">{TIPOS.map((x) => { const o = ocupados.some((d) => d.tipo === x.id); return <button key={x.id} role="radio" aria-checked={tipo === x.id} disabled={o} className="cartao" onClick={() => setTipo(x.id)}><Trofeu tipo={x.id} parte={tipo === x.id && !o ? 1 : 0} tam={64} /><span><b>{x.trofeu}</b><small>{o ? 'Já em andamento' : `${x.nome}, ${x.prazo}`}</small></span>{tipo === x.id && !o && <Icone n="ok" />}</button>; })}</div></>}
-    {passo === 1 && <><Cabeca tipo={tipo} titulo="Quanto tempo por dia?" texto={`De hoje até ${emQueDia(fim, dia).replace(/^(em|no|na) /, '')}.`} />
+  return <main className="pagina montar"><Topo titulo={velho ? 'Ajustar plano' : 'Novo plano'} reserva="/lembretes"><span className="losangos" role="img" aria-label={`Etapa ${passo + 1 - primeiro} de ${4 - primeiro}: ${PASSOS[passo]}`}>{PASSOS.slice(primeiro).map((p, i) => <i key={p} className={i + primeiro === passo ? 'atual' : i + primeiro < passo ? 'feito' : ''} />)}</span></Topo>
+    {passo === 0 && <><h2 className="montar-titulo">Qual é o prazo?</h2><div className="cartao" role="radiogroup" aria-label="Prazo">{TIPOS.map((x) => { const o = ocupados.some((d) => d.tipo === x.id); return <button key={x.id} role="radio" aria-checked={tipo === x.id} disabled={o} className="linha prazo" onClick={() => setTipo(x.id)}><span className="linha-texto"><b>{x.nome}</b><small>{o ? 'Já tem um plano em andamento' : `Até ${diaBonito(fimDe(x.id, dia)).toLowerCase()}`}</small></span>{tipo === x.id && !o && <Icone n="ok" />}</button>; })}</div></>}
+    {passo === 1 && <><Cabeca titulo="Quanto tempo por dia?" texto={`De hoje até ${emQueDia(fim, dia).replace(/^(em|no|na) /, '')}.`} />
       <section className="cartao pilha"><Contador rotulo="Minutos por dia" valor={min} mudar={setMin} min={5} max={720} passos={[5]} /><div className="opcoes centro" role="group" aria-label="Sugestões de tempo">{[10, 15, 30, 45, 60].map((n) => <button key={n} aria-pressed={min === n} onClick={() => setMin(n)}>{n} min</button>)}</div>
         <div className="campo"><span>Dias em que você lê</span><div className="dias" role="group" aria-label="Dias da semana">{DIAS.map((d, i) => <button key={d} aria-pressed={dias.includes(i)} onClick={() => setDias(dias.includes(i) ? dias.filter((k) => k !== i) : [...dias, i].sort())}>{d}</button>)}</div></div></section>
       <p className="folha-texto centro">{dias.length ? <>São <b>{tempoBonito(livre)}</b> de leitura, perto de <b>{nPaginas(Math.round((livre / 60) * v.porHora))}</b>.</> : 'Escolha pelo menos um dia.'}<small className="explica">{v.base === 'padrao' ? `Conta com ${v.porHora} páginas por hora, até eu conhecer o seu ritmo.` : `Pelo seu ritmo, de ${num(v.porHora)} páginas por hora.`}</small></p></>}
-    {passo === 2 && <Livros l={l} setL={setL} mudar={mudar} livre={livre} usado={plano.total} porHora={v.porHora} cabeca={<Cabeca tipo={tipo} titulo="O que você vai ler?" />} />}
-    {passo === 3 && <><Cabeca tipo={tipo} titulo="Seu plano" texto={`${t.trofeu}, até ${emQueDia(fim, dia).replace(/^(em|no|na) /, '')}`} />
+    {passo === 2 && <Livros l={l} setL={setL} mudar={mudar} livre={livre} usado={plano.total} porHora={v.porHora} cabeca={<Cabeca titulo="O que você vai ler?" />} />}
+    {passo === 3 && <><Cabeca titulo="Seu plano" texto={`Até ${emQueDia(fim, dia).replace(/^(em|no|na) /, '')}`} />
       <section className="cartao plano"><Ordenar itens={faltam.map((x) => x.id)} nome={(id) => l.find((x) => x.id === id)!.titulo} mudar={(o) => setL([...l.filter((x) => x.feito), ...o.map((id) => l.find((x) => x.id === id)!)])}>{(id) => { const x = l.find((y) => y.id === id)!, p = plano.linhas.find((y) => y.id === id), livro = livros.find((y) => y.id === id), tarde = !p || p.fim > fim; return <div className="linha"><span className="mini-capa"><Capa livro={livro ?? { id: '', capa: 0, titulo: x.titulo, autor: x.autor }} /></span><span className="linha-texto"><b>{x.titulo}</b><small className={tarde ? 'tarde' : ''}>{p ? `Termina ${emQueDia(p.fim, dia)}` : 'Fica fora do prazo'}{x.ate ? `, na página ${num(x.ate)}` : ''}</small></span></div>; }}</Ordenar></section>
-      <Veredito fim={fim} dia={dia} plano={plano} livre={livre} min={min} dias={dias} partes={partes} ultimo={faltam[faltam.length - 1]} mudarMin={setMin} parar={(n) => mudar(faltam[faltam.length - 1].id, { ate: n })} mais={() => voltar('/desafios')} />
+      <Veredito fim={fim} dia={dia} plano={plano} livre={livre} min={min} dias={dias} partes={partes} ultimo={faltam[faltam.length - 1]} mudarMin={setMin} parar={(n) => mudar(faltam[faltam.length - 1].id, { ate: n })} mais={() => voltar('/lembretes')} />
       <section className="cartao"><Chave nome="Lembrete diário" ajuda="Com as páginas do dia, nos dias em que você lê" valor={!!lembrar} mudar={(x) => setLembrar(x ? horaEscrita(horaDeLer(sessoes).min) : '')} />{lembrar && <label className="campo"><span>Horário</span><input type="time" className="hora" value={lembrar} onChange={(e) => { if (e.currentTarget.value) setLembrar(e.currentTarget.value); }} /></label>}</section></>}
-    <div className="montar-pe">{passo < 3 ? <button className="botao cor" disabled={!pode || (passo === 0 && ocupados.some((d) => d.tipo === tipo))} onClick={() => ate(passo + 1)}>{passo === 2 && semPagina ? 'Falta o número de páginas' : 'Continuar'}</button> : <button className="botao cor" disabled={indo || !partes.some((p) => p.resta > 0) || semPagina} onClick={() => void comecar()}>{indo ? 'Preparando…' : velho ? 'Salvar' : 'Começar desafio'}</button>}</div>
+    <div className="montar-pe">{passo < 3 ? <button className="botao cor" disabled={!pode || (passo === 0 && ocupados.some((d) => d.tipo === tipo))} onClick={() => ate(passo + 1)}>{passo === 2 && semPagina ? 'Falta o número de páginas' : 'Continuar'}</button> : <button className="botao cor" disabled={indo || !partes.some((p) => p.resta > 0) || semPagina} onClick={() => void comecar()}>{indo ? 'Preparando…' : velho ? 'Salvar' : 'Salvar plano'}</button>}</div>
   </main>;
 }
-const Cabeca = ({ tipo, titulo, texto }: { tipo: TipoDesafio; titulo: string; texto?: string }) => <header className="montar-topo"><Trofeu tipo={tipo} parte={0} tam={58} /><div><h2>{titulo}</h2>{texto && <p>{texto}</p>}</div></header>;
+const Cabeca = ({ titulo, texto }: { titulo: string; texto?: string }) => <header className="montar-topo"><div><h2>{titulo}</h2>{texto && <p>{texto}</p>}</div></header>;
 
 /** Diz se cabe e, quando não cabe, oferece as saídas prontas. */
 function Veredito({ fim, dia, plano, livre, min, dias, partes, ultimo, mudarMin, parar, mais }: { fim: Dia; dia: Dia; plano: ReturnType<typeof planejar>; livre: number; min: number; dias: number[]; partes: { id: string; de: number; resta: number; porHora: number }[]; ultimo?: Escolha; mudarMin: (n: number) => void; parar: (n: number) => void; mais: () => void }) {

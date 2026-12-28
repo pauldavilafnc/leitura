@@ -1,5 +1,6 @@
 import { esquecerIA } from '../servicos/ia';
 import { useSyncExternalStore } from 'react';
+import { contarSemanas, diasLidos, novosTrofeus, proximo, type Jornada } from '../servicos/jornada';
 import { chaveDe as chaveConquista, conferir, medidas, novasConquistas, type Guardadas } from '../servicos/desafios';
 import type { Ajustes, Capa, Desafio, Lembrete, Livro, Nota, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
 import { AJUSTES_PADRAO } from '../tipos/modelos';
@@ -18,11 +19,11 @@ import { arrumarPrefs, type ArquivoLivro, type Leitura, type Marca } from '../le
 export interface Estado {
   fase: 'carregando' | 'pronto' | 'erro'; erro: string;
   perfil: Perfil | null; ajustes: Ajustes; seguranca: Seguranca | null; bloqueado: boolean;
-  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; /** Nível alcançado e o dia. */ conquistas: Guardadas; avisos: Aviso[];
+  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; jornada: Jornada; /** Nível alcançado e o dia. */ conquistas: Guardadas; avisos: Aviso[];
 }
 export interface Aviso { id: number; texto: string; tipo: 'ok' | 'erro'; acao?: { nome: string; fazer: () => void } }
 
-let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], conquistas: {}, avisos: [] };
+let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, conquistas: {}, avisos: [] };
 const ouvintes = new Set<() => void>();
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach((f) => f()); };
 export const pegar = () => estado;
@@ -50,14 +51,14 @@ export async function tentar(fazer: () => Promise<unknown>): Promise<boolean> {
 /* ---------- início ---------- */
 export async function iniciar() {
   try {
-    let feitos = 0; const conta = <T,>(p: Promise<T>) => p.then((x) => { encher(.5 + .4 * (++feitos / 10)); return x; }); encher(.5);
-    const [perfil, ajustes, seguranca, livros, sessoes, marcas, notas, lembretes, desafios, conquistas] = await Promise.all([
-      conta(ler<Perfil>('chaves', 'perfil')), conta(ler<Ajustes>('chaves', 'ajustes')), conta(ler<Seguranca>('chaves', 'seguranca')), conta(lerTodos<Livro>('livros')), conta(lerTodos<Sessao>('sessoes')), conta(lerTodos<Marca>('marcas')), conta(lerTodos<Nota>('notas')), conta(lerTodos<Lembrete>('lembretes')), conta(ler<Desafio[]>('chaves', 'desafios')), conta(ler<Guardadas>('chaves', 'conquistas')),
+    let feitos = 0; const conta = <T,>(p: Promise<T>) => p.then((x) => { encher(.5 + .4 * (++feitos / 11)); return x; }); encher(.5);
+    const [perfil, ajustes, seguranca, livros, sessoes, marcas, notas, lembretes, desafios, conquistas, jornada] = await Promise.all([
+      conta(ler<Perfil>('chaves', 'perfil')), conta(ler<Ajustes>('chaves', 'ajustes')), conta(ler<Seguranca>('chaves', 'seguranca')), conta(lerTodos<Livro>('livros')), conta(lerTodos<Sessao>('sessoes')), conta(lerTodos<Marca>('marcas')), conta(lerTodos<Nota>('notas')), conta(lerTodos<Lembrete>('lembretes')), conta(ler<Desafio[]>('chaves', 'desafios')), conta(ler<Guardadas>('chaves', 'conquistas')), conta(ler<Jornada>('chaves', 'jornada')),
     ]);
     const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
     if (!CORES.some((c) => c.id === aj.cor)) aj.cor = AJUSTES_PADRAO.cor; // cor que saiu do aplicativo
     aplicarTema(aj);
-    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes, desafios: desafios ?? [], conquistas: conquistas ?? {} });
+    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes, desafios: desafios ?? [], conquistas: conquistas ?? {}, jornada: jornada ?? { semanas: [], visto: 0 } });
   } catch (e) {
     console.error(e); aplicarTema(AJUSTES_PADRAO);
     mudar({ fase: 'erro', erro: 'O navegador não liberou o armazenamento local. Isso acontece em abas anônimas ou com o armazenamento cheio.' });
@@ -196,17 +197,25 @@ export function mudarMetas(diaria: number, semanal: number) {
 const gravarDesafios = async (desafios: Desafio[]) => { await gravarChave('desafios', desafios); mudar({ desafios }); };
 export const salvarDesafio = (d: Desafio) => gravarDesafios([...estado.desafios.filter((x) => x.id !== d.id), d]);
 export const excluirDesafio = (id: string) => gravarDesafios(estado.desafios.filter((x) => x.id !== id));
+/** A entrega do troféu foi vista. */
+export async function comemorar() { const jornada = { ...estado.jornada, visto: estado.jornada.semanas.length }; await gravarChave('jornada', jornada); mudar({ jornada }); }
 let conferindo: Promise<void> | null = null, primeira = true;
 /** Chamado quando livros ou leituras mudam: marca livros cumpridos, troféus e conquistas novas. Devolve o que é novidade para mostrar. */
 export function conferirConquistas(): Promise<string[]> {
   const f = async (): Promise<string[]> => {
-    const d = conferir(estado.desafios, estado.livros, hoje()); if (d !== estado.desafios) await gravarDesafios(d);
-    const n = novasConquistas(medidas(estado), estado.conquistas); if (!n.length) { primeira = false; return []; }
+    const o: string[] = [], d = conferir(estado.desafios, estado.livros, hoje()); if (d !== estado.desafios) { if (d.some((x, i) => x.ganhoEm && !estado.desafios[i].ganhoEm)) o.push('Plano de leitura cumprido!'); await gravarDesafios(d); }
+    const antes = estado.jornada, r = contarSemanas(diasLidos(estado.sessoes), antes.semanas, hoje());
+    if (JSON.stringify(r.semanas) !== JSON.stringify(antes.semanas)) {
+      const jornada = { ...antes, semanas: r.semanas, visto: Math.min(antes.visto, r.semanas.length) }; await gravarChave('jornada', jornada); mudar({ jornada });
+      // semana garantida sem troféu merece um aviso; com troféu, a entrega já é a festa
+      if (r.semanas.length === antes.semanas.length + 1 && !novosTrofeus(antes.semanas.length, r.semanas.length).length) { const p = proximo(r.semanas, r.atual, hoje()); o.push(`Esta semana valeu! ${p.faltam === 1 ? 'Falta 1' : `Faltam ${p.faltam}`} para ${p.t.artigo} ${p.t.trofeu}`); }
+    }
+    const n = novasConquistas(medidas({ ...estado, semanas: estado.jornada.semanas }), estado.conquistas); if (!n.length) { primeira = false; return o; }
     const inicio = primeira && !Object.keys(estado.conquistas).length && n.length > 1; primeira = false;
     const conquistas = { ...estado.conquistas }; for (const x of n) conquistas[chaveConquista(x.c.id, x.nivel)] = hoje(); await gravarChave('conquistas', conquistas); mudar({ conquistas });
     // quem já usava o aplicativo recebe tudo de uma vez, num aviso só
-    if (inicio) return [`Você já tem ${new Set(n.map((x) => x.c.id)).size} conquistas`];
-    const l = [...new Map(n.map((x) => [x.c.id, `Conquista: ${x.c.nome}`])).values()]; return l.length > 2 ? [`${l.length} conquistas novas`] : l;
+    if (inicio) return [...o, `Você já tem ${new Set(n.map((x) => x.c.id)).size} conquistas`];
+    const l = [...new Map(n.map((x) => [x.c.id, `Conquista: ${x.c.nome}`])).values()]; return [...o, ...(l.length > 2 ? [`${l.length} conquistas novas`] : l)];
   };
   const r = (conferindo ?? Promise.resolve()).then(f); conferindo = r.then(() => undefined, () => undefined); return r;
 }
@@ -219,7 +228,7 @@ const DE_LIVROS = ['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas
 export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
   // livros que vieram de um backup sem os arquivos: a ficha diz que tem, mas o arquivo não está aqui
   const faltam = new Set<string>(); if (modo === 'juntar') for (const a of b.arquivos) if (!(await ler<ArquivoLivro>('arquivos', a.id))) faltam.add(a.id);
-  const usar = modo === 'juntar' ? juntar(estado, b, faltam) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, notas: b.notas, lembretes: b.lembretes, desafios: b.desafios, conquistas: b.conquistas, novos: b.livros.length, atualizados: 0 };
+  const usar = modo === 'juntar' ? juntar(estado, b, faltam) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, notas: b.notas, lembretes: b.lembretes, desafios: b.desafios, conquistas: b.conquistas, jornada: b.jornada, novos: b.livros.length, atualizados: 0 };
   const comPerfil = modo === 'substituir' || !estado.perfil;
   const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? { ...b.ajustes, copiaCada: estado.ajustes.copiaCada, copiaLivros: estado.ajustes.copiaLivros, ultimaCopia: estado.ajustes.ultimaCopia } : estado.ajustes;
   if (modo === 'substituir') android?.esquecerCopias?.(); // as cópias do que está saindo não podem ser trocadas pelas novas
@@ -229,16 +238,16 @@ export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
     usar.livros.forEach((l) => { loja('livros').put(l); if (!l.capa) loja('capas').delete(l.id); });
     usar.capas.forEach((c) => loja('capas').put(c)); usar.sessoes.forEach((s) => loja('sessoes').put(s));
     usar.marcas.forEach((m) => loja('marcas').put(m)); usar.leituras.forEach((x) => loja('leituras').put(x)); usar.arquivos.forEach((a) => loja('arquivos').put(a));
-    if (perfil) loja('chaves').put(perfil, 'perfil'); loja('chaves').put(ajustes, 'ajustes'); loja('chaves').put(usar.desafios, 'desafios'); loja('chaves').put(usar.conquistas, 'conquistas');
+    if (perfil) loja('chaves').put(perfil, 'perfil'); loja('chaves').put(ajustes, 'ajustes'); loja('chaves').put(usar.desafios, 'desafios'); loja('chaves').put(usar.conquistas, 'conquistas'); loja('chaves').put(usar.jornada, 'jornada');
   });
   esquecerCapas();
   const [livros, sessoes, marcas, notas, lembretes] = await Promise.all([lerTodos<Livro>('livros'), lerTodos<Sessao>('sessoes'), lerTodos<Marca>('marcas'), lerTodos<Nota>('notas'), lerTodos<Lembrete>('lembretes')]);
-  aplicarTema(ajustes); mudar({ livros, sessoes, marcas, notas, lembretes, perfil, ajustes, desafios: usar.desafios, conquistas: usar.conquistas });
+  aplicarTema(ajustes); mudar({ livros, sessoes, marcas, notas, lembretes, perfil, ajustes, desafios: usar.desafios, conquistas: usar.conquistas, jornada: usar.jornada });
   return { novos: usar.novos, atualizados: usar.atualizados };
 }
 export async function limparBiblioteca() {
   android?.esquecerCopias?.();
-  // os troféus ganhos ficam; os desafios em andamento perderam os livros
+  // troféus e conquistas ficam; os planos em andamento perderam os livros
   const notas = estado.notas.map((n) => ({ ...n, livroId: null, pagina: null })), desafios = estado.desafios.filter((d) => d.ganhoEm);
   await transacao([...DE_LIVROS, 'notas', 'chaves'], (loja) => { DE_LIVROS.forEach((n) => loja(n).clear()); loja('chaves').delete('arquivosVistos'); loja('chaves').put(desafios, 'desafios'); notas.forEach((n) => loja('notas').put(n)); });
   esquecerCapas(); encerrar(); mudar({ livros: [], sessoes: [], marcas: [], notas, desafios });
@@ -247,5 +256,5 @@ export async function apagarTudo() {
   android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
   esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
-  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
+  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

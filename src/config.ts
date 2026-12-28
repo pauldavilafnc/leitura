@@ -3,7 +3,7 @@ export const CONFIG = {
   nome: 'Ravenhall',
   slogan: 'Um refúgio para leitores.',
   descricao: 'Um refúgio para leitores: sua biblioteca, seu progresso e suas anotações, guardados no seu aparelho.',
-  versao: '2.14.0',
+  versao: '2.15.0',
   autor: 'Paul D’Ávila',
   /** Vira sozinho à meia-noite de 1º de janeiro, pelo relógio do aparelho. Nunca mostra menos que o ano de criação. */
   get ano() { return Math.max(2026, new Date().getFullYear()); },

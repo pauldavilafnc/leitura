@@ -3,8 +3,9 @@ import { avisar, excluirLembrete, novoId, salvarLembrete, tentar, useEstado } fr
 import { abrirFolha, fecharFolha, ir } from '../nav/rota';
 import type { Lembrete } from '../tipos/modelos';
 import { arquivoAgenda, DIAS, linkAgenda, proxima, resumoDias } from '../servicos/lembretes';
+import { andamento } from '../servicos/desafios';
 import { paginasNaSemana, paginasPorDia } from '../servicos/calculos';
-import { hoje, num } from '../servicos/datas';
+import { diaBonito, hoje, num } from '../servicos/datas';
 import { salvarArquivo } from '../servicos/aparelho';
 import { Cabeca, Folha } from '../componentes/Pecas';
 import { Tinteiro } from '../componentes/Tinteiro';
@@ -12,18 +13,19 @@ import { Permissao } from '../componentes/Permissao';
 import { Icone } from '../componentes/Icone';
 
 export function Metas() {
-  const { lembretes, sessoes, ajustes } = useEstado(), [ed, setEd] = useState<Lembrete | null>(null), dias = paginasPorDia(sessoes), dia = dias.get(hoje()) ?? 0, semana = paginasNaSemana(dias);
+  const { lembretes, sessoes, ajustes, livros, desafios } = useEstado(), planos = [...desafios].sort((a, b) => (a.fim < b.fim ? 1 : -1)), [ed, setEd] = useState<Lembrete | null>(null), dias = paginasPorDia(sessoes), dia = dias.get(hoje()) ?? 0, semana = paginasNaSemana(dias);
   const abrir = (l?: Lembrete) => { setEd(l ?? { id: novoId(), titulo: 'Hora de ler', hora: '21:00', dias: [0, 1, 2, 3, 4, 5, 6], ativo: true, avisadoEm: null, criadoEm: Date.now() }); abrirFolha('lembrete'); };
   const ordem = [...lembretes].sort((a, b) => a.hora.localeCompare(b.hora));
   return (
     <main className="pagina metas"><Cabeca titulo="Metas" />
       <button className="cartao metas-topo" aria-label="Mudar metas" onClick={() => abrirFolha('meta')}><Tinteiro nivel={dia / ajustes.metaDiaria} tam={104} /><span className="metas-num"><strong>{num(dia)}<i> de {num(ajustes.metaDiaria)} hoje</i></strong>{ajustes.metaSemanal ? <><strong>{num(semana)}<i> de {num(ajustes.metaSemanal)} na semana</i></strong><span className="barra" role="progressbar" aria-label="Meta da semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.floor((semana / ajustes.metaSemanal) * 100))}><span style={{ transform: `scaleX(${Math.min(1, semana / ajustes.metaSemanal)})` }} /></span></> : <strong>{num(semana)}<i> na semana</i></strong>}</span><Icone n="lapis" t={18} /></button>
-      <button className="cartao linha para-desafios" onClick={() => ir('/desafios')}><span className="linha-icone"><Icone n="trofeu" t={20} /></span><span className="linha-texto"><b>Desafios</b><small>Troféus e conquistas</small></span><Icone n="seta" t={18} /></button>
       <header className="titulo-linha"><h2>Lembretes</h2><button className="redondo cheio" aria-label="Novo" onClick={() => abrir()}><Icone n="mais" /></button></header>
       {ordem.length ? <ul className="cartao lista-lembretes">{ordem.map((l) => { const p = proxima(l); return <li key={l.id} className={l.ativo ? '' : 'parado'}><button className="lembrete" onClick={() => abrir(l)}><strong>{l.hora}</strong><span><b>{l.titulo}</b><small>{p ? resumoDias(l.dias) : 'Desligado'}</small></span></button><button role="switch" aria-checked={l.ativo} aria-label={`${l.titulo}, ${l.hora}`} className="so-chave" onClick={() => void tentar(() => salvarLembrete({ ...l, ativo: !l.ativo }))}><span className="chave" /></button></li>; })}</ul>
         : <div className="nada"><p>Nenhum lembrete.</p></div>}
       {ordem.length > 0 && <Permissao />}
       <button className="botao texto" onClick={() => ir('/ajustes/avisos')}>Outras notificações</button>
+      <header className="titulo-linha"><h2>Plano de leitura</h2><button className="redondo cheio" aria-label="Novo plano" onClick={() => ir('/plano/novo')}><Icone n="mais" /></button></header>
+      {planos.length ? <ul className="cartao planos">{planos.map((d) => { const a = andamento(d, livros, sessoes, hoje()); return <li key={d.id}><button className="linha" onClick={() => ir(`/plano/${d.id}`)}><span className="linha-texto"><b>{d.itens.length === 1 ? d.itens[0].titulo : `${d.itens.length} livros`}</b><small>{d.ganhoEm ? 'Cumprido' : a.situacao === 'encerrado' ? 'Prazo encerrado' : `Até ${diaBonito(d.fim).toLowerCase()}`}</small></span><b>{Math.floor(a.parte * 100)}%</b><Icone n="seta" t={18} /></button></li>; })}</ul> : <p className="folha-texto">Quer terminar certos livros até uma data? Monte um plano e veja quanto ler por dia.</p>}
       <Folha nome="lembrete" titulo={ed && lembretes.some((l) => l.id === ed.id) ? 'Editar lembrete' : 'Novo lembrete'}>{ed ? <Editar key={ed.id} l={ed} existe={lembretes.some((l) => l.id === ed.id)} /> : <p className="folha-texto">Escolha um lembrete na lista.</p>}</Folha>
     </main>);
 }

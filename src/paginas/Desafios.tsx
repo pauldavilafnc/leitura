@@ -1,39 +1,52 @@
 import { useState } from 'react';
 import { useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, ir, rotaAtual, trocar, useRota } from '../nav/rota';
-import { hoje, diaBonito, nPaginas, num } from '../servicos/datas';
-import { abertos, andamento, chaveDe, CONQUISTAS, ganhos, medidas, nivelDe, TIPOS, tipoDe, type Andamento, type Conquista } from '../servicos/desafios';
-import type { Desafio, TipoDesafio } from '../tipos/modelos';
+import { emQueDia } from '../servicos/avisos';
+import { ultimoLido } from '../servicos/calculos';
+import { hoje, diaBonito, num, paraData, somarDias } from '../servicos/datas';
+import { chaveDe, CONQUISTAS, medidas, nivelDe, type Conquista } from '../servicos/desafios';
+import { contarSemanas, diasLidos, ganhoEm, PRECISA, proximo, ritmoDaSemana, TROFEUS_SEMANAS, trofeuDe, vezes, type Atual } from '../servicos/jornada';
+import type { Dia, TipoDesafio } from '../tipos/modelos';
+import { mandarTrofeu } from '../componentes/Entrega';
 import { Abas, Cabeca, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Trofeu } from '../componentes/Trofeu';
 import { Medalha } from '../componentes/Medalha';
+import { tentar } from '../estado/loja';
 
-export const faltam = (n: number) => (n <= 1 ? 'Último dia' : `Faltam ${num(n)} dias`);
-/** Uma frase honesta sobre o ritmo. */
-export function ritmoEmTexto(a: Andamento, d: Desafio): string {
-  return a.situacao === 'folga' ? 'Você está adiantado' : a.situacao === 'ritmo' ? 'No ritmo certo' : a.situacao === 'apertado' ? `Um pouco atrás: ${num(a.precisa)} min por dia resolvem` : a.situacao === 'dificil' ? 'Ficou apertado. Vale ajustar os livros' : a.situacao === 'encerrado' ? 'O prazo terminou' : `${tipoDe(d.tipo).trofeu} na estante`;
+const semanas = (n: number) => `${num(n)} ${n === 1 ? 'semana' : 'semanas'}`;
+/** Semanas, semana aberta e próximo troféu, sempre em dia com as leituras. */
+export function useJornada() { const { sessoes, jornada } = useEstado(), dia = hoje(), dias = diasLidos(sessoes), r = contarSemanas(dias, jornada.semanas, dia); return { ...r, p: proximo(r.semanas, r.atual, dia), dia }; }
+/** Título e frase da semana: o que falta e até quando. */
+export function dizerSemana(a: Atual | null, dia: Dia): [string, string] {
+  if (!a) return ['Leia hoje e sua semana começa', `Com ${PRECISA} dias de leitura em 7, ela vale.`]; const r = ritmoDaSemana(a, dia), fecha = emQueDia(a.fim, dia);
+  if (a.vale) return a.lidos.length === 7 ? ['Semana perfeita!', 'Você leu todos os dias.'] : ['Esta semana já vale!', dia === a.fim ? 'Amanhã começa outra.' : a.lidos.length + r.restam === 7 ? 'Lendo todos os dias, ela vira perfeita.' : `A próxima começa ${emQueDia(somarDias(a.fim, 1), dia)}.`];
+  const f = r.falta === 1 ? 'Falta 1 dia de leitura' : `Faltam ${r.falta} dias de leitura`;
+  if (!r.possivel) return ['Esta semana não vai somar', `Sem problema, nada se perde. A próxima começa ${emQueDia(somarDias(a.fim, 1), dia)}.`];
+  return [r.decide && !r.leuHoje ? 'Hoje decide a semana' : f, r.decide && !r.leuHoje ? `${f}, e ela fecha ${fecha}.` : `A semana fecha ${fecha}.`];
 }
-export function CartaoDesafio({ d, a }: { d: Desafio; a: Andamento }) {
-  const t = tipoDe(d.tipo), h = a.hoje, ok = !!h && h.lidas >= h.paginas;
-  return <button className="cartao desafio" onClick={() => ir(`/desafio/${d.id}`)} aria-label={`Desafio ${t.nome.toLowerCase()}, ${Math.floor(a.parte * 100)}% completo`}>
-    <Trofeu tipo={d.tipo} parte={a.parte} tam={92} /><span className="desafio-texto"><small>Desafio {t.nome.toLowerCase()}</small><b>{t.trofeu}</b><span className="barra" aria-hidden="true"><span style={{ transform: `scaleX(${a.parte})` }} /></span>
-      <span className="desafio-hoje">{h ? (h.livre ? 'Hoje é seu dia livre' : ok ? 'Leitura de hoje feita' : `Hoje: ${nPaginas(h.paginas - h.lidas)}`) : ''}</span><small>{faltam(a.faltamDias)}</small></span></button>;
+export function DiasDaSemana({ a, dia }: { a: Atual | null; dia: Dia }) {
+  const ini = a?.inicio ?? dia; return <ol className={`sete${a?.lidos.length === 7 ? ' perfeita' : ''}`} aria-label={`${a?.lidos.length ?? 0} de ${PRECISA} dias de leitura`}>{[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = somarDias(ini, n), leu = !!a?.lidos.includes(d); return <li key={d} className={`${leu ? 'leu' : d < dia ? 'foi' : ''}${d === dia ? ' hoje' : ''}`} aria-label={`${diaBonito(d)}: ${leu ? 'leu' : d < dia ? 'não leu' : 'em aberto'}`}><span aria-hidden="true">{'DSTQQSS'[paraData(d).getDay()]}</span><i aria-hidden="true">{leu && <Icone n="ok" t={17} />}</i></li>; })}</ol>;
+}
+/** Cartão da tela inicial. */
+export function CartaoTrofeu() {
+  const { atual, p, dia } = useJornada(), [t, s] = dizerSemana(atual, dia);
+  return <button className="cartao desafio" onClick={() => ir('/desafios')} aria-label={`${p.t.trofeu}, ${p.feitas} de ${semanas(p.t.semanas)}. ${t}`}><Trofeu tipo={p.t.id} parte={p.parte} tam={78} /><span className="desafio-texto"><b>{t}</b><small>{s}</small><DiasDaSemana a={atual} dia={dia} /></span></button>;
 }
 export function Desafios() {
-  const e = useEstado(), { desafios, livros, sessoes, conquistas } = e, { consulta } = useRota(), aba = consulta.get('aba') === 'conquistas' ? 'conquistas' : 'desafios', dia = hoje(), vivos = abertos(desafios, dia), [tipo, setTipo] = useState<TipoDesafio>('semana'), [cq, setCq] = useState<Conquista | null>(null);
+  const e = useEstado(), { conquistas, livros, sessoes, perfil } = e, { semanas: feitas, atual, p, dia } = useJornada(), { consulta } = useRota(), aba = consulta.get('aba') === 'conquistas' ? 'conquistas' : 'trofeus', [tipo, setTipo] = useState<TipoDesafio>('semana'), [cq, setCq] = useState<Conquista | null>(null);
   const por = (v: string) => { const n = new URLSearchParams(rotaAtual().consulta); if (v === 'conquistas') n.set('aba', v); else n.delete('aba'); const s = n.toString(); trocar('/desafios' + (s ? '?' + s : '')); };
-  const m = medidas(e), tenho = CONQUISTAS.filter((c) => nivelDe(c, conquistas)).length, velhos = desafios.filter((d) => !vivos.includes(d)).sort((a, b) => (a.fim < b.fim ? 1 : -1)), t = tipoDe(tipo), n = ganhos(desafios, tipo), vivo = vivos.find((d) => d.tipo === tipo);
-  return <main className="pagina desafios"><Cabeca titulo="Desafios"><button className="solto" aria-label="Como funciona" onClick={() => abrirFolha('como')}><Icone n="info" /></button></Cabeca>
-    <Abas rotulo="Seção" valor={aba} mudar={por} opcoes={[{ id: 'desafios', nome: 'Troféus' }, { id: 'conquistas', nome: 'Conquistas' }]} />
-    {aba === 'desafios' ? <>
-      {vivos.map((d) => <CartaoDesafio key={d.id} d={d} a={andamento(d, livros, sessoes, dia)} />)}
-      <section className="estante-trofeus" aria-label="Seus troféus">{!vivos.length && <p className="folha-texto centro">Escolha um troféu. Ele começa em pedra e vira metal conforme você lê.</p>}
-        <div className="nichos">{TIPOS.map((x) => { const g = ganhos(desafios, x.id), v = vivos.find((d) => d.tipo === x.id); return <button key={x.id} className="nicho" onClick={() => { setTipo(x.id); abrirFolha('trofeu'); }} aria-label={`${x.trofeu}, desafio ${x.nome.toLowerCase()}${g ? `, ganho ${g} ${g === 1 ? 'vez' : 'vezes'}` : v ? ', em andamento' : ''}`}><Trofeu tipo={x.id} parte={g ? 1 : v ? andamento(v, livros, sessoes, dia).parte : 0} tam={88} brilho={g > 0} /><span className="nicho-base" aria-hidden="true" />{g > 1 && <i className="nicho-vezes">{g}×</i>}<b>{x.nome}</b><small>{x.prazo}</small></button>; })}</div></section>
-      {velhos.length > 0 && <section className="bloco"><h2>Histórico</h2><ul className="cartao lista velhos">{velhos.map((d) => { const a = andamento(d, livros, sessoes, dia); return <li key={d.id}><button onClick={() => ir(`/desafio/${d.id}`)}><Trofeu tipo={d.tipo} parte={d.ganhoEm ? 1 : a.parte} tam={44} /><span className="lista-texto"><b>{tipoDe(d.tipo).trofeu}</b><small>{d.ganhoEm ? `Ganho em ${diaBonito(d.ganhoEm).toLowerCase()}` : `${a.feitos} de ${d.itens.length} ${d.itens.length === 1 ? 'livro' : 'livros'}`}</small></span><Icone n="seta" t={18} /></button></li>; })}</ul></section>}
+  const m = medidas({ ...e, semanas: feitas }), tenho = CONQUISTAS.filter((c) => nivelDe(c, conquistas)).length, t = trofeuDe(tipo), n = vezes(tipo, feitas.length), quando = ganhoEm(tipo, feitas), [titulo, frase] = dizerSemana(atual, dia), l = ultimoLido(livros, sessoes), noAno = feitas.length % 52;
+  const parteDe = (x: { semanas: number }) => Math.min(1, (p.parte * p.t.semanas) / x.semanas);
+  return <main className="pagina desafios"><Cabeca titulo="Troféus"><button className="solto" aria-label="Como funciona" onClick={() => abrirFolha('como')}><Icone n="info" /></button></Cabeca>
+    <Abas rotulo="Seção" valor={aba} mudar={por} opcoes={[{ id: 'trofeus', nome: 'Troféus' }, { id: 'conquistas', nome: 'Conquistas' }]} />
+    {aba === 'trofeus' ? <>
+      <section className="proximo-trofeu"><span className="palco-trofeu"><Trofeu tipo={p.t.id} parte={p.parte} tam={188} /></span><h2>{p.t.trofeu}</h2><p><b>{num(p.feitas)}</b> de {semanas(p.t.semanas)}</p><small>Sem pular semana, chega até {emQueDia(p.ate, dia).replace(/^(em|no|na) /, '')}</small></section>
+      <section className="cartao semana-cartao" aria-label="Sua semana"><h2>{titulo}</h2><p>{frase}</p><DiasDaSemana a={atual} dia={dia} /><button className="botao cor" onClick={() => ir(!l ? '/biblioteca' : l.arquivo ? `/ler/${l.id}` : `/desafios?f=progresso&livro=${l.id}`)}>{!l ? 'Escolher um livro' : l.arquivo ? 'Ler agora' : 'Registrar leitura'}</button></section>
+      <section className="nichos" aria-label="Sua estante de troféus">{TROFEUS_SEMANAS.map((x) => { const g = vezes(x.id, feitas.length); return <button key={x.id} className="nicho" onClick={() => { setTipo(x.id); abrirFolha('trofeu'); }} aria-label={`${x.trofeu}, ${semanas(x.semanas)}${g ? `, ganho ${g} ${g === 1 ? 'vez' : 'vezes'}` : ''}`}><Trofeu tipo={x.id} parte={g ? 1 : parteDe(x)} tam={88} brilho={g > 0} /><span className="nicho-base" aria-hidden="true" />{g > 1 && <i className="nicho-vezes">{g}×</i>}<b>{semanas(x.semanas)}</b></button>; })}</section>
     </> : <><p className="folha-texto centro">{tenho} de {CONQUISTAS.length} brasões</p><div className="brasoes">{CONQUISTAS.map((c) => { const nv = nivelDe(c, conquistas), prox = c.niveis[nv]; return <button key={c.id} className="cartao brasao" onClick={() => { setCq(c); abrirFolha('conquista'); }} aria-label={`${c.nome}, ${nv ? `nível ${nv} de ${c.niveis.length}` : 'ainda não ganha'}`}><Medalha c={c} nivel={nv} /><b>{c.nome}</b>{prox !== undefined ? <><span className="barra" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, m[c.id] / prox)})` }} /></span><small>{num(Math.min(m[c.id], prox))} de {num(prox)}</small></> : <small>Completa</small>}</button>; })}</div></>}
-    <Folha nome="trofeu" titulo={t.trofeu}><div className="pilha festa"><span className={`palco-trofeu${n ? ' aceso' : ''}`}><Trofeu tipo={tipo} parte={n ? 1 : vivo ? andamento(vivo, livros, sessoes, dia).parte : 0} tam={190} brilho={n > 0} /></span><p className="festa-frase">{t.frase}</p><p className="folha-texto centro">Desafio {t.nome.toLowerCase()}, {t.prazo}.{n > 0 && ` Você já ganhou ${n} ${n === 1 ? 'vez' : 'vezes'}.`}</p>{vivo ? <button className="botao cor" onClick={() => trocar(`/desafio/${vivo.id}`)}>Ver desafio em andamento</button> : <button className="botao cor" onClick={() => trocar(`/desafio/novo?t=${tipo}`)}>Montar desafio</button>}</div></Folha>
+    <Folha nome="trofeu" titulo={t.trofeu}><div className="pilha festa"><span className={`palco-trofeu${n ? ' aceso' : ''}`}><Trofeu tipo={tipo} parte={n ? 1 : parteDe(t)} tam={200} brilho={n > 0} /></span><p className="festa-frase">{t.frase}</p><p className="folha-texto centro">{quando ? `Ganho em ${diaBonito(quando).toLowerCase()}${n > 1 ? `, ${n} vezes` : ''}.` : `${semanas(t.semanas)} de leitura. Faltam ${num(t.semanas - noAno)}.`.replace('Faltam 1.', 'Falta 1.')}</p>{n > 0 ? <button className="botao cor" onClick={() => void tentar(() => mandarTrofeu(tipo, perfil?.nome ?? ''))}>Compartilhar</button> : <button className="botao cor" onClick={fecharFolha}>Fechar</button>}</div></Folha>
     <Folha nome="conquista" titulo={cq?.nome ?? 'Conquista'}>{cq && <div className="pilha festa"><Medalha c={cq} nivel={nivelDe(cq, conquistas)} tam={130} /><ul className="niveis">{cq.niveis.map((x, i) => { const q = conquistas[chaveDe(cq.id, i + 1)]; return <li key={x} className={q ? 'tem' : ''}><Medalha c={cq} nivel={q ? i + 1 : 0} tam={34} /><span><b>{cq.diz(x)}</b><small>{q ? diaBonito(q) : `${num(Math.min(m[cq.id], x))} de ${num(x)}`}</small></span></li>; })}</ul></div>}</Folha>
-    <Folha nome="como" titulo="Como funciona"><div className="pilha"><ol className="passos"><li>Escolha um troféu. Cada um tem um prazo, de uma semana a um ano.</li><li>Diga quanto tempo pode ler por dia.</li><li>Escolha livros da sua estante ou peça sugestões por gênero.</li><li>O Ravenhall calcula, pelo seu ritmo, quando cada livro termina e avisa se não couber.</li><li>Leia normalmente. As páginas contam sozinhas, no leitor ou quando você registra um livro de papel.</li></ol><p className="corrido">Terminou todos no prazo? O troféu é seu para sempre. Não deu? Nada se perde: suas páginas continuam contando e dá para tentar de novo com o que faltou.</p><button className="botao cor" onClick={fecharFolha}>Entendi</button></div></Folha>
+    <Folha nome="como" titulo="Como funciona"><div className="pilha"><p className="corrido"><b>Leu em 4 dias de 7, a semana vale.</b> É só isso: os troféus vêm das semanas que valeram.</p><ul className="passos"><li>Não precisa iniciar nada. Qualquer livro e qualquer página contam.</li><li>A semana começa no dia em que você lê e fecha 7 dias depois.</li><li>Semana ruim só não soma. Nada volta ao zero.</li><li>O troféu nasce em pedra e vira metal conforme as semanas passam.</li></ul><button className="botao cor" onClick={fecharFolha}>Entendi</button></div></Folha>
   </main>;
 }

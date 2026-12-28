@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.14.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.15.0.
 
 ## Links
 
@@ -171,3 +171,12 @@ Tudo foi relido (dados, backup, leitor, telas, Android) e varrido com 600 livros
 - **Troféus:** esculpidos por `ferramentas/trofeus.c` (metal, pedra e 12 quadros de luz). O metal sobe sobre a pedra conforme a leitura. Só animam posição e opacidade.
 - **Avisos:** tipo `desafio`. Lembrete no horário escolhido com as páginas do dia, metade do prazo, reta final, último dia e fim do prazo. No dia em que ele toca, os avisos comuns de leitura não tocam.
 - Testes em `testes/desafios.mjs` e `testes/unidade.mjs`.
+
+## 2.15: troféus automáticos por semanas de leitura
+O desafio que precisava ser montado (2.14) pedia informação demais. Agora ninguém inicia nada.
+- **Regra (`servicos/jornada.ts`):** uma semana são 7 dias a partir de um dia com leitura; vale com 4 dias lidos. Troféus em 1, 4, 13, 26 e 52 semanas; depois da Coroa a contagem recomeça e somam ×2. Semana ruim não soma, nada zera.
+- **Dados:** `chaves/jornada` = `{ semanas: [{ inicio, feita }], visto }`. Semana guardada não se perde nem se o livro for excluído; só a que passou a valer hoje pode ser desfeita. `visto` é quantas semanas já foram comemoradas. Vai no backup; juntar une sem sobrepor.
+- **Urgência sem castigo:** dia em que a semana fecha, data prevista do próximo troféu (anda se uma semana falhar) e avisos `desafio`: um dia antes e no dia que decide. Quando já vale ou não dá mais, silêncio. No dia do recado de saudade, só o que decide fala.
+- **Conquistas:** entraram `perfeita` e `constante`; saíram `colecao` e `folga`.
+- **Plano de leitura:** o antigo desafio, em Metas (`/plano/novo`, `/plano/ID`), sem troféu. Os dados continuam em `chaves/desafios`, com o aviso próprio `plano`.
+- A seção da tela inicial continua com o id `desafio` e a rota dos troféus com `/desafios`.

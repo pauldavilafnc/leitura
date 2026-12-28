@@ -13,9 +13,7 @@ import { Livro3D } from '../componentes/Livro3D';
 import { BotaoTema } from '../componentes/Aparencia';
 import { Icone } from '../componentes/Icone';
 import { IconeSolido } from '../componentes/IconeSolido';
-import { abertos, andamento } from '../servicos/desafios';
-import { CartaoDesafio } from './Desafios';
-import { Trofeu } from '../componentes/Trofeu';
+import { CartaoTrofeu } from './Desafios';
 import { TutorialInicio } from '../componentes/Tutorial';
 import { Tinteiro } from '../componentes/Tinteiro';
 import type { Livro } from '../tipos/modelos';
@@ -23,14 +21,13 @@ import type { Livro } from '../tipos/modelos';
 const abrirProgresso = (l: Livro) => ir(`/?f=progresso&livro=${l.id}`);
 
 export function Inicio() {
-  const { perfil, livros, sessoes, ajustes, lembretes, marcas, notas, desafios } = useEstado(), trecho = trechoDoDia(trechosGuardados({ livros, marcas, notas }), hoje());
+  const { perfil, livros, sessoes, ajustes, lembretes, marcas, notas } = useEstado(), trecho = trechoDoDia(trechosGuardados({ livros, marcas, notas }), hoje());
   const prox = lembretes.flatMap((l) => { const d = proxima(l); return d ? [{ l, d }] : []; }).sort((a, b) => a.d.getTime() - b.d.getTime())[0];
   const r = resumir(livros, sessoes), dias = paginasPorDia(sessoes), meta = ajustes.metaDiaria;
   const lendo = lendoAgora(livros, sessoes).slice(0, 8);
   const recentes = [...livros].sort((a, b) => b.criadoEm - a.criadoEm).slice(0, 12), favoritos = livros.filter((l) => l.favorito);
   const frase = !livros.length ? 'As estantes esperam o primeiro livro.' : r.hoje >= meta ? 'Meta de hoje cumprida.' : '';
 
-  const vivo = abertos(desafios, hoje())[0];
   const secoes: Record<string, ReactNode> = {
     continuar: lendo.length ? (
       <section key="continuar" className="continuar" aria-label="Continuar lendo"><div className="trilho">{lendo.map((l) => (
@@ -41,7 +38,7 @@ export function Inicio() {
     trecho: trecho && <button key="trecho" className="cartao trecho-dia" aria-label={`Trecho do dia, de ${trecho.livro}`} onClick={() => ir(trecho.rota)}><q>{trecho.texto.replace(/^["“”«»]+|["“”«»]+$/g, '')}</q>{trecho.livro && <small>{trecho.livro}</small>}</button>,
     meta: (
       <button key="meta" className="cartao meta" onClick={() => abrirFolha('meta')}><Tinteiro nivel={r.hoje / meta} tam={78} /><span><strong>{num(r.hoje)}<i> de {num(meta)}</i></strong><small>{r.hoje === 1 ? 'página hoje' : 'páginas hoje'}</small><span className="barra grossa" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, r.hoje / meta)})` }} /></span></span></button>),
-    desafio: vivo ? <CartaoDesafio key="desafio" d={vivo} a={andamento(vivo, livros, sessoes, hoje())} /> : <button key="desafio" className="cartao desafio convite" onClick={() => ir('/desafios')}><Trofeu tipo="mes" parte={0} tam={58} /><span className="desafio-texto"><b>Desafio de leitura</b><small>Escolha um troféu e comece</small></span><Icone n="seta" t={18} /></button>,
+    desafio: <CartaoTrofeu key="desafio" />,
     resumo: (
       <section key="resumo" className="cartao resumo" aria-label="Resumo">{([['Lendo', r.lendo, 'lendo'], ['Lidos', r.concluidos, 'concluido'], ['Quero ler', r.quero, 'quero']] as const).map(([n, v, s]) => <button key={s} onClick={() => ir(`/biblioteca?s=${s}`)}><strong>{num(v)}</strong><small>{n}</small></button>)}<div><strong>{num(r.paginas)}</strong><small>{r.paginas === 1 ? 'Página' : 'Páginas'}</small></div></section>),
     lembretes: prox && <button key="lembretes" className="cartao proximo" onClick={() => ir('/lembretes')}><Icone n="sino" t={20} /><b>{prox.l.titulo}</b><small>{quando(prox.d)}</small></button>,

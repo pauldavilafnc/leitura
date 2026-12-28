@@ -1,7 +1,7 @@
 import { ler } from '../db/banco';
-import type { Capa, Desafio, Livro } from '../tipos/modelos';
+import type { Capa, Livro } from '../tipos/modelos';
 import { TROFEUS } from '../temas/trofeus';
-import { tipoDe } from './desafios';
+import type { Trofeu } from './jornada';
 import { CASTELO, VOO } from '../temas/castelo';
 import { LETREIRO } from '../temas/letreiro';
 import { CORVO } from '../temas/sprites';
@@ -45,13 +45,13 @@ export async function desenharCartao(l: Livro, fatos: Fato[], trechos: string[],
   return new Promise((ok, erro) => c.toBlob((x) => (x ? ok(x) : erro(new Error('Não consegui montar a imagem.'))), 'image/jpeg', .92));
 }
 /** O troféu ganho, para mostrar por aí. */
-export async function desenharTrofeu(d: Desafio, nome: string, resumo: string): Promise<Blob> {
+export async function desenharTrofeu(t: Trofeu, nome: string, resumo: string): Promise<Blob> {
   await Promise.all(['800 60px Manrope', '500 34px Manrope'].map((f) => document.fonts.load(f, 'Aãç'))).catch(() => 0);
-  const c = document.createElement('canvas'); c.width = L; c.height = A; const g = c.getContext('2d')!, t = tipoDe(d.tipo), f = g.createLinearGradient(0, 0, 0, A); f.addColorStop(0, '#171427'); f.addColorStop(.5, '#32195f'); f.addColorStop(1, '#120e1c'); g.fillStyle = f; g.fillRect(0, 0, L, A);
+  const c = document.createElement('canvas'); c.width = L; c.height = A; const g = c.getContext('2d')!, f = g.createLinearGradient(0, 0, 0, A); f.addColorStop(0, '#171427'); f.addColorStop(.5, '#32195f'); f.addColorStop(1, '#120e1c'); g.fillStyle = f; g.fillRect(0, 0, L, A);
   g.save(); g.translate(L / 2, 520); for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); const r = g.createLinearGradient(0, 0, 0, -760); r.addColorStop(0, 'rgba(255,220,140,.20)'); r.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(0, 0); g.lineTo(-46, -760); g.lineTo(46, -760); g.fill(); } g.restore();
   g.save(); g.translate(150, A - 340 * 1.95); g.scale(1.95, 1.95); g.fillStyle = '#0d0a17'; g.globalAlpha = .5; g.fill(new Path2D(CASTELO)); g.restore();
-  g.drawImage(await foto(TROFEUS[d.tipo].metal), L / 2 - 312, 150, 624, 780); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillStyle = '#e4d8ff'; g.font = '500 34px Manrope, sans-serif'; g.fillText(nome ? `${nome} venceu o desafio ${t.nome.toLowerCase()}` : `Desafio ${t.nome.toLowerCase()} vencido`, L / 2, 108, L - 120);
+  g.drawImage(await foto(TROFEUS[t.id].metal), L / 2 - 312, 150, 624, 780); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#e4d8ff'; g.font = '500 34px Manrope, sans-serif'; g.fillText(nome ? `${nome} ganhou ${t.artigo}` : t.frase, L / 2, 108, L - 120);
   g.fillStyle = '#fff'; g.font = '800 82px Manrope, sans-serif'; g.fillText(t.trofeu, L / 2, 1030, L - 120); g.fillStyle = '#ffe2a0'; g.font = '600 36px Manrope, sans-serif'; g.fillText(resumo, L / 2, 1092, L - 120);
   const e = 250 / LETREIRO.largura; g.translate(L / 2 - 125, A - 124); g.scale(e, e); g.fillStyle = '#e4d8ff'; for (const x of LETREIRO.letras) g.fill(new Path2D(x), 'evenodd');
   return new Promise((ok, erro) => c.toBlob((x) => (x ? ok(x) : erro(new Error('Não consegui montar a imagem.'))), 'image/jpeg', .92));
