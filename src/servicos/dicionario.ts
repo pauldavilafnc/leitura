@@ -10,8 +10,8 @@ export function lerVerbete(palavra: string, texto: string): Verbete | null {
     const l = bruta.trim(), m = /^(=+)\s*(.+?)\s*\1$/.exec(l);
     if (m) { if (m[1].length === 1) { pt = /^portugu[êe]s/i.test(m[2]); atual = null; } else if (m[1].length === 2) { atual = pt && !FORA.test(m[2]) ? { nome: m[2].replace(/<[^>]+>/g, ''), forma: '', sentidos: [] } : null; if (atual) classes.push(atual); } else atual = null; continue; }
     if (!l || !atual) continue;
-    if (!atual.forma && !atual.sentidos.length && l.length < 90 && (/^[\p{L}-]+(\.[\p{L}-]+)+(,? .*)?$/u.test(l) || /^[\p{L}-]+,? (próprio )?(masculino|feminino|comum|de dois|transitivo|intransitivo|invariável)/iu.test(l))) { atual.forma = l.replace(/\./g, '·'); continue; }
-    if (atual.sentidos.length >= 5 || l.length > 400 || /[(,]\s*(1[5-9]|20)\d\d\)?\.?\)?$/.test(l) || /:$/.test(l) || /^(singular|plural|masculino|feminino)\b/i.test(l)) continue;
+    if (!atual.forma && !atual.sentidos.length && l.length < 90 && (/^[\p{L}-]+(\.[\p{L}-]+)+(,? .*)?$/u.test(l) || /^[\p{L}-]+,? (próprio )?(masculino|feminino|comum|de dois|transitivo|intransitivo|invariável)/iu.test(l))) { atual.forma = l.replace(/,?\s*\(.*\)/g, '').replace(/\./g, '·'); continue; }
+    if (atual.sentidos.length >= 5 || l.length > 400 || /[(,]\s*(1[5-9]|20)\d\d\)?\.?\)?$/.test(l) || /:$/.test(l) || /^\d{4},/.test(l) || /^(singular|plural|masculino|feminino)\b/i.test(l)) continue;
     // frase completa, com maiúscula e ponto, é exemplo de uso, não significado
     if (/^[“"']?\p{Lu}.*[.!?…][”"']?$/u.test(l)) { exemplos.set(atual, [...(exemplos.get(atual) ?? []), l].slice(0, 5)); continue; }
     atual.sentidos.push(l.charAt(0).toUpperCase() + l.slice(1));
@@ -36,7 +36,7 @@ export async function procurar(p: string, sinal: AbortSignal): Promise<Verbete |
   for (const x of parecidas(p)) {
     const v = await pagina(x, sinal); if (!v) continue;
     // "cantava" só diz que é do verbo cantar: traz também o que cantar significa
-    const m = /(?:do verbo|plural de|feminino de|partic[íi]pio de)\s+([\p{L}-]+)/iu.exec(v.classes.map((c) => c.sentidos.join(' ')).join(' ')); if (m && m[1].toLowerCase() !== v.palavra.toLowerCase()) { const raiz = await pagina(m[1].toLowerCase(), sinal).catch(() => null); if (raiz) return { ...v, raiz }; }
+    const m = /(?:do verbo|plural de|feminino de|partic[íi]pio de)\s+([\p{L}-]+)/iu.exec(v.classes[0].sentidos.join(' ')); if (m && m[1].toLowerCase() !== v.palavra.toLowerCase()) { const raiz = await pagina(m[1].toLowerCase(), sinal).catch(() => null); if (raiz) return { ...v, raiz }; }
     return v;
   }
   return null;
