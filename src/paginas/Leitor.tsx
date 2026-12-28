@@ -16,6 +16,12 @@ import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
 import { Assistente } from '../componentes/Assistente';
+import { Dicionario, Traducao, abrirTradutor } from '../componentes/Dicionario';
+import { BarraVoz, PainelVoz } from '../componentes/Ouvir';
+import { idiomaDe } from '../leitor/frases';
+import { palavraDe } from '../servicos/dicionario';
+import { enviarTexto } from '../servicos/enviar';
+import { Narrador, temVoz } from '../servicos/voz';
 import { useIA, type Contexto } from '../servicos/ia';
 import { Espiar } from '../componentes/Espiar';
 import { PainelLeitor } from '../componentes/PainelLeitor';
@@ -55,6 +61,18 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   const ses = useRef({ id: '', de: 0, segs: 0, moveu: false, dia: hoje(), status: l.status, acao: Date.now() }), relogio = useRef(0);
   refPrefs.current = prefs; refLivro.current = doLivro;
 
+  /* leitura em voz alta */
+  const voz = useRef<Narrador | null>(null), vozDe = useRef<Lugar | null>(null), [, setBatida] = useState(0), narrando = !!voz.current?.ligado;
+  const itemDe = (s: number, c: number) => { let k = -1; indice.sumario.forEach((x, i) => { if (x.s < s || (x.s === s && x.c <= c + 2)) k = i; }); return k; };
+  const ouvir = (de: Lugar, dentro = false) => {
+    voz.current ??= new Narrador({ n: indice.secoes.length || indice.total, frases: (s) => motor.current?.frases(s) ?? Promise.resolve([]), lingua: idiomaDe, capitulo: itemDe, mudou: () => setBatida((x) => x + 1),
+      mostrar: (s, f, letra) => { const m = motor.current; if (!m) return; m.falando(f && { s, c: f.c, f: f.f }); if (f) { ses.current.acao = Date.now(); void m.acompanhar({ s, c: letra }); } },
+      acabou: (x) => avisar(x === 'livro' ? 'Fim do livro' : x === 'capitulo' ? 'Fim do capítulo' : 'Leitura encerrada no horário escolhido'),
+      falhou: (x) => (x !== 'erro' && android?.ajustesDeVoz ? avisar(x === 'lingua' ? 'Falta a voz deste idioma no celular' : 'O celular está sem voz instalada', 'erro', { nome: 'Instalar', fazer: () => android!.ajustesDeVoz!() }) : avisar(x === 'erro' ? 'A voz do aparelho parou de responder. Tente de novo.' : 'Este navegador não tem voz para o idioma do livro', 'erro')) });
+    const v = voz.current; vozDe.current = null; v.ritmo = refPrefs.current.vozRitmo; v.voz = refPrefs.current.voz; setMenu(false); setVolta(null); void v.comecar(de.s, de.c, dentro);
+  };
+  const tocarVoz = () => { const v = voz.current!; if (v.tocando) v.pausar(); else if (vozDe.current) { const x = vozDe.current; vozDe.current = null; void v.comecar(x.s, x.c); } else v.retomar(); };
+
   /* grava posição, página e tempo de leitura */
   const gravar = async () => {
     clearTimeout(relogio.current); const s = ses.current, min = Math.round(s.segs / 60), pags = refPag.current - s.de, vale = (s.moveu && pags > 0) || min > 0;
@@ -79,7 +97,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
     let primeira = true;
     const m = new Motor(palco.current!, livro, refPrefs.current, {
       virou: () => { if (refPrefs.current.somPagina) void somDePagina(); },
-      mover: (s) => { mover(s, primeira); primeira = false; }, tocarCentro: () => setMenu((v) => !v), tocarMarca: (x) => { setAberta(x); abrirFolha('marca'); },
+      mover: (s) => { const mao = !primeira && !s.voz && refPrefs.current.virada !== 'rolagem' && (s.lugar.s !== refLugar.current.s || s.lugar.c !== refLugar.current.c); mover(s, primeira); primeira = false; const v = voz.current; if (mao && v?.ligado) { if (v.tocando) void v.comecar(s.lugar.s, s.lugar.c); else vozDe.current = s.lugar; } }, tocarCentro: () => setMenu((v) => !v), tocarMarca: (x) => { setAberta(x); abrirFolha('marca'); },
       link: (h, s) => void livro.ancora(s, h).then((x) => (x ? pular(x) : avisar('Esse link não leva a nenhum lugar do livro', 'erro'))), fora: (u) => { window.open(u, '_blank', 'noopener,noreferrer'); },
       tamanho: (n) => mudar({ tamanho: Math.min(40, Math.max(13, refPrefs.current.tamanho + n)) }),
     });
@@ -89,24 +107,25 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
     const guardado = ab.leitura?.lugar, pg = guardado && paginaDe(indice, formato, guardado), at = pegar().livros.find((x) => x.id === id)!, manual = at.status !== 'concluido' && at.paginaAtual > 0 && at.paginaAtual !== pg && !(guardado && at.paginaAtual === indice.total);
     void document.fonts.ready.then(() => m.abrir(pedida ? { s: pedida.s, c: pedida.c } : manual || !guardado ? lugarDaPagina(indice, formato, Math.max(1, at.status === 'concluido' ? 1 : at.paginaAtual)) : guardado));
     const tique = setInterval(() => { if (!document.hidden && Date.now() - ses.current.acao < 180_000) { ses.current.segs += 5; if (ses.current.segs % 60 === 0) void gravar(); } }, 5000);
-    const sair = () => { if (document.hidden) void gravar(); }, escolher = () => { clearTimeout(esperaSel); esperaSel = window.setTimeout(() => { setEmCima(m.selecaoEmbaixo(android ? 150 : 250)); setSel(m.selecao()); }, 250); }; let esperaSel = 0;
+    const sair = () => { if (!document.hidden) return; void gravar(); if (android || matchMedia('(pointer: coarse)').matches) voz.current?.pausar(); }, escolher = () => { clearTimeout(esperaSel); esperaSel = window.setTimeout(() => { setEmCima(m.selecaoEmbaixo(android ? 150 : 250)); setSel(m.selecao()); }, 250); }; let esperaSel = 0;
     const tecla = (e: KeyboardEvent) => { if (document.querySelector('dialog[open]') || (e.target as Element).closest?.('input,textarea')) return; if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); m.avancar(1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); m.avancar(-1); } };
     document.addEventListener('visibilitychange', sair); document.addEventListener('selectionchange', escolher); addEventListener('keydown', tecla);
-    return () => { clearInterval(tique); clearTimeout(esperaSel); document.removeEventListener('visibilitychange', sair); document.removeEventListener('selectionchange', escolher); removeEventListener('keydown', tecla); void gravar(); m.fechar(); motor.current = null; void travarOrientacao('auto'); sairTelaCheia(); };
+    return () => { clearInterval(tique); clearTimeout(esperaSel); document.removeEventListener('visibilitychange', sair); document.removeEventListener('selectionchange', escolher); removeEventListener('keydown', tecla); void gravar(); voz.current?.destruir(); voz.current = null; m.fechar(); motor.current = null; void travarOrientacao('auto'); sairTelaCheia(); };
   }, []);
   useEffect(() => { void motor.current?.aplicar(prefs); }, [prefs]);
   useEffect(() => { motor.current?.marcar(marcas); }, [marcas]);
   // teclas de volume: menos avança, mais volta; só com o texto na tela, sem painel aberto
   useEffect(() => {
-    if (!android?.teclasVolume || !prefs.teclasVolume) return; const f = (e: Event) => { if (document.querySelector('dialog[open]')) return; motor.current?.avancar((e as CustomEvent<{ estado: string }>).detail.estado === 'menos' ? 1 : -1); };
+    if (!android?.teclasVolume || !prefs.teclasVolume || narrando) return; const f = (e: Event) => { if (document.querySelector('dialog[open]')) return; motor.current?.avancar((e as CustomEvent<{ estado: string }>).detail.estado === 'menos' ? 1 : -1); };
     const ver = () => android!.teclasVolume(!document.hidden && !rotaAtual().folha); ver(); document.addEventListener('visibilitychange', ver); addEventListener('android-volume', f);
     return () => { android!.teclasVolume(false); document.removeEventListener('visibilitychange', ver); removeEventListener('android-volume', f); };
-  }, [prefs.teclasVolume, folha]);
+  }, [prefs.teclasVolume, folha, narrando]);
   const fundo = useRef<Fundo | null>(null);
   useEffect(() => { const f = fundo.current = new Fundo(() => avisar('A música não carregou. Confira a internet.', 'erro')); return () => { f.fechar(); fundo.current = null; }; }, []);
   useEffect(() => { fundo.current?.volume(prefs.volume); void fundo.current?.tocar(prefs.musica); }, [prefs.musica, prefs.volume]);
   useEffect(() => { if (prefs.somPagina) void prepararPagina().catch(() => 0); }, [prefs.somPagina]);
-  useEffect(() => (prefs.telaAcesa ? manterAcesa() : undefined), [prefs.telaAcesa]);
+  const acesa = prefs.telaAcesa || !!voz.current?.tocando; useEffect(() => (acesa ? manterAcesa() : undefined), [acesa]);
+  useEffect(() => { voz.current?.ajustar(prefs.vozRitmo, prefs.voz); setBatida((x) => x + 1); }, [prefs.vozRitmo, prefs.voz]);
   useEffect(() => { void travarOrientacao(prefs.orientacao); }, [prefs.orientacao]);
   useEffect(() => { if (!volta) return; const t = setTimeout(() => setVolta(null), 15000); return () => clearTimeout(t); }, [volta]);
 
@@ -123,30 +142,43 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   const nova = (p: Partial<Marca>): Marca => ({ id: novoId(), livroId: id, tipo: 'marcador', s: lugar.s, c: lugar.c, f: lugar.c, texto: '', nota: '', cor: 'amarelo', favorito: false, pagina, criadoEm: Date.now(), ...p });
   const marcar = () => void tentar(async () => { if (marcador) await excluirMarca(marcador.id); else { const t = (await livro.texto(lugar.s)).slice(lugar.c, lugar.c + 140).replace(/\s+/g, ' ').trim(); await salvarMarca(nova({ texto: t })); } });
   const destacar = (cor: CorDestaque, comentar = false) => void tentar(async () => { if (!sel) return; const m = nova({ tipo: 'destaque', s: sel.s, c: sel.c, f: sel.f, texto: sel.texto, cor, pagina: paginaDe(indice, formato, { s: sel.s, c: sel.c }) }); await salvarMarca(m); getSelection()?.removeAllRanges(); setSel(null); if (comentar) { setAberta(m.id); abrirFolha('marca'); } });
+  const [mais, setMais] = useState(false), [consulta, setConsulta] = useState(''), [achar, setAchar] = useState(''), palavra = sel ? palavraDe(sel.texto) : '', jaMarcados = sel ? marcas.filter((m) => m.tipo === 'destaque' && m.s === sel.s && m.c < sel.f && m.f > sel.c) : [];
+  useEffect(() => setMais(false), [sel?.s, sel?.c, sel?.f]);
+  const soltarSel = () => { getSelection()?.removeAllRanges(); setSel(null); };
+  const excluirMarcados = () => void tentar(async () => { const l = jaMarcados; for (const m of l) await excluirMarca(m.id); soltarSel(); avisar('Destaque excluído', 'ok', { nome: 'Desfazer', fazer: () => void tentar(async () => { for (const m of l) await salvarMarca(m); }) }); });
   const temIA = useIA(), [ia, setIa] = useState<{ c: Contexto; pagina: number } | null>(null);
-  const abrirIA = () => void tentar(async () => {
+  const contextoIA = async () => {
     if (!sel) return; const { s, c, texto } = sel, antes = (await livro.texto(s)).slice(Math.max(0, c - 700), c).replace(/\s+/g, ' ').trim(); let cp = ''; for (const i of indice.sumario) if (i.s < s || (i.s === s && i.c <= c)) cp = i.t; else break;
-    setIa({ c: { titulo: l.titulo, autor: l.autor, capitulo: cp, antes, trecho: texto }, pagina: paginaDe(indice, formato, { s, c }) }); getSelection()?.removeAllRanges(); setSel(null); abrirFolha('ia');
-  });
+    setIa({ c: { titulo: l.titulo, autor: l.autor, capitulo: cp, antes, trecho: texto }, pagina: paginaDe(indice, formato, { s, c }) }); };
+  const abrirIA = () => void tentar(async () => { await contextoIA(); soltarSel(); abrirFolha('ia'); });
+  const consultar = () => void tentar(async () => { setConsulta(palavra); if (temIA) await contextoIA(); soltarSel(); abrirFolha('dicionario'); });
+  const traduzirSel = () => { const x = sel!.texto; soltarSel(); if (!temIA) { abrirTradutor(x); return; } setConsulta(x); abrirFolha('traducao'); };
   const concluir = () => void tentar(async () => { await gravar(); await registrarProgresso(id, indice.total, 0); trocar(`/livro/${id}?f=festa&livro=${id}`); });
   const estilo = { '--l-fundo': papel.fundo, '--l-tinta': papel.tinta, '--l-fonte': FONTES.find((f) => f.id === prefs.fonte)!.css, '--l-tam': `${prefs.tamanho}px`, '--l-linhas': prefs.linhas, '--l-par': `${prefs.paragrafos}em`, '--l-alinhar': prefs.alinhar === 'justificado' ? 'justify' : 'left' } as Record<string, string | number>;
-  const classes = ['leitor', noite && 'noite', !noite && prefs.papel !== 'claro' && 'tingido', prefs.textura && 'textura', prefs.grao && 'grao', prefs.sombra && 'sombra', prefs.amarelado && 'amarelado', prefs.folhas && 'folhas', prefs.hifen && 'hifen', menu && 'com-menu'].filter(Boolean).join(' ');
+  const classes = ['leitor', noite && 'noite', !noite && prefs.papel !== 'claro' && 'tingido', prefs.textura && 'textura', prefs.grao && 'grao', prefs.sombra && 'sombra', prefs.amarelado && 'amarelado', prefs.folhas && 'folhas', prefs.hifen && 'hifen', menu && 'com-menu', narrando && 'com-voz'].filter(Boolean).join(' ');
 
   return (
     <main className={classes} style={estilo} data-virada={prefs.virada}>
       <div className="leitor-papel" aria-hidden="true" /><div className="leitor-palco" ref={palco} lang="pt-BR" aria-label={`Texto de ${l.titulo}`} role="document" />
       <div className="leitor-rodape"><span>{cap || l.titulo}</span><span className="leitor-posicao">{num(pagina)} de {num(indice.total)}</span><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       {prefs.brilho < 100 && <div className="leitor-escurecer" style={{ opacity: (100 - prefs.brilho) / 110 }} aria-hidden="true" />}
-      <header className="leitor-topo" inert={!menu}><button className="redondo" onClick={() => voltar(`/livro/${id}`)} aria-label="Sair do leitor"><Icone n="voltar" /></button><div><b>{l.titulo}</b><small>{l.autor}</small></div><button className="redondo" onClick={() => abrirFolha('busca')} aria-label="Buscar no livro"><Icone n="busca" /></button><button className={`redondo${marcador ? ' aceso' : ''}`} aria-pressed={!!marcador} onClick={marcar} aria-label="Marcar esta página"><Icone n="marcador" cheio={!!marcador} /></button></header>
+      <header className="leitor-topo" inert={!menu}><button className="redondo" onClick={() => voltar(`/livro/${id}`)} aria-label="Sair do leitor"><Icone n="voltar" /></button><div><b>{l.titulo}</b><small>{l.autor}</small></div><button className="redondo" onClick={() => { setAchar(''); abrirFolha('busca'); }} aria-label="Buscar no livro"><Icone n="busca" /></button><button className={`redondo${marcador ? ' aceso' : ''}`} aria-pressed={!!marcador} onClick={marcar} aria-label="Marcar esta página"><Icone n="marcador" cheio={!!marcador} /></button></header>
       <footer className="leitor-baixo" inert={!menu}><label className="leitor-regua"><span>{Math.floor((fimPag / indice.total) * 100)}%</span><input type="range" min={1} max={indice.total} value={fimPag} aria-label="Ir para a página" aria-valuetext={`Página ${fimPag} de ${indice.total}`} onChange={(e) => { const n = Number(e.currentTarget.value); setArrasta(n); clearTimeout(regua.t); regua.t = window.setTimeout(() => { setArrasta(null); pular(lugarDaPagina(indice, formato, n)); }, 350); }} /><span>pág. {num(fimPag)}</span></label>
-        <div className="leitor-botoes">{indice.sumario.length > 0 && <button onClick={() => abrirFolha('sumario')}><Icone n="lista" />Índice</button>}<button onClick={() => abrirFolha('marcas')}><Icone n="lapis" />Marcas</button><button onClick={() => abrirFolha('visual')}><Icone n="paleta" />Visual</button>{temTelaCheia() && <button onClick={() => void alternarTelaCheia().catch(() => avisar('O navegador não permitiu a tela cheia', 'erro'))}><Icone n="cheia" />Tela cheia</button>}</div></footer>
+        <div className="leitor-botoes">{indice.sumario.length > 0 && <button onClick={() => abrirFolha('sumario')}><Icone n="lista" />Índice</button>}<button onClick={() => abrirFolha('marcas')}><Icone n="lapis" />Marcas</button>{temVoz() && <button aria-pressed={narrando} onClick={() => (narrando ? voz.current!.fechar() : ouvir(lugar))}><Icone n="som" />{narrando ? 'Parar' : 'Ouvir'}</button>}<button onClick={() => abrirFolha('visual')}><Icone n="paleta" />Visual</button>{temTelaCheia() && <button onClick={() => void alternarTelaCheia().catch(() => avisar('O navegador não permitiu a tela cheia', 'erro'))}><Icone n="cheia" />Tela cheia</button>}</div></footer>
+      {narrando && !sel && <BarraVoz n={voz.current!} tocar={tocarVoz} fechar={() => voz.current!.fechar()} ajustes={() => abrirFolha('voz')} />}
       {volta && !sel && <button className="leitor-ficha" onClick={() => { const v = volta; setVolta(null); void motor.current?.ir(v); }}><Icone n="desfazer" t={18} />Voltar à página {num(paginaDe(indice, formato, volta))}</button>}
       {fim && l.status !== 'concluido' && !sel && !volta && <button className="leitor-ficha cheia" onClick={concluir}><Icone n="ok" t={18} />Marcar como concluído</button>}
-      {sel && <div className={`leitor-selecao${temIA ? ' com-ia' : ''}${emCima ? ' em-cima' : ''}`} role="toolbar" aria-label="Trecho selecionado">{temRealce && CORES_DESTAQUE.map((c) => <button key={c} className={`tinta-${c}`} aria-label={`Destacar em ${c}`} onPointerDown={(e) => e.preventDefault()} onClick={() => destacar(c)} />)}{temRealce && <button onPointerDown={(e) => e.preventDefault()} onClick={() => destacar('amarelo', true)}>Comentar</button>}<button onPointerDown={(e) => e.preventDefault()} onClick={async () => { try { await navigator.clipboard.writeText(sel.texto); avisar('Trecho copiado'); getSelection()?.removeAllRanges(); } catch { avisar('Não deu para copiar', 'erro'); } }}>Copiar</button>{temIA && <button className="sel-ia" aria-label="Perguntar à IA" onPointerDown={(e) => e.preventDefault()} onClick={abrirIA}><Icone n="faisca" t={19} />IA</button>}</div>}
+      {sel && <div className={`leitor-selecao${emCima ? ' em-cima' : ''}`} role="toolbar" aria-label="Trecho selecionado" onPointerDown={(e) => e.preventDefault()}>
+        {(temRealce || temIA) && <div className="sel-cores">{temRealce && CORES_DESTAQUE.map((c) => <button key={c} className={`tinta-${c}`} aria-label={`Destacar em ${c}`} onClick={() => destacar(c)} />)}{jaMarcados.length > 0 && <button className="sel-ia perigosa" aria-label="Excluir destaque" onClick={excluirMarcados}><Icone n="lixo" t={20} /></button>}{temIA && <button className="sel-ia" aria-label="Perguntar à IA" onClick={abrirIA}><Icone n="faisca" t={19} />IA</button>}</div>}
+        {mais ? <div className="sel-acoes"><button className="sel-volta" aria-label="Voltar às opções" onClick={() => setMais(false)}><Icone n="voltar" t={20} /></button>{temRealce && <button onClick={() => destacar('amarelo', true)}>Comentar</button>}{temVoz() && <button onClick={() => { const x = sel; soltarSel(); ouvir({ s: x.s, c: x.c }, true); }}>Ouvir</button>}<button onClick={() => { setAchar(sel.texto.replace(/\s+/g, ' ').trim().slice(0, 60)); soltarSel(); abrirFolha('busca'); }}>Buscar</button><button onClick={() => { const x = sel.texto; soltarSel(); void enviarTexto(l.titulo, `“${x.trim()}”\n\n${l.titulo}${l.autor ? `, ${l.autor}` : ''}`); }}>Enviar</button></div>
+          : <div className="sel-acoes"><button onClick={async () => { try { await navigator.clipboard.writeText(sel.texto); avisar('Trecho copiado'); getSelection()?.removeAllRanges(); } catch { avisar('Não deu para copiar', 'erro'); } }}>Copiar</button><button onClick={traduzirSel}>Traduzir</button>{palavra && <button onClick={consultar}>Dicionário</button>}<button aria-expanded="false" onClick={() => setMais(true)}>Mais</button></div>}</div>}
 
       <Folha nome="sumario" titulo="Índice"><ol className="sumario">{indice.sumario.map((i, k) => <li key={k} style={{ paddingLeft: i.nivel * 18 }}><button className={i.t === cap ? 'atual' : ''} onClick={() => { fecharFolha(); setMenu(false); pular(i); }}><span>{i.t}</span><small>{num(paginaDe(indice, formato, i))}</small></button></li>)}</ol></Folha>
       <Folha nome="visual" titulo="Visual da leitura" className="baixa"><Espiar><PainelLeitor prefs={prefs} mudar={mudar} formato={formato} /><Chave nome="Só neste livro" ajuda="Desligado, vale para todos os livros" valor={!!doLivro} mudar={(v) => { setDoLivro(v ? prefs : null); refLivro.current = v ? prefs : null; void gravar(); }} /></Espiar></Folha>
-      <Folha nome="busca" titulo="Buscar no livro"><Busca livro={livro} pagina={(r) => paginaDe(indice, formato, r)} ir={(r) => { fecharFolha(); setMenu(false); motor.current?.buscaAtiva(r); pular(r); }} /></Folha>
+      <Folha nome="busca" titulo="Buscar no livro"><Busca key={achar} inicial={achar} livro={livro} pagina={(r) => paginaDe(indice, formato, r)} ir={(r) => { fecharFolha(); setMenu(false); motor.current?.buscaAtiva(r); pular(r); }} /></Folha>
+      <Folha nome="dicionario" titulo="Dicionário" className="baixa">{consulta ? <Dicionario palavra={consulta} perguntar={temIA && ia ? () => trocar(`${rotaAtual().caminho}?f=ia`) : undefined} /> : <p className="folha-texto">Selecione uma palavra do livro.</p>}</Folha>
+      <Folha nome="traducao" titulo="Tradução">{consulta ? <Traducao texto={consulta} /> : <p className="folha-texto">Selecione um trecho do livro.</p>}</Folha>
+      <Folha nome="voz" titulo="Voz" className="baixa">{voz.current && <PainelVoz n={voz.current} prefs={prefs} mudar={mudar} capitulos={indice.sumario.length > 1} />}</Folha>
       <Folha nome="ia" titulo="Assistente">{ia ? <Assistente contexto={ia.c} pagina={ia.pagina} livroId={id} /> : <p className="folha-texto">Selecione um trecho do livro para perguntar sobre ele.</p>}</Folha>
       <Folha nome="marcas" titulo="Marcas"><Marcas marcas={marcas} ir={(m) => { fecharFolha(); setMenu(false); pular(m); }} editar={(m) => { setAberta(m.id); abrirFolha('marca'); }} /></Folha>
       <Folha nome="marca" titulo={marca?.tipo === 'marcador' ? 'Página marcada' : 'Trecho destacado'}>{marca ? <EditarMarca key={marca.id} m={marca} /> : <p className="folha-texto">Essa marca não existe mais.</p>}</Folha>
@@ -171,8 +203,8 @@ function Marcas({ marcas, ir, editar }: { marcas: Marca[]; ir: (m: Marca) => voi
     {!v.length && <p className="folha-texto">Nenhuma marca desse tipo neste livro.</p>}
     <ul className="lista-marcas">{v.map((m) => <li key={m.id}><button onClick={() => ir(m)}><span className={m.tipo === 'destaque' ? `trecho tinta-${m.cor}` : 'trecho'}>{m.texto || 'Página marcada'}</span>{m.nota && <span>{m.nota}</span>}<small>Página {num(m.pagina)}{m.favorito && ', favorita'}</small></button><button className="redondo" aria-label="Editar marca" onClick={() => editar(m)}><Icone n="lapis" t={20} /></button></li>)}</ul></div>;
 }
-function Busca({ livro, pagina, ir }: { livro: LivroAberto; pagina: (r: Resultado) => number; ir: (r: Resultado) => void }) {
-  const [q, setQ] = useState(''), [r, setR] = useState<Resultado[]>([]), [feito, setFeito] = useState(0), vez = useRef(0);
+function Busca({ livro, pagina, ir, inicial }: { inicial: string; livro: LivroAberto; pagina: (r: Resultado) => number; ir: (r: Resultado) => void }) {
+  const [q, setQ] = useState(inicial), [r, setR] = useState<Resultado[]>([]), [feito, setFeito] = useState(0), vez = useRef(0);
   const n = livro.formato === 'pdf' ? livro.indice.total : livro.indice.secoes.length;
   useEffect(() => { const v = ++vez.current; setR([]); setFeito(0); if (q.trim().length < 2) return; const t = setTimeout(() => void buscar(livro, q, n, (x, f) => { if (x.length) setR((a) => [...a, ...x]); setFeito(f); }, () => vez.current === v), 350); return () => { clearTimeout(t); vez.current++; }; }, [q]);
   return <div className="pilha"><label className="busca"><Icone n="busca" t={20} /><input type="search" value={q} aria-label="Palavra ou frase" placeholder="Palavra ou frase" onChange={(e) => setQ(e.currentTarget.value)} /></label>

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const esbuild = await import(process.env.ESBUILD ?? createRequire(import.meta.url).resolve('esbuild')).then((m) => m.default ?? m);
-const fonte = `export * from './src/servicos/calculos'; export * from './src/servicos/datas'; export * from './src/temas/cores'; export * from './src/servicos/backup'; export * from './src/servicos/senha'; export * from './src/servicos/isbn'; export * from './src/servicos/textoNota'; export * from './src/dados/selecao'; export * from './src/leitor/tipos'; export * from './src/servicos/zip'; export * from './src/temas/leve';`;
+const fonte = `export * from './src/leitor/frases'; export * from './src/servicos/dicionario'; export * from './src/servicos/trechos'; export * from './src/servicos/calculos'; export * from './src/servicos/datas'; export * from './src/temas/cores'; export * from './src/servicos/backup'; export * from './src/servicos/senha'; export * from './src/servicos/isbn'; export * from './src/servicos/textoNota'; export * from './src/dados/selecao'; export * from './src/leitor/tipos'; export * from './src/servicos/zip'; export * from './src/temas/leve';`;
 const r = await esbuild.build({ stdin: { contents: fonte, resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false, platform: 'node', external: ['react'], define: { __PREVIA__: 'false' } });
 const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text.replace(/^import .*"react";$/gm, '')).toString('base64'));
 let n = 0; const t = async (nome, f) => { await f(); n++; console.log('ok', nome); };
@@ -35,6 +35,21 @@ await t('seleção: sem repetição, etiquetas conhecidas e nenhuma vitrine vazi
   for (const x of tags) assert(m.SELECAO.filter((l) => l.tags.includes(x)).length >= 6, x);
 });
 
+await t('voz: frases na ordem, sem cortar abreviatura e com posição exata', () => {
+  const x = 'O Sr. Lima chegou às 3 h. “Quem é?”, perguntou ela. Ninguém respondeu… E a Dra. Ana saiu!', l = m.cortarFrases(x, 10); assert.ok(l.some((f) => f.t.startsWith('O Sr. Lima chegou'))); assert.ok(l.some((f) => /E a Dra\. Ana saiu!$/.test(f.t))); for (const f of l) assert.equal(x.slice(f.c - 10, f.f - 10).replace(/\s+/g, ' '), f.t); assert.equal(l.map((f) => f.t).join('').replace(/\s/g, ''), x.replace(/\s/g, ''));
+  const longa = 'palavra comprida, '.repeat(60), k = m.cortarFrases(longa); assert.ok(k.length > 3 && k.every((f) => f.t.length <= 285)); assert.deepEqual(m.cortarFrases(' * * * '), []); assert.equal(m.cortarFrases('uma palavra que- brou no meio.', 0, true)[0].t, 'uma palavra quebrou no meio.');
+  assert.deepEqual(['A chuva não parou e ela foi para casa com os livros.', 'The rain had not stopped and he was in the house.', 'El hombre no había visto a los niños en la calle, pero su madre es así.', 'Oi'].map(m.idiomaDe), ['pt', 'en', 'es', 'pt']);
+});
+await t('dicionário: só português, sem etimologia nem autores', () => {
+  const v = m.lerVerbete('gato', '\n= Português =\n\n\n== Substantivo ==\n\nga.to, masculino\n\nfelino\nO gato dormia. (Fulano, 1999)\n\n=== Sinônimos ===\n\nbichano\n\n== Pronúncia ==\n\n/x/\n\n= Galego =\n\n== Substantivo ==\n\noutro'); assert.deepEqual(v, { palavra: 'gato', classes: [{ nome: 'Substantivo', forma: 'ga·to, masculino', sentidos: ['Felino'] }] }); assert.equal(m.lerVerbete('x', '= Inglês =\n== Verbo ==\n\nabc'), null);
+  assert.deepEqual([m.palavraDe(' “Gato, '), m.palavraDe('uma frase longa demais aqui'), m.palavraDe('123')], ['Gato', '', '']); assert.ok(m.parecidas('Corações').includes('coração') && m.parecidas('disse-lhe').includes('disse') && m.parecidas('animais').includes('animal'));
+});
+await t('trecho do dia: estável no dia e nunca igual ao de ontem', () => {
+  const l = [1, 2, 3, 4].map((i) => ({ id: 'm' + i, texto: 't', livro: 'l', rota: '' })); assert.equal(m.trechoDoDia([], '2026-12-27'), null); assert.equal(m.trechoDoDia(l.slice(0, 1), '2026-12-27').id, 'm1'); const vistos = new Set(); for (let d = 1; d < 30; d++) { const dia = `2026-11-${String(d).padStart(2, '0')}`, x = m.trechoDoDia(l, dia); vistos.add(x.id); assert.equal(m.trechoDoDia([...l].reverse(), dia).id, x.id); } assert.equal(vistos.size, 4);
+});
+await t('resumo do livro: só o que foi registrado', () => {
+  assert.deepEqual(m.fatosDoLivro(L({ inicio: '2026-12-01', fim: '2026-12-10' }), [S('2026-12-02', 0, 50, { minutos: 80 }), S('2026-12-03', 50, 60, { livroId: 'b', minutos: 500 })]).map((f) => `${f.valor} ${f.nome}`), ['350 páginas', '10 dias', '1h 20min de leitura']); assert.deepEqual(m.fatosDoLivro(L({ paginas: null }), []), []); assert.equal(m.nomeDaImagem('Coração & Alma: parte 1'), 'Ravenhall Coracao Alma parte 1.jpg');
+});
 await t('125 de 350 = 35,7%', () => assert.equal(m.textoPorcentagem(L()), '35,7%'));
 await t('349 de 350 não vira 100%', () => { assert.equal(m.textoPorcentagem(L({ paginaAtual: 349 })), '99,7%'); assert.equal(m.textoPorcentagem(L({ paginas: 9999, paginaAtual: 9998 })), '99,9%'); assert.equal(m.textoPorcentagem(L({ paginaAtual: 350 })), '100%'); });
 await t('sem total não inventa porcentagem', () => assert.equal(m.porcentagem(L({ paginas: null })), null));

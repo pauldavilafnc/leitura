@@ -12,6 +12,8 @@ interface Ponte {
   buscar?(id: string, url: string, max: number): void; compartilhar?(titulo: string, texto: string): void;
   /** Do APK 2.9 em diante. */
   recebido?(): string; recebidoFeito?(n: number): void; padraoDeLivros?(): string; ajustesDe?(pacote: string): void;
+  /** Do APK 2.10 em diante. */
+  vozes?(): string; vozFalar?(id: number, texto: string, ritmo: number, voz: string): void; vozParar?(): void; ajustesDeVoz?(): void; traduzir?(texto: string): boolean; compartilharImagem?(nome: string, b64: string): boolean;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;

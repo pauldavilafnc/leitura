@@ -163,7 +163,8 @@ public class Principal extends Activity {
     }
     @Override protected void onPause() { super.onPause(); tela.onPause(); }
     @Override protected void onResume() { super.onResume(); tela.onResume(); avisar("volta", "{}"); }
-    @Override protected void onDestroy() { unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
+    private volatile Voz voz;
+    @Override protected void onDestroy() { if (voz != null) voz.fechar(); unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (tela.canGoBack()) tela.goBack(); else super.onBackPressed(); }
 
     /** Espaço da barra de status e da barra de gestos, em pontos da página. */
@@ -340,6 +341,26 @@ public class Principal extends Activity {
         }
         /** Tela de ajustes do Android do aplicativo que abre livros hoje, onde fica "Abrir por padrão". */
         @JavascriptInterface public void ajustesDe(String pacote) { if (pacote.matches("[\\w.]+")) runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pacote))); } catch (Exception e) { /* tela não existe neste aparelho */ } }); }
+        /* leitura em voz alta */
+        @JavascriptInterface public String vozes() { if (voz == null) { runOnUiThread(() -> { if (voz == null && !isDestroyed()) voz = new Voz(Principal.this, j -> runOnUiThread(() -> { if (!isDestroyed()) avisar("voz", j); })); }); return ""; } return voz.vozes(); }
+        @JavascriptInterface public void vozFalar(int id, String texto, float ritmo, String nome) { Voz v = voz; if (v != null) v.falar(id, texto, ritmo, nome); }
+        @JavascriptInterface public void vozParar() { Voz v = voz; if (v != null) v.parar(); }
+        /** Tela do Android para baixar ou escolher vozes. */
+        @JavascriptInterface public void ajustesDeVoz() { runOnUiThread(() -> { if (voz != null) { voz.fechar(); voz = null; } for (String a : new String[]{"com.android.settings.TTS_SETTINGS", android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA, Settings.ACTION_ACCESSIBILITY_SETTINGS}) try { startActivity(new Intent(a)); return; } catch (Exception e) { /* tenta a próxima */ } }); }
+        /** Google Tradutor por cima do livro. Falso se ele não está instalado. */
+        @JavascriptInterface public boolean traduzir(String texto) {
+            Intent i = new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").setPackage("com.google.android.apps.translate").putExtra(Intent.EXTRA_PROCESS_TEXT, texto).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true);
+            if (getPackageManager().resolveActivity(i, 0) == null) return false; runOnUiThread(() -> { try { startActivity(i); } catch (Exception e) { /* some entre a consulta e o toque */ } }); return true;
+        }
+        @JavascriptInterface public boolean compartilharImagem(String nome, String b64) {
+            if (!nome.matches("[\\w -]+\\.jpg")) return false;
+            try {
+                File p = Imagens.pasta(Principal.this); p.mkdirs(); File[] velhas = p.listFiles(); if (velhas != null) for (File v : velhas) v.delete();
+                try (OutputStream s = new FileOutputStream(new File(p, nome))) { s.write(Base64.decode(b64, Base64.DEFAULT)); }
+                Uri u = Imagens.endereco(Principal.this, nome); Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(android.content.ClipData.newRawUri(null, u));
+                runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { /* nada para receber */ } }); return true;
+            } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public void compartilhar(String titulo, String texto) {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto); if (!titulo.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, titulo);
             runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { /* nada para receber o texto */ } });

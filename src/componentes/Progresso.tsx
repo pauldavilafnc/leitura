@@ -9,13 +9,14 @@ import { vibrar } from '../servicos/aparelho';
 import { encerrar } from '../servicos/cronometro';
 import { Corvo } from './Corvo';
 import { Capa } from './Capa';
+import { ResumoLivro } from './ResumoLivro';
 
 /** Folhas de progresso, válidas em qualquer tela: ?f=progresso&livro=ID e ?f=festa&livro=ID */
 export function FolhasProgresso() {
   const { consulta } = useRota(), { livros } = useEstado();
   const livro = livros.find((l) => l.id === consulta.get('livro'));
   if (!livro) return null;
-  return <><Folha nome="progresso" titulo="Registrar leitura"><Formulario key={livro.id} livro={livro} /></Folha><Folha nome="festa" titulo={livro.status === 'concluido' ? 'Livro concluído' : 'Meta do dia batida'}><Festa livro={livro} /></Folha></>;
+  return <><Folha nome="progresso" titulo="Registrar leitura"><Formulario key={livro.id} livro={livro} /></Folha><Folha nome="festa" titulo={livro.status === 'concluido' ? 'Livro concluído' : 'Meta do dia batida'}><Festa livro={livro} /></Folha>{livro.status === 'concluido' && <Folha nome="resumo" titulo="Resumo do livro"><ResumoLivro livro={livro} /></Folha>}</>;
 }
 function Formulario({ livro }: { livro: Livro }) {
   const { caminho, consulta } = useRota();
@@ -44,11 +45,12 @@ function Formulario({ livro }: { livro: Livro }) {
     </div>);
 }
 function Festa({ livro }: { livro: Livro }) {
-  const { ajustes, sessoes } = useEstado(), lidas = paginasPorDia(sessoes).get(hoje()) ?? 0, fim = livro.status === 'concluido';
+  const { caminho } = useRota(), { ajustes, sessoes } = useEstado(), lidas = paginasPorDia(sessoes).get(hoje()) ?? 0, fim = livro.status === 'concluido';
   return (
     <div className="pilha festa">{ajustes.mascote && <Corvo tam={190} reage />}
       <p className="festa-frase">{fim ? `Você terminou “${livro.titulo}”.` : `${lidas} páginas hoje. Meta cumprida.`}</p>
       {fim && <div className="campo centro"><span>Que nota ele merece?</span><Estrelas valor={livro.avaliacao} mudar={(n) => void tentar(() => mudarLivro(livro.id, { avaliacao: n }))} /></div>}
+      {fim && <button className="botao vidro" onClick={() => trocar(`${caminho}?f=resumo&livro=${livro.id}`)}>Resumo em imagem</button>}
       <button className="botao cor" onClick={fecharFolha}>Continuar</button>
       {fim && pegar().sessoes.some((s) => s.livroId === livro.id) && <button className="botao texto" onClick={() => { void tentar(() => desfazerUltima(livro.id)); fecharFolha(); }}>Marquei sem querer, desfazer</button>}
     </div>);

@@ -36,6 +36,9 @@ await t('explicar: envia só o trecho e o contexto, mostra limpo e conversa', as
   await d.getByLabel('Sua pergunta').fill('E o piano?'); await bt(d, 'Enviar pergunta').click(); await d.locator('.ia-resposta').nth(1).getByText('silêncio').waitFor(); assert.deepEqual(pedidos[1].corpo.contents.map((y) => y.role), ['user', 'model', 'user']);
   await bt(d, 'Guardar em Notas').first().click(); await p.getByText('Guardada em Notas').waitFor(); assert.equal(outros.filter((u) => /mau/.test(u)).length, 0); await p.goBack(); await ir('#/notas'); await p.getByText(/^IA: /).waitFor();
 });
+await t('traduzir: dentro do livro, troca de idioma e copia', async () => {
+  pedidos.length = 0; await abrirLivro(); const s = await selecionar(); await bt(p, 'Traduzir').click(); await d.locator('.traduzido').getByText('silêncio').waitFor(); await foto('traducao'); const e = pedidos[0].corpo; assert.ok(e.contents[0].parts[0].text.includes(s.trim()) && /para inglês/.test(e.contents[0].parts[0].text)); assert.match(e.systemInstruction.parts[0].text, /só com a tradução/); await bt(d, 'Espanhol').click(); await p.waitForTimeout(500); assert.match(pedidos.at(-1).corpo.contents[0].parts[0].text, /para espanhol/); await bt(d, 'Copiar').click(); await p.getByText('Tradução copiada').waitFor(); await p.goBack();
+});
 await t('erros: limite, reserva, modelo antigo, bloqueio e queda', async () => {
   await abrirLivro(); await abrirIA(); modo = 'limite'; await bt(d, 'Explicar').click(); await d.getByText('limite grátis').waitFor(); await foto('erro'); for (const [m, texto] of [['caiu', 'Não consegui falar'], ['barrado', 'bloqueou'], ['reserva', 'paciência']]) { modo = m; await bt(d, 'Tentar de novo').click(); await d.getByText(texto).waitFor(); } modo = 'antigo'; await d.getByLabel('Sua pergunta').fill('De novo'); await bt(d, 'Enviar pergunta').click(); await d.locator('.ia-resposta').nth(1).getByText('silêncio').waitFor(); modo = 'bom'; await p.goBack();
 });

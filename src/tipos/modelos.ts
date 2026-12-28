@@ -52,9 +52,9 @@ export type Visao = 'grade' | 'lista' | 'prateleira';
 export type Ordem = 'adicao' | 'titulo' | 'autor' | 'genero' | 'progresso' | 'status';
 export type Agrupar = 'status' | 'genero' | 'autor';
 
-export type SecaoInicio = 'continuar' | 'meta' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
+export type SecaoInicio = 'continuar' | 'trecho' | 'meta' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
 export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
-  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'meta', nome: 'Meta' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
+  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
   { id: 'recentes', nome: 'Recentes' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade' },
 ];
 

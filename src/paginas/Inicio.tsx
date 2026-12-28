@@ -4,6 +4,7 @@ import { abrirFolha, ir } from '../nav/rota';
 import { ordemInicio } from '../tipos/modelos';
 import { proxima, quando } from '../servicos/lembretes';
 import { hoje, diaBonito, num, paraData, saudacao, somarDias } from '../servicos/datas';
+import { trechoDoDia, trechosGuardados } from '../servicos/trechos';
 import { lendoAgora, paginasPorDia, resumir, textoPorcentagem } from '../servicos/calculos';
 import { Avatar, Barra } from '../componentes/Pecas';
 import { Capa } from '../componentes/Capa';
@@ -19,7 +20,7 @@ import type { Livro } from '../tipos/modelos';
 const abrirProgresso = (l: Livro) => ir(`/?f=progresso&livro=${l.id}`);
 
 export function Inicio() {
-  const { perfil, livros, sessoes, ajustes, lembretes } = useEstado();
+  const { perfil, livros, sessoes, ajustes, lembretes, marcas, notas } = useEstado(), trecho = trechoDoDia(trechosGuardados({ livros, marcas, notas }), hoje());
   const prox = lembretes.flatMap((l) => { const d = proxima(l); return d ? [{ l, d }] : []; }).sort((a, b) => a.d.getTime() - b.d.getTime())[0];
   const r = resumir(livros, sessoes), dias = paginasPorDia(sessoes), meta = ajustes.metaDiaria;
   const lendo = lendoAgora(livros, sessoes).slice(0, 8);
@@ -33,6 +34,7 @@ export function Inicio() {
           <div className="destaque-texto"><h2>{l.titulo}</h2><div className="destaque-num"><strong>{textoPorcentagem(l)}</strong><span>{l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : `página ${num(l.paginaAtual)}`}</span></div><Barra livro={l} /><button className="botao claro" onClick={() => (l.arquivo ? ir(`/ler/${l.id}`) : abrirProgresso(l))}>{l.arquivo ? 'Continuar' : 'Registrar'}</button></div></article>))}</div></section>
     ) : (
       <section key="continuar" className="destaque vazio"><div className="destaque-texto"><h2>{livros.length ? 'Nenhum livro em andamento' : 'Comece pela sua estante'}</h2><button className="botao claro" onClick={() => ir(livros.length ? '/biblioteca' : '/adicionar')}>{livros.length ? 'Abrir biblioteca' : 'Adicionar livro'}</button></div></section>),
+    trecho: trecho && <button key="trecho" className="cartao trecho-dia" aria-label={`Trecho do dia, de ${trecho.livro}`} onClick={() => ir(trecho.rota)}><q>{trecho.texto.replace(/^["“”«»]+|["“”«»]+$/g, '')}</q>{trecho.livro && <small>{trecho.livro}</small>}</button>,
     meta: (
       <button key="meta" className="cartao meta" onClick={() => abrirFolha('meta')}><Tinteiro nivel={r.hoje / meta} tam={78} /><span><strong>{num(r.hoje)}<i> de {num(meta)}</i></strong><small>páginas hoje</small><span className="barra grossa" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, r.hoje / meta)})` }} /></span></span></button>),
     resumo: (

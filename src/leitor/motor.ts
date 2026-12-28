@@ -1,9 +1,10 @@
+import { cortarFrases, type Frase } from './frases';
 import { FONTES, type LivroAberto, type Lugar, type Marca, type PrefsLeitor } from './tipos';
 
 /** Uma seção pintada: `el` recorta, `mov` desliza, `cont` é o conteúdo. */
 interface Camada { s: number; el: HTMLDivElement; mov: HTMLDivElement; cont: HTMLDivElement; n: number; k: number; pronta: Promise<void>; nos: Text[] | null; ini: number[]; morta: boolean }
 export interface Trecho { s: number; c: number; f: number }
-export interface Situacao { lugar: Lugar; fim: boolean; inicio: boolean; salto: boolean }
+export interface Situacao { lugar: Lugar; fim: boolean; inicio: boolean; salto: boolean; /** Foi a leitura em voz alta que virou a página. */ voz: boolean }
 interface Eventos { virou(): void; mover(s: Situacao): void; tocarCentro(): void; tocarMarca(id: string): void; link(href: string, s: number): void; fora(url: string): void; tamanho(passo: number): void }
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
@@ -35,8 +36,8 @@ export class Motor {
     this.rolo.addEventListener('scroll', () => this.aoRolar(), { passive: true, signal: this.sinal.signal });
   }
   async abrir(l: Lugar) { this.ancora = l; await this.refazer(); }
-  async aplicar(p: PrefsLeitor) { const so = (['brilho', 'fundo', 'tinta', 'papel', 'textura', 'grao', 'sombra', 'amarelado', 'folhas', 'orientacao', 'telaAcesa', 'somPagina', 'musica', 'volume', 'teclasVolume'] as string[]); const muda = Object.keys(p).some((k) => !so.includes(k) && p[k as keyof PrefsLeitor] !== this.prefs[k as keyof PrefsLeitor]); this.prefs = p; if (muda) await this.refazer(); }
-  fechar() { this.fechado = true; this.vez++; cancelAnimationFrame(this.quadro); clearTimeout(this.espera); this.obs.disconnect(); this.sinal.abort(); this.soltarTudo(); for (const c of ['amarelo', 'verde', 'azul', 'rosa', 'busca']) realces?.delete('l-' + c); this.palco.replaceChildren(); }
+  async aplicar(p: PrefsLeitor) { const so = (['brilho', 'fundo', 'tinta', 'papel', 'textura', 'grao', 'sombra', 'amarelado', 'folhas', 'orientacao', 'telaAcesa', 'somPagina', 'musica', 'volume', 'teclasVolume', 'vozRitmo', 'voz'] as string[]); const muda = Object.keys(p).some((k) => !so.includes(k) && p[k as keyof PrefsLeitor] !== this.prefs[k as keyof PrefsLeitor]); this.prefs = p; if (muda) await this.refazer(); }
+  fechar() { this.fechado = true; this.vez++; cancelAnimationFrame(this.quadro); clearTimeout(this.espera); this.obs.disconnect(); this.sinal.abort(); this.soltarTudo(); for (const c of ['amarelo', 'verde', 'azul', 'rosa', 'busca', 'voz']) realces?.delete('l-' + c); this.palco.replaceChildren(); }
 
   /* ---------- montagem ---------- */
   private margens() { const m = this.livro.formato === 'pdf' ? 0 : Math.min(this.prefs.margem, this.L * .16); return { m, col: this.modo === 'pagina' && this.livro.formato !== 'pdf' && this.L >= 900 && this.L > this.A ? 2 : 1 }; }
@@ -207,7 +208,7 @@ export class Motor {
   private avisar(salto: boolean) {
     const at = this.camadas.get(this.s); if (!at || this.fechado) return; let fim: boolean;
     if (this.modo === 'rolagem') fim = this.camadas.has(this.n - 1) && this.rolo.scrollTop + this.A >= this.rolo.scrollHeight - 6; else fim = this.s === this.n - 1 && this.p >= at.n - 1;
-    this.ev.mover({ lugar: this.ancora, fim, inicio: !this.s && !this.p, salto });
+    this.ev.mover({ lugar: this.ancora, fim, inicio: !this.s && !this.p, salto, voz: this.seguindo }); this.seguindo = false;
   }
   /* ---------- rolagem contínua ---------- */
   private enchendo = false; private relogio = 0;
@@ -245,7 +246,32 @@ export class Motor {
   private realcar() {
     if (!Realce || !realces || this.fechado) return; const cs = [...this.camadas.values(), ...(this.copia ? [this.copia] : [])];
     for (const cor of ['amarelo', 'verde', 'azul', 'rosa']) { const h = new Realce(); for (const c of cs) for (const m of this.marcas) if (m.tipo === 'destaque' && m.s === c.s && m.cor === cor) { const r = this.faixa(c, m.c, m.f); if (r) h.add(r); } realces.set('l-' + cor, h); }
-    const h = new Realce(); if (this.achado) for (const c of cs) if (c.s === this.achado.s) { const r = this.faixa(c, this.achado.c, this.achado.f); if (r) h.add(r); } realces.set('l-busca', h);
+    const h = new Realce(); if (this.achado) for (const c of cs) if (c.s === this.achado.s) { const r = this.faixa(c, this.achado.c, this.achado.f); if (r) h.add(r); } realces.set('l-busca', h); this.realcarVoz();
+  }
+  private falado: Trecho | null = null; private seguindo = false;
+  private realcarVoz() { if (!Realce || !realces || this.fechado) return; const h = new Realce(), t = this.falado; if (t) for (const c of [...this.camadas.values(), ...(this.copia ? [this.copia] : [])]) if (c.s === t.s) { const r = this.faixa(c, t.c, t.f); if (r) h.add(r); } realces.set('l-voz', h); }
+  /* ---------- leitura em voz alta ---------- */
+  falando(t: Trecho | null) { if (t?.s === this.falado?.s && t?.c === this.falado?.c) return; this.falado = t; this.realcarVoz(); }
+  /** Frases de uma seção, na ordem da página. Parágrafos nunca se misturam. */
+  async frases(s: number): Promise<Frase[]> {
+    if (this.livro.formato === 'pdf') { // no PDF as linhas são separadas por quebra, que não conta como letra na página
+      const t = await this.livro.texto(s), quebras = new Uint32Array(t.length + 1); for (let i = 0; i < t.length; i++) quebras[i + 1] = quebras[i] + (t[i] === '\n' ? 1 : 0);
+      return cortarFrases(t.replace(/\n/g, ' '), 0, true).map((f) => ({ ...f, c: f.c - quebras[f.c], f: f.f - quebras[f.f] }));
+    }
+    for (let k = 0; k < 4 && !this.fechado; k++) {
+      const tinha = this.camadas.get(s), c = tinha ?? this.nova(s); await c.pronta; if (c.morta) continue;
+      const o: Frase[] = [], BLOCO = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,dt,dd,figcaption,pre,div,section'; let t = '', ini = 0, n = 0, bloco: Element | null = null; const fechar = () => { if (t) o.push(...cortarFrases(t, ini)); t = ''; ini = n; };
+      for (const w = document.createTreeWalker(c.cont, 5); w.nextNode();) { const x = w.currentNode; if (x.nodeType !== 3) { if ((x as Element).tagName === 'BR') fechar(); continue; } const b = x.parentElement!.closest(BLOCO); if (b !== bloco) { fechar(); bloco = b; } t += (x as Text).data; n += (x as Text).length; }
+      fechar(); if (!tinha) this.soltar(c); return o;
+    }
+    return [];
+  }
+  /** Deixa na tela a letra que está sendo lida, virando a página quando a voz passa dela. */
+  async acompanhar(l: Lugar) {
+    if (this.fechado || this.animando || this.mao) return; const c = this.camadas.get(l.s);
+    if (this.modo === 'rolagem') { const r = c?.el.isConnected ? this.caixa(c, l.c) : null, q = this.rolo.getBoundingClientRect(); if (!r) { this.seguindo = true; await this.irPara(l, ++this.vez, false); return; } if (r.top < q.top || r.bottom > q.bottom - 20) { this.seguindo = true; this.rolo.scrollBy({ top: r.top - q.top - this.A * .18, behavior: this.semMov() ? 'auto' : 'smooth' }); } return; }
+    if (c) { await c.pronta; if (this.fechado || c.morta) return; const p = this.paginaDaLetra(c, l.c); if (l.s === this.s && p === this.p) return; this.seguindo = true; const al = this.alvo(1); if (al?.c === c && al.s === l.s && al.p === p) { this.avancar(1); return; } }
+    this.seguindo = true; await this.irPara(l, ++this.vez, false);
   }
   /** Trecho selecionado, preso à seção onde a seleção começou. */
   selecao(): (Trecho & { texto: string }) | null {

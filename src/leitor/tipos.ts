@@ -23,12 +23,14 @@ export interface PrefsLeitor {
   papel: Papel; fundo: string; tinta: string; brilho: number; virada: Virada; orientacao: Orientacao; telaAcesa: boolean;
   textura: boolean; grao: boolean; sombra: boolean; amarelado: boolean; folhas: boolean;
   hifen: boolean; teclasVolume: boolean; somPagina: boolean; musica: Musica; volume: number;
+  /** Leitura em voz alta: velocidade e voz escolhida (vazio = a melhor do aparelho). */
+  vozRitmo: number; voz: string;
 }
 export const PREFS_PADRAO: PrefsLeitor = {
   fonte: 'gelasio', tamanho: 19, linhas: 1.6, paragrafos: .5, margem: 24, alinhar: 'esquerda',
   papel: 'claro', fundo: '#f4ecd8', tinta: '#33271a', brilho: 100, virada: 'deslizar', orientacao: 'auto', telaAcesa: true,
   textura: false, grao: false, sombra: true, amarelado: false, folhas: false,
-  hifen: false, teclasVolume: false, somPagina: false, musica: 'nenhuma', volume: 50,
+  hifen: false, teclasVolume: false, somPagina: false, musica: 'nenhuma', volume: 50, vozRitmo: 1, voz: '',
 };
 export const FONTES: { id: Fonte; nome: string; css: string }[] = [
   { id: 'gelasio', nome: 'Gelasio', css: "'Gelasio', serif" }, { id: 'lora', nome: 'Lora', css: "'Lora', serif" }, { id: 'crimson', nome: 'Crimson', css: "'Crimson Text', serif" },
@@ -38,7 +40,7 @@ export const PAPEIS: Record<Exclude<Papel, 'proprio'>, { nome: string; fundo: st
   claro: { nome: 'Claro', fundo: '#ffffff', tinta: '#1f1d24' }, papel: { nome: 'Papel', fundo: '#f6f1e4', tinta: '#2c261d' }, sepia: { nome: 'Sépia', fundo: '#ecdcbb', tinta: '#43301a' },
   escuro: { nome: 'Escuro', fundo: '#1d1b24', tinta: '#d9d5df' }, noite: { nome: 'Preto', fundo: '#000000', tinta: '#b5b1ba' },
 };
-const LIM = { tamanho: [13, 40], linhas: [1.1, 2.4], paragrafos: [0, 2], margem: [8, 64], brilho: [20, 100], volume: [5, 100] } as const;
+const LIM = { tamanho: [13, 40], linhas: [1.1, 2.4], paragrafos: [0, 2], margem: [8, 64], brilho: [20, 100], volume: [5, 100], vozRitmo: [.5, 2.5] } as const;
 /** Corrige qualquer preferência inválida (vinda de backup ou de versão antiga). */
 export function arrumarPrefs(v: unknown, base: PrefsLeitor = PREFS_PADRAO): PrefsLeitor {
   const o = (typeof v === 'object' && v ? v : {}) as Record<string, unknown>, r = { ...base } as Record<string, unknown>;
@@ -47,6 +49,7 @@ export function arrumarPrefs(v: unknown, base: PrefsLeitor = PREFS_PADRAO): Pref
     if (k in LIM) { const [a, b] = LIM[k as keyof typeof LIM]; if (Number.isFinite(x)) r[k] = Math.min(b, Math.max(a, x as number)); }
     else if (k === 'fundo' || k === 'tinta') { if (/^#[0-9a-f]{6}$/i.test(x as string)) r[k] = x; }
     else if (typeof x === 'boolean') r[k] = x;
+    else if (k === 'voz') r[k] = (x as string).slice(0, 160);
     else if (({ fonte: FONTES.map((f) => f.id), alinhar: ['esquerda', 'justificado'], papel: [...Object.keys(PAPEIS), 'proprio'], virada: ['rolagem', 'simples', 'deslizar', 'folhear'], orientacao: ['auto', 'vertical', 'horizontal'], musica: MUSICAS.map((m) => m.id) } as Record<string, string[]>)[k]?.includes(x as string)) r[k] = x;
   }
   // antes da 2.5 a hifenização vinha junto com o texto justificado

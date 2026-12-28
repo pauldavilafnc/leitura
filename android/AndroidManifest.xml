@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" android:mimeType="application/epub+zip" /></intent></queries>
+    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" android:mimeType="application/epub+zip" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent><package android:name="com.google.android.apps.translate" /></queries>
     <application android:label="Ravenhall" android:icon="@mipmap/icone" android:theme="@style/Ravenhall" android:allowBackup="false" android:hardwareAccelerated="true" android:largeHeap="true" android:usesCleartextTraffic="false">
         <activity android:name=".Principal" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
@@ -27,6 +27,7 @@
         <receiver android:name=".Widgets$Meta" android:exported="false" android:label="@string/w_meta"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_meta" /></receiver>
         <receiver android:name=".Widgets$Semana" android:exported="false" android:label="@string/w_semana"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_semana" /></receiver>
         <receiver android:name=".Widgets$Frase" android:exported="false" android:label="@string/w_frase"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_frase" /></receiver>
+        <provider android:name=".Imagens" android:authorities="io.github.pauldavilafnc.ravenhall.imagens" android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".Lembretes" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

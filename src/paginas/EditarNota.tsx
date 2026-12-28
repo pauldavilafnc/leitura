@@ -1,3 +1,4 @@
+import { enviarTexto } from '../servicos/enviar';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { avisar, excluirNota, guardarPendente, pegar, salvarNota, tentar, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, rotaAtual, trocar, voltar } from '../nav/rota';
@@ -8,7 +9,6 @@ import { Capa } from '../componentes/Capa';
 import { Icone, type NomeIcone } from '../componentes/Icone';
 import { LogoSite, TextoNota, useNomeElo } from '../componentes/TextoNota';
 import { continuarLista, endereco, escreverElo, marcarLinhas, textoLimpo, virarTarefa, type Parte } from '../servicos/textoNota';
-import { android } from '../servicos/nativo';
 const DICA: Record<TipoNota, string> = { nota: 'Escreva aqui…', resumo: 'O que aconteceu neste capítulo?', frase: 'A frase, do jeito que está no livro', opiniao: 'O que você achou?' };
 const vazia = (n: Nota) => !n.titulo.trim() && !n.texto.trim();
 
@@ -48,7 +48,7 @@ export function EditarNota({ id }: { id: string }) {
   const trocarElo = (novo: string) => { if (!elo) return; const s = ref.current.texto, a = s.slice(0, elo.ini), d = s.slice(elo.fim); por({ texto: a + (novo && a && !/\s$/.test(a) && !elo.url ? ' ' : '') + novo + d }); setEscrevendo(false); };
   const BARRA: [NomeIcone, string, () => void][] = [['tarefa', 'Lista de tarefas', () => lista('- [ ] ')], ['lista', 'Lista', () => lista('- ')], ['negrito', 'Negrito', negrito], ['elo', 'Adicionar link', () => abrirElo(null)]];
   const limpa = () => [ref.current.titulo.trim(), textoLimpo(ref.current.texto).trim(), livro ? `(${livro.titulo}${ref.current.pagina ? `, página ${ref.current.pagina}` : ''})` : ''].filter(Boolean).join('\n\n');
-  const enviar = async () => { fecharFolha(); const s = limpa(); if (android?.compartilhar) android.compartilhar(n.titulo, s); else if (navigator.share) { try { await navigator.share({ title: n.titulo || 'Nota', text: s }); } catch { /* a pessoa desistiu */ } } else await copiar(s, 'Nota copiada'); };
+  const enviar = async () => { fecharFolha(); const s = limpa(); await enviarTexto(n.titulo || 'Nota', s); };
   const palavras = textoLimpo(n.texto).split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
   // a área cresce com o texto, sem rolagem dentro da rolagem
   useEffect(() => { const a = area.current; if (!a || lendo) return; a.style.height = 'auto'; a.style.height = `${a.scrollHeight + 4}px`; }, [n.texto, lendo]);
