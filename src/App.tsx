@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { avisar, mudarMetas, novoId, pegar, useEstado, tentar } from './estado/loja';
+import { avisar, mudarMetas, novoId, pegar, useEstado, tentar, virarDia } from './estado/loja';
 import { fecharFolha, ir, trocar, useRota, rotaAtual } from './nav/rota';
 import { SECOES } from './nav/secoes';
 import { encher } from './servicos/carga';
@@ -28,6 +28,7 @@ import { FaixaCronometro } from './componentes/Cronometro';
 import { android, apkPublicado, sincronizarLembretes, temNova } from './servicos/nativo';
 import { pegarRecebido, recebido } from './servicos/recebido';
 import { ultimoLido } from './servicos/calculos';
+import { hoje } from './servicos/datas';
 import { sincronizarWidgets } from './servicos/widgets';
 import { FolhaNovos, vigiarPasta } from './componentes/LivrosNovos';
 import { podeVigiar } from './servicos/estante';
@@ -60,6 +61,7 @@ export function App() {
   const e = useEstado(), rota = useRota(), [a = '', b] = rota.partes;
   useEffect(() => registrarSW((aplicar) => avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: aplicar })), []);
   useEffect(vigiarLembretes, []);
+  useEffect(() => { let dia = hoje(); const ver = () => { if (!document.hidden && dia !== hoje()) { dia = hoje(); virarDia(); } }, t = setInterval(ver, 30_000); document.addEventListener('visibilitychange', ver); return () => { clearInterval(t); document.removeEventListener('visibilitychange', ver); }; }, []);
   useEffect(() => { if (e.fase !== 'carregando') encher(1); }, [e.fase]);
   useEffect(() => { if (e.fase !== 'pronto' || !android) return; const t = setTimeout(() => sincronizarLembretes(pegar()), 300); return () => clearTimeout(t); }, [e.fase, e.lembretes, e.sessoes, e.ajustes, e.livros, e.marcas, e.notas, e.perfil]);
   useEffect(() => { if (e.fase === 'pronto') sincronizarWidgets(e); }, [e.fase, e.livros, e.sessoes, e.marcas, e.notas, e.ajustes]);

@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.13.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.13.1.
 
 ## Links
 
@@ -152,3 +152,13 @@ Usar no Moto G06 e no tablet Xiaomi e corrigir o que aparecer.
 2. Avaliar os controles do leitor e as telas de notas, metas e estatísticas no celular e apontar o que sobra ou falta.
 3. Revisar os textos da interface em português.
 4. Apontar riscos no código, citando o arquivo.
+
+## 2.13.1: auditoria de 28/12/2026
+Tudo foi relido (dados, backup, leitor, telas, Android) e varrido com 600 livros em três larguras. Corrigido, com teste em `testes/auditoria.mjs`:
+- A abertura não falha mais quando a nota pendente não pode ser gravada (armazenamento cheio).
+- Juntar backup: devolve arquivos que faltam e nunca solta um arquivo que já está no aparelho. Aplicativo vazio recebe também perfil e ajustes; quem só tem notas pode escolher.
+- `servicos/saida.ts`: escolher arquivo ou pasta não conta como sair (até 2 min), então o PIN não tranca no meio.
+- `virarDia()` refaz o que depende de "hoje" quando o dia muda com o aplicativo aberto.
+- Limpar biblioteca, substituir e apagar tudo limpam os livros já vistos, o cronômetro, a pasta vigiada e a posição do botão da IA.
+- Android: se o motor da tela cair, os botões de volume, a voz, a tela acesa e a rotação voltam ao normal; filas fechadas ao sair; a busca de links também recusa endereços IPv6 locais.
+- Acessibilidade: espaço aciona o botão em foco no leitor; campo de total de páginas tem nome; "1 página" no singular.

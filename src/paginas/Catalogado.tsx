@@ -3,7 +3,7 @@ import { aoMudarStatus, avisar, novoId, salvarLivro, tentar, useEstado } from '.
 import { abrirFolha, fecharFolha, ir } from '../nav/rota';
 import { STATUS, nomeStatus, type Livro, type StatusLivro } from '../tipos/modelos';
 import { baixarCapa, detalhar, edicoes, emPortugues, naBiblioteca, rapida, type Edicao, type Ficha } from '../servicos/catalogo';
-import { num } from '../servicos/datas';
+import { nPaginas, num } from '../servicos/datas';
 import { vibrar } from '../servicos/aparelho';
 import { Folha, Topo } from '../componentes/Pecas';
 import { Livro3D } from '../componentes/Livro3D';
@@ -52,5 +52,5 @@ function Edicoes({ obra, atual, titulo, autor, usar }: { obra: string; atual?: s
   if (erro) return <p className="folha-texto" role="alert">{erro}</p>;
   if (!l) return <p className="procurando" role="status">Procurando edições…</p>;
   if (!l.length) return <p className="folha-texto">A base não tem edições em português deste livro.</p>;
-  return <ul className="lista">{l.map((e) => <li key={e.id}><button aria-pressed={e.id === atual} onClick={() => usar(e)}><CapaWeb url={e.capa} titulo={e.titulo || titulo} autor={autor} /><span className="lista-texto"><b>{e.editora || e.titulo || titulo}</b><small>{[e.ano, e.paginas && `${num(e.paginas)} páginas`].filter(Boolean).join(', ')}</small></span>{e.id === atual && <Icone n="ok" t={20} />}</button></li>)}</ul>;
+  return <ul className="lista">{l.map((e) => <li key={e.id}><button aria-pressed={e.id === atual} onClick={() => usar(e)}><CapaWeb url={e.capa} titulo={e.titulo || titulo} autor={autor} /><span className="lista-texto"><b>{e.editora || e.titulo || titulo}</b><small>{[e.ano, e.paginas && nPaginas(e.paginas)].filter(Boolean).join(', ')}</small></span>{e.id === atual && <Icone n="ok" t={20} />}</button></li>)}</ul>;
 }

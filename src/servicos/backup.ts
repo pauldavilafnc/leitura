@@ -136,8 +136,11 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
 /** Junta sem apagar: livro repetido fica com a versão alterada por último. */
 export function juntar(atual: { livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[] }, novo: BackupLido, semArquivo = new Set<string>()) {
   const meus = new Map(atual.livros.map((l) => [l.id, l]));
-  const livros = novo.livros.filter((l) => !meus.has(l.id) || l.atualizadoEm > meus.get(l.id)!.atualizadoEm);
+  const livros = novo.livros.filter((l) => !meus.has(l.id) || l.atualizadoEm > meus.get(l.id)!.atualizadoEm)
+    .map((l) => { const a = meus.get(l.id)?.arquivo; return !l.arquivo && a ? { ...l, arquivo: a } : l; }); // a ficha mais nova não pode soltar o arquivo que já está aqui
   const aceitos = new Set(livros.map((l) => l.id));
+  // o meu é mais novo, mas estava sem arquivo: ganha o do backup
+  for (const l of novo.livros) { const eu = meus.get(l.id); if (eu && !eu.arquivo && l.arquivo && !aceitos.has(l.id) && novo.arquivos.some((x) => x.id === l.id)) livros.push({ ...eu, arquivo: l.arquivo }); }
   const tenho = new Set(atual.sessoes.map((s) => s.id));
   return {
     livros, capas: novo.capas.filter((c) => aceitos.has(c.id)), sessoes: novo.sessoes.filter((s) => !tenho.has(s.id)),

@@ -2,6 +2,7 @@ import type { Estado } from '../estado/loja';
 import { montarAgenda } from './avisos';
 import { paginasPorDia } from './calculos';
 import { hoje } from './datas';
+import { saidaRapida } from './saida';
 /** Conversa com o aplicativo Android (android/). No navegador, `android` é indefinido e tudo segue pelas funções da web. */
 interface Ponte {
   versao(): string; tema(r: number, g: number, b: number, escuro: boolean): void; emTelaCheia(): boolean; telaCheia(v: boolean): void; telaAcesa(v: boolean): void; orientacao(o: string): void; vibrar(ms: number): void;
@@ -23,7 +24,7 @@ interface Ponte {
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;
 /** Espera uma resposta do Android, que chega como evento. */
-export const resposta = (nome: string) => new Promise<string>((ok) => addEventListener(`android-${nome}`, (e) => ok((e as CustomEvent<{ estado: string }>).detail.estado), { once: true }));
+export const resposta = (nome: string) => new Promise<string>((ok) => { if (['pasta', 'salvo', 'avisos'].includes(nome)) saidaRapida(); addEventListener(`android-${nome}`, (e) => ok((e as CustomEvent<{ estado: string }>).detail.estado), { once: true }); });
 
 // o rascunho no Android é um só: uma gravação espera a outra terminar
 let fila: Promise<unknown> = Promise.resolve();

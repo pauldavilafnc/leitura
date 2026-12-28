@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as PE } from 'react';
 import type { Ponto } from '../servicos/calculos';
-import { num } from '../servicos/datas';
+import { nPaginas, num } from '../servicos/datas';
 const teto = (m: number) => { if (m <= 5) return 5; const p = 10 ** Math.floor(Math.log10(m)); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((x) => x >= m)!; };
 const Tabela = ({ nome, pontos, unidade }: { nome: string; pontos: Ponto[]; unidade: string }) => <details className="ver-numeros"><summary>Ver números</summary><table><caption className="so-leitor">{nome}</caption><thead><tr><th scope="col">Período</th><th scope="col">{unidade}</th></tr></thead><tbody>{[...pontos].reverse().filter((p) => p.valor).map((p) => <tr key={p.chave}><th scope="row">{p.nome}</th><td>{num(p.valor)}</td></tr>)}</tbody></table></details>;
 
@@ -34,6 +34,6 @@ export function Barras({ titulo, itens, unidade }: { titulo: string; itens: { no
 export function Calendario({ pontos, meta }: { pontos: Ponto[]; meta: (dia: string) => number }) {
   const [v, setV] = useState<Ponto | null>(null), rolo = useRef<HTMLDivElement>(null); useEffect(() => { rolo.current!.scrollLeft = 1e6; }, []);
   return <section className="cartao grafico"><header><h2>Dias de leitura</h2><p aria-live="polite">{v ? <><b>{num(v.valor)}</b> {v.valor === 1 ? 'página' : 'páginas'} em {v.nome}</> : null}</p></header>
-    <div className="calendario" ref={rolo}><div>{pontos.map((p) => { const k = !p.valor ? 0 : p.valor >= meta(p.chave) ? 4 : Math.min(3, Math.ceil((p.valor / meta(p.chave)) * 3)); return <button key={p.chave} data-n={k} aria-label={`${p.nome}: ${p.valor} páginas`} aria-pressed={v?.chave === p.chave} onClick={() => setV(p)} />; })}</div></div>
+    <div className="calendario" ref={rolo}><div>{pontos.map((p) => { const k = !p.valor ? 0 : p.valor >= meta(p.chave) ? 4 : Math.min(3, Math.ceil((p.valor / meta(p.chave)) * 3)); return <button key={p.chave} data-n={k} aria-label={`${p.nome}: ${nPaginas(p.valor)}`} aria-pressed={v?.chave === p.chave} onClick={() => setV(p)} />; })}</div></div>
     <p className="legenda-cal" aria-hidden="true">Menos {[0, 1, 2, 3, 4].map((n) => <i key={n} data-n={n} />)} Mais</p></section>;
 }

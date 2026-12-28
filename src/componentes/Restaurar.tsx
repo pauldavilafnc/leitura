@@ -8,7 +8,7 @@ import { Icone } from './Icone';
 export function Restaurar({ pronto }: { pronto: () => void }) {
   const [b, setB] = useState<BackupLido | null>(null), [erro, setErro] = useState(''), [indo, setIndo] = useState(false), [fechado, setFechado] = useState<File | null>(null), [senha, setSenha] = useState(''), [ver, setVer] = useState(false);
   const abrir = async (f: File, s?: string) => { setErro(''); setB(null); setIndo(true); try { setB(await lerBackup(f, s)); setFechado(null); setSenha(''); } catch (x) { if (x instanceof PedeSenha) { setFechado(f); if (s) setErro(x.message); } else setErro(x instanceof Error ? x.message : 'Não foi possível ler o arquivo.'); } setIndo(false); };
-  const temDados = useEstado().livros.length > 0;
+  const e = useEstado(), temDados = e.livros.length + e.notas.length + e.lembretes.length > 0;
   const fazer = async (modo: 'juntar' | 'substituir') => {
     setIndo(true);
     const ok = await tentar(async () => {
@@ -25,7 +25,7 @@ export function Restaurar({ pronto }: { pronto: () => void }) {
       <p className="erro-campo" role="alert">{erro}</p>
       {b && <>
         <p className="folha-texto">Backup{b.criadoEm && ` de ${b.criadoEm.toLocaleDateString('pt-BR')}`}{b.perfil && `, de ${b.perfil.nome}`}: {b.livros.length} livro(s), {b.capas.length} capa(s), {b.sessoes.length} registro(s) de leitura{b.arquivos.length > 0 && ` e ${b.arquivos.length} arquivo(s) para ler`}.{b.notas.length > 0 && ` ${b.notas.length} nota(s).`}</p>
-        <button className="botao cor" disabled={indo} onClick={() => fazer('juntar')}>{indo ? 'Restaurando…' : temDados ? 'Juntar com o que já tenho' : 'Restaurar'}</button>
+        <button className="botao cor" disabled={indo} onClick={() => fazer(temDados ? 'juntar' : 'substituir')}>{indo ? 'Restaurando…' : temDados ? 'Juntar com o que já tenho' : 'Restaurar'}</button>
         {temDados && <button className="botao vidro perigosa" disabled={indo} onClick={() => fazer('substituir')}>Apagar o atual e usar o backup</button>}
       </>}
     </div>);

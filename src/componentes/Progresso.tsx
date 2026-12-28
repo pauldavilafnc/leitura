@@ -3,7 +3,7 @@ import type { Livro } from '../tipos/modelos';
 import { mudarLivro, registrarProgresso, tentar, useEstado, avisar, desfazerUltima, pegar } from '../estado/loja';
 import { fecharFolha, trocar, useRota } from '../nav/rota';
 import { Barra, Contador, Estrelas, Folha } from './Pecas';
-import { hoje } from '../servicos/datas';
+import { hoje, nPaginas } from '../servicos/datas';
 import { paginasPorDia, textoPorcentagem } from '../servicos/calculos';
 import { vibrar } from '../servicos/aparelho';
 import { encerrar } from '../servicos/cronometro';
@@ -37,7 +37,7 @@ function Formulario({ livro }: { livro: Livro }) {
       <div className="livro-linha"><Capa livro={livro} /><div><b className="titulo-livro">{livro.titulo}</b><small>{livro.autor}</small></div><strong className="grande">{textoPorcentagem(previsto)}</strong></div>
       <Barra livro={previsto} grossa />
       <div className="campo"><span>Página atual</span><Contador rotulo="Página atual" valor={pagina} mudar={setPagina} max={total || 99999} passos={[1, 10]} /></div>
-      {!livro.paginas && <div className="campo"><span>Total de páginas</span><input inputMode="numeric" value={total || ''} onChange={(e) => setTotal(Number(e.currentTarget.value.replace(/\D/g, '').slice(0, 5)) || 0)} /></div>}
+      {!livro.paginas && <div className="campo"><span>Total de páginas</span><input inputMode="numeric" aria-label="Total de páginas" value={total || ''} onChange={(e) => setTotal(Number(e.currentTarget.value.replace(/\D/g, '').slice(0, 5)) || 0)} /></div>}
       <div className="campo"><span>Minutos</span><Contador rotulo="Minutos lendo" valor={min} mudar={setMin} max={1440} passos={[5, 15]} /></div>
       {dif !== 0 && <p className="folha-texto centro">{dif > 0 ? `${dif} ${dif === 1 ? 'página lida' : 'páginas lidas'}` : `${-dif} ${dif === -1 ? 'página' : 'páginas'} a menos`}</p>}
       <button className="botao cor" disabled={indo || (dif === 0 && !min) || (!!total && pagina > total)} onClick={() => salvar(pagina)}>Salvar</button>
@@ -48,7 +48,7 @@ function Festa({ livro }: { livro: Livro }) {
   const { caminho } = useRota(), { ajustes, sessoes } = useEstado(), lidas = paginasPorDia(sessoes).get(hoje()) ?? 0, fim = livro.status === 'concluido';
   return (
     <div className="pilha festa">{ajustes.mascote && <Corvo tam={190} reage />}
-      <p className="festa-frase">{fim ? `Você terminou “${livro.titulo}”.` : `${lidas} páginas hoje. Meta cumprida.`}</p>
+      <p className="festa-frase">{fim ? `Você terminou “${livro.titulo}”.` : `${nPaginas(lidas)} hoje. Meta cumprida.`}</p>
       {fim && <div className="campo centro"><span>Que nota ele merece?</span><Estrelas valor={livro.avaliacao} mudar={(n) => void tentar(() => mudarLivro(livro.id, { avaliacao: n }))} /></div>}
       {fim && <button className="botao vidro" onClick={() => trocar(`${caminho}?f=resumo&livro=${livro.id}`)}>Resumo em imagem</button>}
       <button className="botao cor" onClick={fecharFolha}>Continuar</button>

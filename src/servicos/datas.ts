@@ -18,4 +18,5 @@ export function tempoBonito(min: number): string {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 export const saudacao = (h = new Date().getHours()) => (h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite');
+export const nPaginas = (n: number) => `${num(n)} ${n === 1 ? 'página' : 'páginas'}`;
 export const num = (n: number, casas = 0) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas });

@@ -6,7 +6,9 @@ import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/b
 import { aplicarTema } from '../temas/aplicar';
 import { CORES } from '../temas/cores';
 import { encher } from '../servicos/carga';
-import { hoje } from '../servicos/datas';
+import { hoje, nPaginas } from '../servicos/datas';
+import { encerrar } from '../servicos/cronometro';
+import { saidaRapida, voltouLogo } from '../servicos/saida';
 import { android } from '../servicos/nativo';
 import { juntar, type BackupLido } from '../servicos/backup';
 import { esquecerCapas } from '../servicos/capas';
@@ -67,9 +69,11 @@ const marcar = (v: boolean) => { try { if (v) sessionStorage.setItem(MARCA, '1')
 export const liberar = () => { marcar(true); mudar({ bloqueado: false }); };
 export const bloquear = () => { if (estado.seguranca) { marcar(false); mudar({ bloqueado: true }); } };
 let saiu = 0;
+// sem isto, com o PIN em "Ao sair", o aplicativo trancava no meio da escolha de um arquivo e o arquivo se perdia
+addEventListener('click', (e) => { if ((e.target as Element | null)?.closest?.('input[type=file]')) saidaRapida(); }, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { saiu = Date.now(); return; }
-  const m = estado.ajustes.bloquearApos;
+  if (voltouLogo()) return; const m = estado.ajustes.bloquearApos;
   if (saiu && estado.seguranca && m >= 0 && Date.now() - saiu >= m * 60_000) bloquear();
 });
 export async function salvarSeguranca(s: Seguranca | null) {
@@ -113,7 +117,7 @@ export async function excluirLivro(id: string) {
     for (const n of ['livros', 'capas', 'arquivos', 'leituras'] as const) loja(n).delete(id);
     minhas.forEach((s) => loja('sessoes').delete(s.id)); marcas.forEach((m) => loja('marcas').delete(m.id));
   });
-  esquecerCapas(id);
+  esquecerCapas(id); encerrar(id);
   mudar({ livros: estado.livros.filter((l) => l.id !== id), sessoes: estado.sessoes.filter((s) => s.livroId !== id), marcas: estado.marcas.filter((m) => m.livroId !== id), notas });
 }
 /** Datas e página coerentes quando só o status muda. */
@@ -129,7 +133,7 @@ export interface ResultadoProgresso { terminou: boolean; bateuMeta: boolean }
 export async function registrarProgresso(id: string, pagina: number, minutos: number, dia = hoje()): Promise<ResultadoProgresso> {
   const l = porId(id); if (!l) throw new Error('Esse livro não existe mais.');
   if (!Number.isInteger(pagina) || pagina < 0) throw new Error('Digite uma página válida.');
-  if (l.paginas && pagina > l.paginas) throw new Error(`Esse livro tem ${l.paginas} páginas.`);
+  if (l.paginas && pagina > l.paginas) throw new Error(`Esse livro tem ${nPaginas(l.paginas)}.`);
   const terminou = !!l.paginas && pagina === l.paginas && l.status !== 'concluido';
   const status: StatusLivro = l.paginas && pagina === l.paginas ? 'concluido' : 'lendo';
   const novo: Livro = { ...l, paginaAtual: pagina, status, inicio: l.inicio ?? dia, fim: status === 'concluido' ? l.fim ?? dia : null, atualizadoEm: Date.now() };
@@ -174,7 +178,9 @@ export const guardarPendente = (n: Nota | null) => { try { if (n) localStorage.s
 async function recuperarPendente(notas: Nota[]): Promise<Nota[]> {
   let n: Nota | null = null; try { n = JSON.parse(localStorage.getItem(PENDENTE) ?? 'null') as Nota | null; } catch { n = null; }
   if (!n || typeof n.id !== 'string' || typeof n.texto !== 'string' || !(n.texto + n.titulo).trim()) { guardarPendente(null); return notas; }
-  const x: Nota = { ...n, atualizadoEm: Date.now() }; await transacao(['notas'], (l) => { l('notas').put(x); }); guardarPendente(null); return [...notas.filter((y) => y.id !== x.id), x];
+  const x: Nota = { ...n, atualizadoEm: Date.now() }; // se não der para gravar agora, a nota aparece mesmo assim e a cópia continua guardada para a próxima vez
+  try { await transacao(['notas'], (l) => { l('notas').put(x); }); guardarPendente(null); } catch (e) { console.error(e); }
+  return [...notas.filter((y) => y.id !== x.id), x];
 }
 export async function salvarNota(n: Nota) { await transacao(['notas'], (l) => { l('notas').put(n); }); mudar({ notas: [...estado.notas.filter((x) => x.id !== n.id), n] }); }
 export async function excluirNota(id: string) { await transacao(['notas'], (l) => { l('notas').delete(id); }); mudar({ notas: estado.notas.filter((x) => x.id !== id) }); }
@@ -185,15 +191,20 @@ export function mudarMetas(diaria: number, semanal: number) {
   return ajustar({ metaDiaria: diaria, metaSemanal: semanal, historicoMetas: [...h.filter((x) => x.desde !== hoje()), { desde: hoje(), diaria, semanal }] });
 }
 
+/** Virou o dia com o aplicativo aberto: tudo que depende de "hoje" (tinteiro, semana, estatísticas, widgets) é refeito. */
+export const virarDia = () => mudar({ sessoes: [...estado.sessoes] });
+
 /* ---------- dados ---------- */
 const DE_LIVROS = ['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'] as const satisfies readonly Loja[];
 export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
-  const usar = modo === 'juntar' ? juntar(estado, b) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, notas: b.notas, lembretes: b.lembretes, novos: b.livros.length, atualizados: 0 };
+  // livros que vieram de um backup sem os arquivos: a ficha diz que tem, mas o arquivo não está aqui
+  const faltam = new Set<string>(); if (modo === 'juntar') for (const a of b.arquivos) if (!(await ler<ArquivoLivro>('arquivos', a.id))) faltam.add(a.id);
+  const usar = modo === 'juntar' ? juntar(estado, b, faltam) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, notas: b.notas, lembretes: b.lembretes, novos: b.livros.length, atualizados: 0 };
   const comPerfil = modo === 'substituir' || !estado.perfil;
   const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? { ...b.ajustes, copiaCada: estado.ajustes.copiaCada, copiaLivros: estado.ajustes.copiaLivros, ultimaCopia: estado.ajustes.ultimaCopia } : estado.ajustes;
   if (modo === 'substituir') android?.esquecerCopias?.(); // as cópias do que está saindo não podem ser trocadas pelas novas
   await transacao(LOJAS, (loja) => {
-    if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('lembretes').clear(); }
+    if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('lembretes').clear(); loja('chaves').delete('arquivosVistos'); }
     usar.notas.forEach((n) => loja('notas').put(n)); usar.lembretes.forEach((x) => loja('lembretes').put(x));
     usar.livros.forEach((l) => { loja('livros').put(l); if (!l.capa) loja('capas').delete(l.id); });
     usar.capas.forEach((c) => loja('capas').put(c)); usar.sessoes.forEach((s) => loja('sessoes').put(s));
@@ -208,12 +219,12 @@ export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
 export async function limparBiblioteca() {
   android?.esquecerCopias?.();
   const notas = estado.notas.map((n) => ({ ...n, livroId: null, pagina: null }));
-  await transacao([...DE_LIVROS, 'notas'], (loja) => { DE_LIVROS.forEach((n) => loja(n).clear()); notas.forEach((n) => loja('notas').put(n)); });
-  esquecerCapas(); mudar({ livros: [], sessoes: [], marcas: [], notas });
+  await transacao([...DE_LIVROS, 'notas', 'chaves'], (loja) => { DE_LIVROS.forEach((n) => loja(n).clear()); loja('chaves').delete('arquivosVistos'); notas.forEach((n) => loja('notas').put(n)); });
+  esquecerCapas(); encerrar(); mudar({ livros: [], sessoes: [], marcas: [], notas });
 }
 export async function apagarTudo() {
-  android?.esquecerCopias?.();
+  android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); esquecerIA(); guardarPendente(null); try { localStorage.removeItem('cronometro'); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
+  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
   aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

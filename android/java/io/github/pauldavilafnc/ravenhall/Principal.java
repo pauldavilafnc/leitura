@@ -146,6 +146,7 @@ public class Principal extends Activity {
 
     private boolean teste() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
     private void abrir(String rota) {
+        teclasVolume = false;
         tela = new WebView(this);
         tela.setBackgroundColor(getColor(R.color.noite));
         tela.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -166,7 +167,7 @@ public class Principal extends Activity {
     @Override protected void onPause() { visivel = false; super.onPause(); tela.onPause(); }
     @Override protected void onResume() { visivel = true; super.onResume(); tela.onResume(); avisar("volta", "{}"); }
     private volatile Voz voz;
-    @Override protected void onDestroy() { if (voz != null) voz.fechar(); unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (voz != null) voz.fechar(); copias.shutdown(); buscas.shutdown(); unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (tela.canGoBack()) tela.goBack(); else super.onBackPressed(); }
 
     /** Espaço da barra de status e da barra de gestos, em pontos da página. */
@@ -201,6 +202,8 @@ public class Principal extends Activity {
         /** O Android pode encerrar o motor da tela por falta de memória: volta para onde a pessoa estava. */
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             String u = v.getUrl(); raiz.removeView(v); v.destroy();
+            // a página que pediu tudo isto não existe mais
+            if (voz != null) voz.parar(); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             abrir(u != null && u.contains("#") ? u.substring(u.indexOf('#')) : ""); return true;
         }
     }
@@ -393,7 +396,7 @@ public class Principal extends Activity {
                 java.net.URL u = new java.net.URL(endereco.replaceFirst("^(?i)http:", "https:"));
                 for (int k = 0; k < 6; k++) {
                     if (!"https".equals(u.getProtocol())) throw new java.io.IOException();
-                    for (java.net.InetAddress a : java.net.InetAddress.getAllByName(u.getHost())) if (a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress()) throw new java.io.IOException();
+                    for (java.net.InetAddress a : java.net.InetAddress.getAllByName(u.getHost())) if (a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress() || a instanceof java.net.Inet6Address && (a.getAddress()[0] & 0xfe) == 0xfc) throw new java.io.IOException();
                     c = (java.net.HttpURLConnection) u.openConnection(); c.setInstanceFollowRedirects(false); c.setConnectTimeout(8000); c.setReadTimeout(8000);
                     c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"); c.setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.6");
                     int s = c.getResponseCode(); if (s >= 300 && s < 400 && c.getHeaderField("Location") != null) { u = new java.net.URL(u, c.getHeaderField("Location")); c.disconnect(); continue; }
