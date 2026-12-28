@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.13.1.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.14.0.
 
 ## Links
 
@@ -162,3 +162,12 @@ Tudo foi relido (dados, backup, leitor, telas, Android) e varrido com 600 livros
 - Limpar biblioteca, substituir e apagar tudo limpam os livros já vistos, o cronômetro, a pasta vigiada e a posição do botão da IA.
 - Android: se o motor da tela cair, os botões de volume, a voz, a tela acesa e a rotação voltam ao normal; filas fechadas ao sair; a busca de links também recusa endereços IPv6 locais.
 - Acessibilidade: espaço aciona o botão em foco no leitor; campo de total de páginas tem nome; "1 página" no singular.
+
+## 2.14: desafios de leitura e conquistas
+- **Dados:** `chaves/desafios` (lista de `Desafio`) e `chaves/conquistas` (`{ 'livros-1': dia }`). Sem mudança na versão do banco. Vão no backup; juntar une por id e nunca tira conquista.
+- **Regras:** `servicos/desafios.ts`, sem tela nem banco. Prazo (`fimDe`), velocidade (do livro, geral ou 40 páginas por hora), plano (`planejar`), saídas quando não cabe (`minutosQueCabem`, `ateOndeDa`), `andamento` e `conferir`. O troféu é ganho quando todos os itens são cumpridos no prazo; no mesmo dia dá para desfazer, depois é para sempre. Um desafio aberto por tipo.
+- **Conferência:** `conferirConquistas()` na loja, chamada pelo App a cada mudança de livros, leituras, marcas e notas. A novidade só aparece fora do leitor.
+- **Telas:** `/desafios` (troféus e conquistas), `/desafio/novo` (troféu, tempo, livros, plano; `t` tipo, `id` ajustar, `de` repetir, `p` etapa), `/desafio/ID`, seção `desafio` na tela inicial. Sugestões vêm de `dados/selecao.ts` e só entram na estante quando o desafio começa.
+- **Troféus:** esculpidos por `ferramentas/trofeus.c` (metal, pedra e 12 quadros de luz). O metal sobe sobre a pedra conforme a leitura. Só animam posição e opacidade.
+- **Avisos:** tipo `desafio`. Lembrete no horário escolhido com as páginas do dia, metade do prazo, reta final, último dia e fim do prazo. No dia em que ele toca, os avisos comuns de leitura não tocam.
+- Testes em `testes/desafios.mjs` e `testes/unidade.mjs`.

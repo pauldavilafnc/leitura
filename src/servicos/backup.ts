@@ -1,8 +1,9 @@
-import type { Ajustes, Capa, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
+import type { Ajustes, Capa, Desafio, ItemDesafio, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
 import { AJUSTES_PADRAO, SECOES_INICIO, STATUS, TIPOS_AVISO, TIPOS_NOTA } from '../tipos/modelos';
 import { CORES } from '../temas/cores';
 import { CONFIG } from '../config';
-import { lerTodos } from '../db/banco';
+import { ler, lerTodos } from '../db/banco';
+import { CONQUISTAS, TIPOS, type Guardadas } from './desafios';
 import { arrumarPrefs, CORES_DESTAQUE, type ArquivoLivro, type Formato, type Leitura, type Marca } from '../leitor/tipos';
 import { diaDe } from './datas';
 import { abrirZip, criarZip } from './zip';
@@ -17,11 +18,11 @@ export interface Backup {
   formato: string; versao: number; criadoEm: string; app: string;
   perfil: { nome: string; foto: string | null; criadoEm: number } | null;
   ajustes: Ajustes; livros: Livro[]; sessoes: Sessao[]; capas: Record<string, CapaTexto>;
-  marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[];
+  marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; conquistas: Guardadas;
   /** Só a lista. Os arquivos em si vão no pacote ZIP, na pasta arquivos/. */
   arquivos: { id: string; formato: Formato; nome: string; tamanho: number }[];
 }
-export interface BackupLido { perfil: Perfil | null; ajustes: Ajustes; livros: Livro[]; sessoes: Sessao[]; capas: Capa[]; marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[]; arquivos: ArquivoLivro[]; criadoEm: Date | null }
+export interface BackupLido { perfil: Perfil | null; ajustes: Ajustes; livros: Livro[]; sessoes: Sessao[]; capas: Capa[]; marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; conquistas: Guardadas; arquivos: ArquivoLivro[]; criadoEm: Date | null }
 
 export async function gerarBackup(perfil: Perfil | null, ajustes: Ajustes, livros: Livro[], sessoes: Sessao[], marcas: Marca[]): Promise<Blob> {
   const capas: Backup['capas'] = {};
@@ -31,6 +32,7 @@ export async function gerarBackup(perfil: Perfil | null, ajustes: Ajustes, livro
     formato: FORMATO, versao: VERSAO, criadoEm: new Date().toISOString(), app: `${CONFIG.nome} ${CONFIG.versao}`,
     perfil: perfil && { nome: perfil.nome, criadoEm: perfil.criadoEm, foto: perfil.foto ? await paraDataUrl(perfil.foto) : null },
     ajustes, livros, sessoes, capas, marcas, leituras: await lerTodos<Leitura>('leituras'), notas: await lerTodos<Nota>('notas'), lembretes: await lerTodos<Lembrete>('lembretes'),
+    desafios: (await ler<Desafio[]>('chaves', 'desafios')) ?? [], conquistas: (await ler<Guardadas>('chaves', 'conquistas')) ?? {},
     arquivos: livros.flatMap((l) => (l.arquivo ? [{ id: l.id, ...l.arquivo }] : [])),
   };
   return new Blob([JSON.stringify(b)], { type: 'application/json' });
@@ -113,6 +115,13 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
   }] : []));
   const lembretes = lista(d.lembretes).flatMap((x): Lembrete[] => (idOk(x.id) && /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(x.hora)) ? [{ id: x.id, titulo: txt(x.titulo, 80), hora: txt(x.hora), dias: Array.isArray(x.dias) ? [...new Set(x.dias.filter((n): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 7))].sort() : [], ativo: x.ativo !== false, avisadoEm: diaOk(x.avisadoEm), criadoEm: int(x.criadoEm, 0, 9e15, agora) }] : []));
 
+  const desafios = lista(d.desafios).flatMap((x): Desafio[] => {
+    const inicio = diaOk(x.inicio), fim = diaOk(x.fim), dias = Array.isArray(x.dias) ? [0, 1, 2, 3, 4, 5, 6].filter((n) => (x.dias as unknown[]).includes(n)) : [];
+    const itens = lista(x.itens).flatMap((i): ItemDesafio[] => { const de = int(i.de, 0, 99999, 0), ate = int(i.ate, 0, 99999, 0); return idOk(i.livroId) && ate > 0 ? [{ livroId: i.livroId, titulo: txt(i.titulo, 300), autor: txt(i.autor, 300), de: Math.min(de, ate), ate, feito: diaOk(i.feito) }] : []; });
+    return idOk(x.id) && inicio && fim && fim >= inicio && itens.length ? [{ id: x.id, tipo: um(x.tipo, TIPOS.map((t) => t.id), 'semana'), inicio, fim, minutos: int(x.minutos, 5, 720, 30), dias: dias.length ? dias : [0, 1, 2, 3, 4, 5, 6], itens, lembrar: /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(x.lembrar)) ? txt(x.lembrar) : '', criadoEm: int(x.criadoEm, 0, 9e15, agora), ganhoEm: diaOk(x.ganhoEm), visto: x.visto === true }] : [];
+  });
+  const cq = obj(d.conquistas) ? d.conquistas : {}, conquistas: Guardadas = {}; for (const c of CONQUISTAS) c.niveis.forEach((_, i) => { const k = `${c.id}-${i + 1}`, dia = diaOk(cq[k]); if (dia) conquistas[k] = dia; });
+
   const a = obj(d.ajustes) ? d.ajustes : {}, P = AJUSTES_PADRAO;
   const ajustes: Ajustes = {
     ...P,
@@ -130,11 +139,11 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
     if (typeof d.perfil.foto === 'string') try { foto = deDataUrl(d.perfil.foto); } catch { foto = null; }
     perfil = { nome: txt(d.perfil.nome, 40), foto, criadoEm: int(d.perfil.criadoEm, 0, 9e15, agora) };
   }
-  return { perfil, ajustes, livros, sessoes, capas, marcas, leituras, notas, lembretes, arquivos: [], criadoEm: typeof d.criadoEm === 'string' && !Number.isNaN(Date.parse(d.criadoEm)) ? new Date(d.criadoEm) : null };
+  return { perfil, ajustes, livros, sessoes, capas, marcas, leituras, notas, lembretes, desafios, conquistas, arquivos: [], criadoEm: typeof d.criadoEm === 'string' && !Number.isNaN(Date.parse(d.criadoEm)) ? new Date(d.criadoEm) : null };
 }
 
 /** Junta sem apagar: livro repetido fica com a versão alterada por último. */
-export function juntar(atual: { livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[] }, novo: BackupLido, semArquivo = new Set<string>()) {
+export function juntar(atual: { livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; conquistas: Guardadas }, novo: BackupLido, semArquivo = new Set<string>()) {
   const meus = new Map(atual.livros.map((l) => [l.id, l]));
   const livros = novo.livros.filter((l) => !meus.has(l.id) || l.atualizadoEm > meus.get(l.id)!.atualizadoEm)
     .map((l) => { const a = meus.get(l.id)?.arquivo; return !l.arquivo && a ? { ...l, arquivo: a } : l; }); // a ficha mais nova não pode soltar o arquivo que já está aqui
@@ -146,6 +155,7 @@ export function juntar(atual: { livros: Livro[]; sessoes: Sessao[]; marcas: Marc
     livros, capas: novo.capas.filter((c) => aceitos.has(c.id)), sessoes: novo.sessoes.filter((s) => !tenho.has(s.id)),
     marcas: novo.marcas.filter((m) => !atual.marcas.some((x) => x.id === m.id)), leituras: novo.leituras.filter((x) => aceitos.has(x.id)),
     notas: novo.notas.filter((n) => !((atual.notas.find((x) => x.id === n.id)?.atualizadoEm ?? -1) >= n.atualizadoEm)), lembretes: novo.lembretes.filter((x) => !atual.lembretes.some((y) => y.id === x.id)),
+    desafios: [...atual.desafios, ...novo.desafios.filter((x) => !atual.desafios.some((y) => y.id === x.id))], conquistas: { ...novo.conquistas, ...atual.conquistas },
     // o arquivo entra se eu ainda não tinha o livro ou se o meu estava sem arquivo
     arquivos: novo.arquivos.filter((x) => aceitos.has(x.id) || !meus.get(x.id)?.arquivo || semArquivo.has(x.id)),
     novos: livros.filter((l) => !meus.has(l.id)).length, atualizados: livros.filter((l) => meus.has(l.id)).length,

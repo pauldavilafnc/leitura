@@ -7,6 +7,7 @@ export const SECOES: Secao[] = [
   { id: 'biblioteca', caminho: '/biblioteca', nome: 'Biblioteca', icone: 'livros', pronta: true, barra: true },
   { id: 'explorar', caminho: '/explorar', nome: 'Explorar', icone: 'explorar', pronta: true, barra: true },
   { id: 'notas', caminho: '/notas', nome: 'Notas', icone: 'notas', pronta: RECURSOS.notas, barra: true },
+  { id: 'desafios', caminho: '/desafios', nome: 'Desafios', icone: 'desafios', pronta: true, barra: false },
   { id: 'lembretes', caminho: '/lembretes', nome: 'Metas', icone: 'lembretes', pronta: RECURSOS.lembretes, barra: false },
   { id: 'estatisticas', caminho: '/estatisticas', nome: 'Estatísticas', icone: 'estatisticas', pronta: RECURSOS.estatisticas, barra: true },
   { id: 'adicionar', caminho: '/adicionar', nome: 'Adicionar', icone: 'mais', pronta: true, barra: false },

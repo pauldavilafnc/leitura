@@ -54,9 +54,9 @@ export type Visao = 'grade' | 'lista' | 'prateleira';
 export type Ordem = 'adicao' | 'titulo' | 'autor' | 'genero' | 'progresso' | 'status';
 export type Agrupar = 'status' | 'genero' | 'autor';
 
-export type SecaoInicio = 'continuar' | 'trecho' | 'meta' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
+export type SecaoInicio = 'continuar' | 'trecho' | 'meta' | 'desafio' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
 export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
-  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
+  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'desafio', nome: 'Desafio' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
   { id: 'recentes', nome: 'Recentes' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade' },
 ];
 
@@ -75,9 +75,22 @@ export interface Lembrete {
   avisadoEm: Dia | null; criadoEm: number;
 }
 
+export type TipoDesafio = 'semana' | 'mes' | 'trimestre' | 'semestre' | 'ano';
+export interface ItemDesafio {
+  livroId: string; /** Guardados aqui para o troféu continuar contando a história mesmo se o livro sair da estante. */ titulo: string; autor: string;
+  /** Página em que o livro estava ao entrar no desafio e página a alcançar. */ de: number; ate: number;
+  feito: Dia | null;
+}
+export interface Desafio {
+  id: string; tipo: TipoDesafio; inicio: Dia; fim: Dia; /** Minutos por dia de leitura. */ minutos: number; /** Dias da semana em que a pessoa lê; 0 = domingo. */ dias: number[];
+  itens: ItemDesafio[]; /** Horário do lembrete diário, ou vazio. */ lembrar: string; criadoEm: number;
+  ganhoEm: Dia | null; /** A entrega do troféu já foi vista. */ visto: boolean;
+}
+
 /** Avisos automáticos do celular. */
-export type TipoAviso = 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
+export type TipoAviso = 'desafio' | 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
 export const TIPOS_AVISO: { id: TipoAviso; nome: string; ajuda: string }[] = [
+  { id: 'desafio', nome: 'Desafio de leitura', ajuda: 'O que ler hoje, metade do caminho e reta final' },
   { id: 'hora', nome: 'Hora de ler', ajuda: 'No horário em que você costuma ler, se a meta não foi cumprida' },
   { id: 'volta', nome: 'Saudade de você', ajuda: 'Um recado amigo depois de uns dias sem ler' },
   { id: 'sequencia', nome: 'Sequência em risco', ajuda: 'Quando faltar ler para manter os dias seguidos' },
@@ -153,5 +166,5 @@ export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
   secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0,
-  avisos: { ativos: true, tipos: { hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
+  avisos: { ativos: true, tipos: { desafio: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
 };

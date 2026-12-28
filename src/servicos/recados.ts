@@ -31,6 +31,19 @@ export const SEQUENCIA: Recado[] = [
   ['{d} dias seguidos! Não deixa cair hoje 🔥', 'Uma página já mantém a sequência viva.'],
   ['O corvo está contando: {d} dias', 'Hoje vira {e}. É só abrir o livro.'],
 ];
+/** Desafio de leitura. {t} é "a Pluma de Bronze", {g} as páginas do dia, {r} o que resta e {q} os dias. */
+export const DESAFIO: { dia: Recado[]; meio: Recado[]; reta: Recado[]; ultimo: Recado[]; fim: Recado[] } = {
+  dia: [
+    ['Hoje no desafio: {g} 🏆', '“{l}” está na página {p}. {t} agradece.'],
+    ['{n}, seu troféu ainda tem pedra', '{g} de “{l}” e ele ganha mais um pouco de metal.'],
+    ['O corvo já separou o livro 🐦‍⬛', '“{l}”, {g} hoje. Faltam {q} dias para {t}.'],
+    ['Bora polir esse troféu?', '{g} de “{l}” é o combinado de hoje.'],
+  ],
+  meio: [['Metade do prazo, {n}!', 'Você já fez {c}% do desafio. Ainda faltam {r} para {t}.']],
+  reta: [['Faltam {q} dias para {t} ✨', 'Só mais {r}. O corvo está torcendo.']],
+  ultimo: [['Último dia do desafio! 🏁', 'Faltam {r} para {t}. Vai deixar escapar agora?']],
+  fim: [['O prazo acabou, as páginas ficam', 'Você leu {k} neste desafio. Quer tentar de novo de onde parou?']],
+};
 export const QUASE: Recado[] = [
   ['Faltam só {f} para terminar!', '“{l}” está na reta final. Vai deixar o final esperando?'],
   ['{n}, o final está logo ali', 'Só mais {f} de “{l}”.'],

@@ -2,7 +2,8 @@ import type { Estado } from '../estado/loja';
 import type { Dia, Livro, Sessao, TipoAviso } from '../tipos/modelos';
 import { inicioDaSemana, lendoAgora, metaNoDia, paginasPorDia, paginasRestantes, sequencia } from './calculos';
 import { diaDe, diasEntre, num, paraData, somarDias, tempoBonito } from './datas';
-import { BACKUP, LER, LER_SEM, MARCO, preencher, QUASE, SEQUENCIA, VOLTA, type Recado } from './recados';
+import { abertos, andamento, tipoDe } from './desafios';
+import { BACKUP, DESAFIO, LER, LER_SEM, MARCO, preencher, QUASE, SEQUENCIA, VOLTA, type Recado } from './recados';
 import { trechoDoDia, trechosGuardados } from './trechos';
 /**
  * Avisos automáticos. Daqui sai a agenda dos próximos dois meses, supondo que a pessoa não leia mais nada:
@@ -29,7 +30,7 @@ const naHoraDe = (dia: Dia, min: number) => { const d = paraData(dia); d.setHour
 /** Em que dias sem ler o recado de volta aparece. */
 export const passosDeVolta = (primeiro: number) => [primeiro, ...[7, 14, 30, 60].filter((x) => x > primeiro + 2)];
 
-type Dados = Pick<Estado, 'livros' | 'sessoes' | 'marcas' | 'notas' | 'lembretes' | 'perfil' | 'ajustes'>;
+type Dados = Pick<Estado, 'livros' | 'sessoes' | 'marcas' | 'notas' | 'lembretes' | 'perfil' | 'ajustes'> & Partial<Pick<Estado, 'desafios'>>;
 export function montarAgenda(e: Dados, agora = new Date()): Aviso[] {
   const { ajustes: a, livros, sessoes } = e, liga = (t: TipoAviso) => a.avisos.ativos && a.avisos.tipos[t] !== false; if (!a.avisos.ativos || !e.perfil) return [];
   const hj = diaDe(agora), dias = paginasPorDia(sessoes), ultima = [...dias.keys()].reduce<Dia | null>((m, d) => (!m || d > m ? d : m), null), base = ultima ?? diaDe(new Date(e.perfil.criadoEm)), seq = ultima ? sequencia(dias, ultima) : 0;
@@ -39,20 +40,31 @@ export function montarAgenda(e: Dados, agora = new Date()): Aviso[] {
   for (let i = 0; i <= 62; i++) {
     const dia = somarDias(hj, i), falta = diasEntre(base, dia), semana = paraData(dia).getDay(), por = (tipo: TipoAviso, min: number, [titulo, texto]: Recado, rota: string) => { const quando = naHoraDe(dia, min); if (quando <= agora.getTime()) return false; o.push({ quando, tipo, titulo, texto, rota }); return true; };
     if (frases.length && i < 14) { const t = trechoDoDia(frases, dia); if (t) por('trecho', 540, [t.livro ? curto(t.livro) : 'Trecho do dia', `“${curto(t.texto, 220)}”`], t.rota); }
+    const doDesafio = liga('desafio') && desafioDoDia(e, dia, falta, nome), noDesafio = !!doDesafio && por('desafio', doDesafio.min ?? hora, doDesafio.recado, doDesafio.rota);
     // no máximo um dos outros por dia, o mais importante
     const tentar: (() => boolean)[] = [];
-    if (liga('volta') && livros.length && passos.includes(falta)) tentar.push(() => { const g = VOLTA.find((x) => falta <= x.ate)!; return por('volta', hora, um(l ? g.com : g.sem, dia), rotaDe(l)); });
+    if (!noDesafio && liga('volta') && livros.length && passos.includes(falta)) tentar.push(() => { const g = VOLTA.find((x) => falta <= x.ate)!; return por('volta', hora, um(l ? g.com : g.sem, dia), rotaDe(l)); });
     if (liga('semana') && semana === 0 && i < 8) { const s = resumoDaSemana(e, somarDias(dia, -7)); if (s) tentar.push(() => por('semana', 600, s, '/estatisticas')); }
     if (liga('marcos') && falta === 1 && MARCOS.includes(seq)) tentar.push(() => por('marcos', 570, um(MARCO, dia), rotaDe(l)));
-    if (liga('sequencia') && falta === 1 && seq >= 3) tentar.push(() => por('sequencia', hora, um(SEQUENCIA, dia), rotaDe(l)) || por('sequencia', 1260, um(SEQUENCIA, dia), rotaDe(l)));
-    if (liga('quase') && falta === 2 && l && resta && resta <= Math.max(20, (l.paginas ?? 0) * .1)) tentar.push(() => por('quase', hora, um(QUASE, dia), rotaDe(l)));
-    if (liga('hora') && livros.length && falta < (liga('volta') ? a.avisos.voltaDias : 7) && !e.lembretes.some((x) => x.ativo && x.dias.includes(semana))) {
+    if (!noDesafio && liga('sequencia') && falta === 1 && seq >= 3) tentar.push(() => por('sequencia', hora, um(SEQUENCIA, dia), rotaDe(l)) || por('sequencia', 1260, um(SEQUENCIA, dia), rotaDe(l)));
+    if (!noDesafio && liga('quase') && falta === 2 && l && resta && resta <= Math.max(20, (l.paginas ?? 0) * .1)) tentar.push(() => por('quase', hora, um(QUASE, dia), rotaDe(l)));
+    if (!noDesafio && liga('hora') && livros.length && falta < (liga('volta') ? a.avisos.voltaDias : 7) && !e.lembretes.some((x) => x.ativo && x.dias.includes(semana))) {
       const lidas = dias.get(dia) ?? 0, meta = metaNoDia(a, dia).diaria; if (lidas < meta) tentar.push(() => por('hora', hora, lidas ? [`Faltam ${paginas(meta - lidas)} para a meta`, l ? `Hoje já foram ${num(lidas)}. “${v.l}” ajuda a fechar.` : `Hoje já foram ${num(lidas)}. Falta pouco!`] : um(l ? LER : LER_SEM, dia), rotaDe(l)));
     }
     if (liga('backup') && !a.copiaCada && a.ultimoBackup && livros.length && diasEntre(diaDe(new Date(a.ultimoBackup)), dia) === 30) tentar.push(() => por('backup', 660, um(BACKUP, dia), '/ajustes/dados'));
     tentar.some((f) => f());
   }
   return o.sort((x, y) => x.quando - y.quando);
+}
+/** O recado do desafio naquele dia: marcos do prazo sempre; o combinado do dia, só para quem pediu lembrete. */
+function desafioDoDia(e: Dados, dia: Dia, semLer: number, nome: string): { min?: number; recado: Recado; rota: string } | null {
+  const ds = e.desafios ?? [], fim = ds.find((d) => !d.ganhoEm && somarDias(d.fim, 1) === dia), d = abertos(ds, dia)[0]; if (!d && !fim) return null;
+  const x = d ?? fim!, a = andamento(x, e.livros, e.sessoes, dia), t = tipoDe(x.tipo), l = a.hoje?.livro ?? null, resta = Math.max(0, a.total - a.lidas), dura = diasEntre(x.inicio, x.fim) + 1, q = diasEntre(dia, x.fim) + 1, rota = `/desafio/${x.id}`;
+  const um = (r: Recado[]) => preencher(r[sorteio(dia, r.length)], { n: nome, t: `${t.artigo} ${t.trofeu}`, l: curto(l?.titulo ?? ''), p: num(l?.paginaAtual ?? 0), g: paginas(Math.max(1, (a.hoje?.paginas ?? 1) - (a.hoje?.lidas ?? 0))), r: paginas(resta), q: String(q), c: String(Math.floor(a.parte * 100)), k: paginas(a.lidas) });
+  if (!d) return { min: 660, recado: um(DESAFIO.fim), rota }; if (dia === d.inicio && !d.lembrar) return null;
+  const min = d.lembrar ? Number(d.lembrar.slice(0, 2)) * 60 + Number(d.lembrar.slice(3)) : undefined, marco = q === 1 ? DESAFIO.ultimo : q === 3 && dura > 7 ? DESAFIO.reta : q === 7 && dura > 60 ? DESAFIO.reta : dura > 7 && diasEntre(d.inicio, dia) === Math.floor(dura / 2) ? DESAFIO.meio : null;
+  if (marco) return { min, recado: um(marco), rota };
+  if (!d.lembrar || !a.hoje || a.hoje.livre || !l || a.hoje.lidas >= a.hoje.paginas || semLer > 14) return null; return { min, recado: um(DESAFIO.dia), rota };
 }
 /** A semana que começa naquele domingo, em uma notificação. Sem leitura, não há o que contar. */
 export function resumoDaSemana(e: Pick<Estado, 'sessoes' | 'livros'>, dia: Dia): Recado | null {
@@ -76,7 +88,7 @@ export function prever(l: Livro, sessoes: Sessao[], ref: Dia): Previsao | null {
 export function emQueDia(dia: Dia, ref: Dia): string {
   const n = diasEntre(ref, dia), d = paraData(dia); if (n <= 0) return 'hoje'; if (n === 1) return 'amanhã';
   if (n < 7) { const s = d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', ''); return `${d.getDay() === 0 || d.getDay() === 6 ? 'no' : 'na'} ${s}`; }
-  return `em ${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(n > 180 && { year: 'numeric' }) })}`;
+  return `em ${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(n > 180 && { year: 'numeric' }) }).replace(/^1 de/, '1º de')}`;
 }
 /** Páginas por dia para acabar até a data, contando hoje e a própria data. */
 export const porDiaAte = (l: Livro, prazo: Dia, ref: Dia): number | null => { const r = paginasRestantes(l), n = diasEntre(ref, prazo) + 1; return !r || n < 1 ? null : Math.ceil(r / n); };
