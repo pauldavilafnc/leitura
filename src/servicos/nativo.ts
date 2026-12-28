@@ -14,23 +14,35 @@ interface Ponte {
   recebido?(): string; recebidoFeito?(n: number): void; padraoDeLivros?(): string; ajustesDe?(pacote: string): void;
   /** Do APK 2.10 em diante. */
   vozes?(): string; vozFalar?(id: number, texto: string, ritmo: number, voz: string): void; vozParar?(): void; ajustesDeVoz?(): void; traduzir?(texto: string): boolean; compartilharImagem?(nome: string, b64: string): boolean;
+  /** Do APK 2.12 em diante: backup automático. */
+  pastaCopia?(): string; escolherPasta?(): boolean; arquivoNaPasta?(nome: string, tipo: string): boolean; esquecerCopias?(): void;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;
 /** Espera uma resposta do Android, que chega como evento. */
 export const resposta = (nome: string) => new Promise<string>((ok) => addEventListener(`android-${nome}`, (e) => ok((e as CustomEvent<{ estado: string }>).detail.estado), { once: true }));
 
-export async function salvarNoAndroid(p: Ponte, nome: string, dados: Blob): Promise<boolean> {
-  const falhou = () => new Error('Não consegui salvar o arquivo. Veja se há espaço no celular.');
+// o rascunho no Android é um só: uma gravação espera a outra terminar
+let fila: Promise<unknown> = Promise.resolve();
+const naFila = <T,>(f: () => Promise<T>): Promise<T> => { const r = fila.then(f, f); fila = r.catch(() => 0); return r; };
+const falhou = () => new Error('Não consegui salvar o arquivo. Veja se há espaço no celular.');
+async function rascunho(p: Ponte, dados: Blob) {
   if (!p.arquivoInicio()) throw falhou();
   // em pedaços múltiplos de 3 bytes, para um pacote grande não ocupar a memória toda
   for (let i = 0, n = 3 * 262_144; i < dados.size; i += n) {
     const url = await new Promise<string>((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => erro(r.error); r.readAsDataURL(dados.slice(i, i + n)); });
     if (!p.arquivoParte(url.slice(url.indexOf(',') + 1))) throw falhou();
   }
-  const r = resposta('salvo'); if (!p.arquivoFim(nome, dados.type)) throw falhou();
-  const e = await r; if (e === 'erro') throw falhou(); return e === 'salvo';
 }
+export const salvarNoAndroid = (p: Ponte, nome: string, dados: Blob): Promise<boolean> => naFila(async () => {
+  await rascunho(p, dados); const r = resposta('salvo'); if (!p.arquivoFim(nome, dados.type)) throw falhou();
+  const e = await r; if (e === 'erro') throw falhou(); return e === 'salvo';
+});
+/** Grava direto na pasta do backup automático, sem perguntar nada. */
+export const copiarNaPasta = (p: Ponte, nome: string, dados: Blob): Promise<void> => naFila(async () => {
+  if (!p.pastaCopia?.()) throw new Error('A pasta do backup não foi encontrada. Escolha outra.');
+  await rascunho(p, dados); const r = resposta('copia'); if (!p.arquivoNaPasta!(nome, dados.type) || (await r) !== 'salvo') throw new Error('Não consegui salvar a cópia. Veja se há espaço no celular.');
+});
 /** Entrega os lembretes ao despertador do Android. */
 let ultimo = '';
 export function sincronizarLembretes(lista: Lembrete[], sessoes: Sessao[], a: Ajustes) {

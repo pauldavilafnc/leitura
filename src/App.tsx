@@ -29,6 +29,7 @@ import { android, apkPublicado, sincronizarLembretes, temNova } from './servicos
 import { pegarRecebido, recebido } from './servicos/recebido';
 import { ultimoLido } from './servicos/calculos';
 import { sincronizarWidgets } from './servicos/widgets';
+import { vigiarCopias } from './servicos/copias';
 import { vigiarLembretes } from './servicos/lembretes';
 
 /** Livro aberto no gerenciador de arquivos: entra na estante, se ainda não está, e já abre na página certa. */
@@ -63,7 +64,8 @@ export function App() {
   useEffect(() => { const f = (x: Event) => { if ((x as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
   const dentro = e.fase === 'pronto' && !!e.perfil && !e.bloqueado, avisou = useRef(false);
   useEffect(() => { if (android && dentro && !avisou.current && (avisou.current = true)) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, [dentro]);
-  const recebendo = useRecebido(dentro), botaoIA = useBotaoIA();
+  const recebendo = useRecebido(dentro), botaoIA = useBotaoIA(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
+  useEffect(() => (livre ? vigiarCopias() : undefined), [livre]);
   // cada tela lembra a posição de rolagem; a troca de folha não mexe nela
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => { rolagens.set(c, scrollY); document.documentElement.toggleAttribute('data-rolou', scrollY > 6); }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 

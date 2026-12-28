@@ -58,7 +58,7 @@ import org.json.JSONObject;
 public class Principal extends Activity {
     static final String CASA = "appassets.androidplatform.net", ENTRADA = "https://" + CASA + "/";
     static final String PUBLICADO = "https://pauldavilafnc.github.io/leitura/";
-    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12, CAMERA = 13;
+    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12, CAMERA = 13, PASTA = 14;
     private PermissionRequest pedidoCamera;
     private FrameLayout raiz;
     private WebView tela;
@@ -252,6 +252,9 @@ public class Principal extends Activity {
                 de.delete(); final String f = e;
                 runOnUiThread(() -> avisar("salvo", "{\"estado\":\"" + f + "\"}"));
             }).start();
+        } else if (q == PASTA) {
+            Uri p = ok == RESULT_OK && i != null ? i.getData() : null;
+            avisar("pasta", "{\"estado\":\"" + (p == null ? "cancelado" : Copias.usar(this, p) ? "ok" : "erro") + "\"}");
         } else super.onActivityResult(q, ok, i);
     }
 
@@ -318,6 +321,16 @@ public class Principal extends Activity {
         @JavascriptInterface public synchronized boolean arquivoParte(String b64) { try { escrita.write(Base64.decode(b64, Base64.DEFAULT)); return true; } catch (Exception e) { return false; } }
         @JavascriptInterface public synchronized boolean arquivoFim(String nome, String tipo) {
             try { escrita.close(); escrita = null; startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); return true; } catch (Exception e) { return false; }
+        }
+
+        /* backup automático */
+        @JavascriptInterface public String pastaCopia() { return Copias.nome(Principal.this); }
+        @JavascriptInterface public boolean escolherPasta() { try { startActivityForResult(Copias.escolher(), PASTA); return true; } catch (Exception e) { return false; } }
+        @JavascriptInterface public void esquecerCopias() { Copias.esquecer(Principal.this); }
+        @JavascriptInterface public synchronized boolean arquivoNaPasta(String nome, String tipo) {
+            if (!nome.matches("[\\w.-]+")) return false; final File de = rascunho; rascunho = null;
+            try { escrita.close(); escrita = null; } catch (Exception e) { if (de != null) de.delete(); return false; }
+            new Thread(() -> { boolean foi = Copias.gravar(getApplicationContext(), de, nome, tipo); de.delete(); runOnUiThread(() -> { if (!isDestroyed()) avisar("copia", "{\"estado\":\"" + (foi ? "salvo" : "erro") + "\"}"); }); }).start(); return true;
         }
 
         @JavascriptInterface public String avisos() { return Principal.this.avisos(); }

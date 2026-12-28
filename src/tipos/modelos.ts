@@ -101,6 +101,8 @@ export interface Ajustes {
   /** Já viu a explicação sobre backup, na primeira visita aos Ajustes. */
   viuBackup: boolean;
   ultimoBackup: number;
+  /** Backup automático: de quantos em quantos dias (0 = desligado), se leva os livros e quando foi o último. Valem só neste aparelho. */
+  copiaCada: 0 | 1 | 7 | 30; copiaLivros: boolean; ultimaCopia: number;
   leitor: PrefsLeitor;
 }
 
@@ -134,5 +136,5 @@ export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
 export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
-  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, leitor: PREFS_PADRAO,
+  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0, leitor: PREFS_PADRAO,
 };

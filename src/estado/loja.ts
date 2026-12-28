@@ -7,6 +7,7 @@ import { aplicarTema } from '../temas/aplicar';
 import { CORES } from '../temas/cores';
 import { encher } from '../servicos/carga';
 import { hoje } from '../servicos/datas';
+import { android } from '../servicos/nativo';
 import { juntar, type BackupLido } from '../servicos/backup';
 import { esquecerCapas } from '../servicos/capas';
 import { arrumarPrefs, type ArquivoLivro, type Leitura, type Marca } from '../leitor/tipos';
@@ -189,7 +190,8 @@ const DE_LIVROS = ['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas
 export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
   const usar = modo === 'juntar' ? juntar(estado, b) : { livros: b.livros, capas: b.capas, sessoes: b.sessoes, marcas: b.marcas, leituras: b.leituras, arquivos: b.arquivos, notas: b.notas, lembretes: b.lembretes, novos: b.livros.length, atualizados: 0 };
   const comPerfil = modo === 'substituir' || !estado.perfil;
-  const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? b.ajustes : estado.ajustes;
+  const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? { ...b.ajustes, copiaCada: estado.ajustes.copiaCada, copiaLivros: estado.ajustes.copiaLivros, ultimaCopia: estado.ajustes.ultimaCopia } : estado.ajustes;
+  if (modo === 'substituir') android?.esquecerCopias?.(); // as cópias do que está saindo não podem ser trocadas pelas novas
   await transacao(LOJAS, (loja) => {
     if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('lembretes').clear(); }
     usar.notas.forEach((n) => loja('notas').put(n)); usar.lembretes.forEach((x) => loja('lembretes').put(x));
@@ -204,11 +206,13 @@ export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
   return { novos: usar.novos, atualizados: usar.atualizados };
 }
 export async function limparBiblioteca() {
+  android?.esquecerCopias?.();
   const notas = estado.notas.map((n) => ({ ...n, livroId: null, pagina: null }));
   await transacao([...DE_LIVROS, 'notas'], (loja) => { DE_LIVROS.forEach((n) => loja(n).clear()); notas.forEach((n) => loja('notas').put(n)); });
   esquecerCapas(); mudar({ livros: [], sessoes: [], marcas: [], notas });
 }
 export async function apagarTudo() {
+  android?.esquecerCopias?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
   esquecerCapas(); esquecerIA(); guardarPendente(null); try { localStorage.removeItem('cronometro'); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
   aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });

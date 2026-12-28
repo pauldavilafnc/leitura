@@ -21,6 +21,7 @@ import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
+import { CopiaAutomatica } from '../componentes/CopiaAutomatica';
 import { TutorialBackup } from '../componentes/Tutorial';
 import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
 import { padraoDeLivros, type Padrao } from '../servicos/recebido';
@@ -41,7 +42,7 @@ export function Ajustes({ area }: { area?: string }) {
   return <main className="pagina ajustes-area"><Topo titulo={a.nome} reserva="/ajustes" /><Tela /></main>;
 }
 function Indice() {
-  const { perfil, ajustes, livros, seguranca } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), dias = ajustes.ultimoBackup ? diasEntre(diaDe(new Date(ajustes.ultimoBackup)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
+  const { perfil, ajustes, livros, seguranca } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), ultimo = Math.max(ajustes.ultimoBackup, ajustes.ultimaCopia ?? 0), dias = ultimo ? diasEntre(diaDe(new Date(ultimo)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
   const atrasado = livros.length > 0 && (dias < 0 || dias > 14), ia = useIA(), valores: Record<string, string> = { ia: ia === undefined ? '' : ia ? 'Ligado' : 'Desligado',
     aparencia: { sistema: 'Automática', claro: 'Clara', escuro: 'Escura' }[ajustes.tema], leitura: `${ajustes.metaDiaria} páginas por dia`, dados: dias < 0 ? 'Nunca feito' : dias === 0 ? 'Feito hoje' : dias === 1 ? 'Feito ontem' : `Há ${dias} dias`,
     seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
@@ -115,7 +116,7 @@ function Dados() {
     });
     setIndo(false);
   };
-  return <><Quadro>{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando…' : 'Exportar tudo'} ajuda={'Com os arquivos dos livros'} fazer={() => void exportar(true)} />}<Linha icone="baixar" nome={indo ? 'Preparando…' : comArquivo ? 'Exportar sem os arquivos' : 'Exportar backup'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : undefined} fazer={() => void exportar()} /><Chave nome="Proteger com senha" ajuda="Só abre com a senha" valor={comSenha} mudar={setComSenha} /><Linha icone="subir" nome="Restaurar backup" fazer={() => abrirFolha('restaurar')} /></Quadro>
+  return <><Quadro>{comArquivo > 0 && <Linha icone="dados" nome={indo ? 'Preparando…' : 'Exportar tudo'} ajuda={'Com os arquivos dos livros'} fazer={() => void exportar(true)} />}<Linha icone="baixar" nome={indo ? 'Preparando…' : comArquivo ? 'Exportar sem os arquivos' : 'Exportar backup'} ajuda={ajustes.ultimoBackup ? `Último: ${diaBonito(diaDe(new Date(ajustes.ultimoBackup))).toLowerCase()}` : undefined} fazer={() => void exportar()} /><Chave nome="Proteger com senha" ajuda="Só abre com a senha" valor={comSenha} mudar={setComSenha} /><Linha icone="subir" nome="Restaurar backup" fazer={() => abrirFolha('restaurar')} /></Quadro><CopiaAutomatica />
     <Quadro><Linha icone="livros" nome="Limpar biblioteca" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Quadro>
     <Folha nome="senha-backup" titulo="Senha do backup"><SenhaBackup indo={indo} pronto={(x) => void exportar(completo_, x)} /></Folha>
     <Folha nome="restaurar" titulo="Restaurar backup"><Restaurar pronto={fecharFolha} /></Folha>
@@ -166,7 +167,7 @@ function Sobre() {
       <Mais titulo="Seus dados"><p className="corrido">Livros, notas, fotos e progresso ficam só neste aparelho. Não há conta nem servidor, e ninguém mais tem acesso. Por isso, se o aplicativo for apagado ou o celular for perdido, só um backup traz tudo de volta.</p></Mais>
       <Mais titulo="Livros e direitos autorais"><p className="corrido">O Ravenhall não vende nem fornece livros. Importe apenas arquivos que você tem o direito de usar. Capas, títulos e marcas pertencem aos seus autores e editoras.</p></Mais>
       <Mais titulo="Internet"><p className="corrido">Só o Explorar, os links das notas, o assistente de IA, o dicionário, a tradução, a busca por atualização e o download das músicas no site usam a internet. Para mostrar o nome e a logo de um link, o aplicativo consulta aquele site. O dicionário envia ao Wikcionário só a palavra que você consultou. O Explorar envia o que você pesquisou à Open Library e à BrasilAPI. As informações dos livros vêm dessas bases e podem ter erros.</p></Mais>
-      <Mais titulo="Segurança"><p className="corrido">O PIN tranca a tela, mas não criptografa os dados do aparelho. O backup só fica protegido se você ligar “Proteger com senha”. Uma senha esquecida não pode ser recuperada por ninguém.</p></Mais>
+      <Mais titulo="Segurança"><p className="corrido">O PIN tranca a tela, mas não criptografa os dados do aparelho. O backup só fica protegido se você ligar “Proteger com senha”; as cópias automáticas ficam sem senha. Uma senha esquecida não pode ser recuperada por ninguém.</p></Mais>
       <Mais titulo="Uso"><p className="corrido">O aplicativo é gratuito e oferecido como está. Ele é testado a cada versão, mas falhas podem acontecer: mantenha um backup em dia.</p></Mais>
       <Mais titulo="Créditos e licenças"><p className="corrido">Leitura de PDF com PDF.js, da Mozilla (Apache 2.0). Fontes Manrope, Gelasio, DM Sans, Lora, Crimson Text, Bitter e Source Sans 3 (SIL Open Font License). Músicas em domínio público (CC0): RandomMind, Rafael Krux e Kevin MacLeod. Som de página: Kenney (CC0).</p></Mais></div></Quadro>
     <p className="direitos">© {CONFIG.ano} {CONFIG.autor}. Todos os direitos reservados.</p></>;
