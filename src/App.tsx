@@ -7,6 +7,7 @@ import { registrarSW } from './servicos/aparelho';
 import { IconeSolido } from './componentes/IconeSolido';
 import { Letreiro, Selo } from './componentes/Ornamentos';
 import { Avisos, Chave, Contador, Folha } from './componentes/Pecas';
+import { BotaoIA, FolhaConversa, useBotaoIA } from './componentes/BotaoIA';
 import { FolhasProgresso } from './componentes/Progresso';
 import { Tinteiro } from './componentes/Tinteiro';
 import { BoasVindas } from './paginas/BoasVindas';
@@ -62,7 +63,7 @@ export function App() {
   useEffect(() => { const f = (x: Event) => { if ((x as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
   const dentro = e.fase === 'pronto' && !!e.perfil && !e.bloqueado, avisou = useRef(false);
   useEffect(() => { if (android && dentro && !avisou.current && (avisou.current = true)) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, [dentro]);
-  const recebendo = useRecebido(dentro);
+  const recebendo = useRecebido(dentro), botaoIA = useBotaoIA();
   // cada tela lembra a posição de rolagem; a troca de folha não mexe nela
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => { rolagens.set(c, scrollY); document.documentElement.toggleAttribute('data-rolou', scrollY > 6); }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 
@@ -77,7 +78,7 @@ export function App() {
     <Fundo><div className={`casca${rota.caminho.startsWith('/ajustes') ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
       {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'explorar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
-      <FaixaCronometro /><FolhasProgresso /><FolhaMeta /><Recebendo texto={recebendo} /><Avisos /></Fundo>);
+      <FaixaCronometro />{botaoIA && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'lembretes'].includes(a)) && <BotaoIA />}<FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaMeta /><Recebendo texto={recebendo} /><Avisos /></Fundo>);
 }
 const Fundo = ({ children }: { children: ReactNode }) => <><div className="fundo" aria-hidden="true" />{children}</>;
 /** O leitor é a parte mais pesada do aplicativo; só é carregado quando um livro é aberto. */

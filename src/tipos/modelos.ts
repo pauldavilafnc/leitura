@@ -81,6 +81,8 @@ export interface Ajustes {
   fundo: FundoTela;
   movimento: boolean;
   mascote: boolean;
+  /** Botão redondo da IA por cima das telas. Só aparece com o assistente ligado. */
+  botaoIA: boolean;
   metaDiaria: number;
   /** Páginas por semana; 0 = sem meta semanal. */
   metaSemanal: number;
@@ -130,7 +132,7 @@ export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
 }
 
 export const AJUSTES_PADRAO: Ajustes = {
-  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
+  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
   secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, leitor: PREFS_PADRAO,
 };

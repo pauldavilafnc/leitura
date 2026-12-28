@@ -16,6 +16,7 @@ import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
 import { Assistente } from '../componentes/Assistente';
+import { BotaoIA, FolhaConversa, useBotaoIA } from '../componentes/BotaoIA';
 import { Dicionario, Traducao, abrirTradutor } from '../componentes/Dicionario';
 import { BarraVoz, PainelVoz } from '../componentes/Ouvir';
 import { idiomaDe } from '../leitor/frases';
@@ -146,7 +147,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   useEffect(() => setMais(false), [sel?.s, sel?.c, sel?.f]);
   const soltarSel = () => { getSelection()?.removeAllRanges(); setSel(null); };
   const excluirMarcados = () => void tentar(async () => { const l = jaMarcados; for (const m of l) await excluirMarca(m.id); soltarSel(); avisar('Destaque excluído', 'ok', { nome: 'Desfazer', fazer: () => void tentar(async () => { for (const m of l) await salvarMarca(m); }) }); });
-  const temIA = useIA(), [ia, setIa] = useState<{ c: Contexto; pagina: number } | null>(null);
+  const botaoIA = useBotaoIA(), temIA = useIA(), [ia, setIa] = useState<{ c: Contexto; pagina: number } | null>(null);
   const contextoIA = async () => {
     if (!sel) return; const { s, c, texto } = sel, antes = (await livro.texto(s)).slice(Math.max(0, c - 700), c).replace(/\s+/g, ' ').trim(); let cp = ''; for (const i of indice.sumario) if (i.s < s || (i.s === s && i.c <= c)) cp = i.t; else break;
     setIa({ c: { titulo: l.titulo, autor: l.autor, capitulo: cp, antes, trecho: texto }, pagina: paginaDe(indice, formato, { s, c }) }); };
@@ -166,6 +167,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
       <footer className="leitor-baixo" inert={!menu}><label className="leitor-regua"><span>{Math.floor((fimPag / indice.total) * 100)}%</span><input type="range" min={1} max={indice.total} value={fimPag} aria-label="Ir para a página" aria-valuetext={`Página ${fimPag} de ${indice.total}`} onChange={(e) => { const n = Number(e.currentTarget.value); setArrasta(n); clearTimeout(regua.t); regua.t = window.setTimeout(() => { setArrasta(null); pular(lugarDaPagina(indice, formato, n)); }, 350); }} /><span>pág. {num(fimPag)}</span></label>
         <div className="leitor-botoes">{indice.sumario.length > 0 && <button onClick={() => abrirFolha('sumario')}><Icone n="lista" />Índice</button>}<button onClick={() => abrirFolha('marcas')}><Icone n="lapis" />Marcas</button>{temVoz() && <button aria-pressed={narrando} onClick={() => (narrando ? voz.current!.fechar() : ouvir(lugar))}><Icone n="som" />{narrando ? 'Parar' : 'Ouvir'}</button>}<button onClick={() => abrirFolha('visual')}><Icone n="paleta" />Visual</button>{temTelaCheia() && <button onClick={() => void alternarTelaCheia().catch(() => avisar('O navegador não permitiu a tela cheia', 'erro'))}><Icone n="cheia" />Tela cheia</button>}</div></footer>
       {narrando && !sel && <BarraVoz n={voz.current!} tocar={tocarVoz} fechar={() => voz.current!.fechar()} ajustes={() => abrirFolha('voz')} />}
+      {botaoIA && menu && !sel && <BotaoIA fixo />}
       {volta && !sel && <button className="leitor-ficha" onClick={() => { const v = volta; setVolta(null); void motor.current?.ir(v); }}><Icone n="desfazer" t={18} />Voltar à página {num(paginaDe(indice, formato, volta))}</button>}
       {fim && l.status !== 'concluido' && !sel && !volta && <button className="leitor-ficha cheia" onClick={concluir}><Icone n="ok" t={18} />Marcar como concluído</button>}
       {sel && <div className={`leitor-selecao${emCima ? ' em-cima' : ''}`} role="toolbar" aria-label="Trecho selecionado" onPointerDown={(e) => e.preventDefault()}>
@@ -179,6 +181,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
       <Folha nome="dicionario" titulo="Dicionário" className="baixa">{consulta ? <Dicionario palavra={consulta} perguntar={temIA && ia ? () => trocar(`${rotaAtual().caminho}?f=ia`) : undefined} /> : <p className="folha-texto">Selecione uma palavra do livro.</p>}</Folha>
       <Folha nome="traducao" titulo="Tradução">{consulta ? <Traducao texto={consulta} /> : <p className="folha-texto">Selecione um trecho do livro.</p>}</Folha>
       <Folha nome="voz" titulo="Voz" className="baixa">{voz.current && <PainelVoz n={voz.current} prefs={prefs} mudar={mudar} capitulos={indice.sumario.length > 1} />}</Folha>
+      <FolhaConversa livroId={id} lendo={{ pagina: paginaDe(indice, formato, lugar), capitulo: indice.sumario[itemDe(lugar.s, lugar.c)]?.t }} />
       <Folha nome="ia" titulo="Assistente">{ia ? <Assistente contexto={ia.c} pagina={ia.pagina} livroId={id} /> : <p className="folha-texto">Selecione um trecho do livro para perguntar sobre ele.</p>}</Folha>
       <Folha nome="marcas" titulo="Marcas"><Marcas marcas={marcas} ir={(m) => { fecharFolha(); setMenu(false); pular(m); }} editar={(m) => { setAberta(m.id); abrirFolha('marca'); }} /></Folha>
       <Folha nome="marca" titulo={marca?.tipo === 'marcador' ? 'Página marcada' : 'Trecho destacado'}>{marca ? <EditarMarca key={marca.id} m={marca} /> : <p className="folha-texto">Essa marca não existe mais.</p>}</Folha>
