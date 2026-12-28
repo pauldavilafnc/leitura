@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 26/12/2026, versão 2.9.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 27/12/2026, versão 2.10.0.
 
 ## Links
 
@@ -43,6 +43,10 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 
 - Versão 2.5: folha de papel que acompanha o dedo nos dois eixos (dobra na mediatriz entre a ponta e a mão, em `motor.ts`), página pelos botões de volume (só no aplicativo), hifenização, prévia da página ao segurar uma opção do leitor, metas com − e +, tela inicial organizada arrastando.
 - Versão 2.4: seis widgets para a tela inicial do Android (três livros, um livro, continuar, meta, sequência, trecho), atalhos ao segurar o ícone, PIN de 4 ou 6 números, impressão digital, backup com senha, som de página, seis fundos sonoros, livro em 3D, fundo simples e fonte Manrope.
+- Ouvir o livro (2.10): botão Ouvir no menu do leitor, ou Mais, Ouvir em um trecho. `leitor/frases.ts` corta em frases com posição, `servicos/voz.ts` (`Narrador`) conduz e `Voz.java` fala pelo TextToSpeech do Android; no site usa `speechSynthesis`. A frase fica realçada (`l-voz`) e a página acompanha. Velocidade, voz e hora de parar. Pausa ao sair do aplicativo ou apagar a tela, porque não há serviço em segundo plano.
+- Barra do trecho (2.10): cores, Copiar, Traduzir, Dicionário (até três palavras), Mais (Comentar, Ouvir, Buscar, Enviar) e Excluir quando já há destaque ali. O dicionário é o Wikcionário (`servicos/dicionario.ts`, grátis, CC BY-SA, só a palavra sai do aparelho). Com a IA ligada a tradução aparece no próprio livro; sem ela abre o Google Tradutor.
+- Trecho do dia (2.10): um destaque ou frase da pessoa na tela inicial, o mesmo o dia todo (`servicos/trechos.ts`). Pode ser escondido em Ajustes, Tela inicial.
+- Resumo em imagem (2.10): ao concluir um livro e na página dele. `servicos/cartao.ts` desenha 1080 por 1350 só com dados registrados; no APK o envio passa por `Imagens.java`. A retrospectiva do ano ficou para depois e pode reutilizar esse desenho.
 - Abrir com o Ravenhall (2.9, só no APK): EPUB, PDF, TXT, MOBI e AZW tocados no gerenciador de arquivos. `Principal.receber` copia o arquivo para o cache, a página busca em `/recebido/n`, importa (ou reconhece pelo nome e tamanho) e abre no leitor. Ajustes, Aplicativo mostra quem é o padrão de hoje; o Android só deixa a pessoa trocar.
 - Assistente de IA (2.8): opcional, desligado até a pessoa colar a própria chave do Google Gemini em Ajustes. Seleção no leitor, botão IA: explicar, resumir, perguntar, guardar em Notas. `servicos/ia.ts` fala direto com o Gemini, com Flash-Lite primeiro (o Flash novo vive sobrecarregado no plano grátis), 12 s de espera por modelo e troca automática; a chave fica em `chaves/ia`, fora do backup e do repositório. Nunca embutir uma chave no aplicativo. Para a Play Store será preciso rever: os termos do Gemini proíbem uso por menores de 18 e, no Espaço Econômico Europeu, Suíça e Reino Unido, o plano grátis.
 - Versão 2.7.1: a folha que vira usa só camadas prontas (`will-change` em `leitor.css`); antes o texto era redesenhado a cada quadro. A página de baixo é aquecida ao encostar o dedo (`aquecer`), a duração segue o embalo do gesto e `repintar.ts` espera a virada acabar.

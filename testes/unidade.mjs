@@ -42,6 +42,7 @@ await t('voz: frases na ordem, sem cortar abreviatura e com posição exata', ()
 });
 await t('dicionário: só português, sem etimologia nem autores', () => {
   const v = m.lerVerbete('gato', '\n= Português =\n\n\n== Substantivo ==\n\nga.to, masculino\n\nfelino\nO gato dormia. (Fulano, 1999)\n\n=== Sinônimos ===\n\nbichano\n\n== Pronúncia ==\n\n/x/\n\n= Galego =\n\n== Substantivo ==\n\noutro'); assert.deepEqual(v, { palavra: 'gato', classes: [{ nome: 'Substantivo', forma: 'ga·to, masculino', sentidos: ['Felino'] }] }); assert.equal(m.lerVerbete('x', '= Inglês =\n== Verbo ==\n\nabc'), null);
+  assert.deepEqual(m.lerVerbete('chuva', '= Português =\n== Substantivo ==\n\nchu.va feminino\n\n(Meteorologia) fenômeno recorrente\nA destruição das florestas causou severas chuvas.\na água que cai\nEnquanto estava lá, pegou muita chuva.').classes, [{ nome: 'Substantivo', forma: 'chu·va feminino', sentidos: ['(Meteorologia) fenômeno recorrente', 'A água que cai'] }]); assert.deepEqual(m.lerVerbete('x', '= Português =\n== Verbo ==\n\nDar um passo.').classes[0].sentidos, ['Dar um passo.']);
   assert.deepEqual([m.palavraDe(' “Gato, '), m.palavraDe('uma frase longa demais aqui'), m.palavraDe('123')], ['Gato', '', '']); assert.ok(m.parecidas('Corações').includes('coração') && m.parecidas('disse-lhe').includes('disse') && m.parecidas('animais').includes('animal'));
 });
 await t('trecho do dia: estável no dia e nunca igual ao de ontem', () => {

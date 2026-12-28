@@ -5,15 +5,18 @@ export const palavraDe = (s: string) => { const p = s.replace(/^[^\p{L}]+|[^\p{L
 const FORA = /^(etimologia|pron[uú]ncia|ver tamb[ée]m|tradu[çc]|express|verbetes|sin[ôóo]n|ant[ôóo]n|fraseologia|refer|liga[çc]|anagrama|conjuga|hom[óôo]|par[óôo]nimo|cogn|deriva|hip[óôe]|top[ôóo]nimos|no wik|na wik|notas?|descendentes|brasil|portugal|varia|declina|galeria|uso)/i;
 /** O texto da página vem com títulos "= Língua =", "== Classe ==" e, embaixo, a palavra em sílabas e os sentidos. */
 export function lerVerbete(palavra: string, texto: string): Verbete | null {
-  const classes: Classe[] = []; let pt = false, atual: Classe | null = null;
+  const classes: Classe[] = [], exemplos = new Map<Classe, string[]>(); let pt = false, atual: Classe | null = null;
   for (const bruta of texto.split('\n')) {
     const l = bruta.trim(), m = /^(=+)\s*(.+?)\s*\1$/.exec(l);
     if (m) { if (m[1].length === 1) { pt = /^portugu[êe]s/i.test(m[2]); atual = null; } else if (m[1].length === 2) { atual = pt && !FORA.test(m[2]) ? { nome: m[2].replace(/<[^>]+>/g, ''), forma: '', sentidos: [] } : null; if (atual) classes.push(atual); } else atual = null; continue; }
     if (!l || !atual) continue;
-    if (!atual.forma && !atual.sentidos.length && /^[\p{L}-]+(\.[\p{L}-]+)*(,.*)?$/u.test(l) && (l.includes('.') || /masculino|feminino|dois g/.test(l))) { atual.forma = l.replace(/\./g, '·'); continue; }
+    if (!atual.forma && !atual.sentidos.length && l.length < 90 && (/^[\p{L}-]+(\.[\p{L}-]+)+(,? .*)?$/u.test(l) || /^[\p{L}-]+,? (próprio )?(masculino|feminino|comum|de dois|transitivo|intransitivo|invariável)/iu.test(l))) { atual.forma = l.replace(/\./g, '·'); continue; }
     if (atual.sentidos.length >= 5 || l.length > 400 || /[(,]\s*(1[5-9]|20)\d\d\)?\.?\)?$/.test(l) || /:$/.test(l) || /^(singular|plural|masculino|feminino)\b/i.test(l)) continue;
+    // frase completa, com maiúscula e ponto, é exemplo de uso, não significado
+    if (/^[“"']?\p{Lu}.*[.!?…][”"']?$/u.test(l)) { exemplos.set(atual, [...(exemplos.get(atual) ?? []), l].slice(0, 5)); continue; }
     atual.sentidos.push(l.charAt(0).toUpperCase() + l.slice(1));
   }
+  for (const c of classes) if (!c.sentidos.length) c.sentidos = exemplos.get(c) ?? []; // há páginas que escrevem o próprio significado assim
   const boas = classes.filter((c) => c.sentidos.length); return boas.length ? { palavra, classes: boas } : null;
 }
 const guardados = new Map<string, Verbete | null>();
