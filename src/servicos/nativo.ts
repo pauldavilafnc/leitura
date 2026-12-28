@@ -1,4 +1,5 @@
-import type { Ajustes, Lembrete, Sessao } from '../tipos/modelos';
+import type { Estado } from '../estado/loja';
+import { montarAgenda } from './avisos';
 import { paginasPorDia } from './calculos';
 import { hoje } from './datas';
 /** Conversa com o aplicativo Android (android/). No navegador, `android` é indefinido e tudo segue pelas funções da web. */
@@ -16,6 +17,8 @@ interface Ponte {
   vozes?(): string; vozFalar?(id: number, texto: string, ritmo: number, voz: string): void; vozParar?(): void; ajustesDeVoz?(): void; traduzir?(texto: string): boolean; compartilharImagem?(nome: string, b64: string): boolean;
   /** Do APK 2.12 em diante: backup automático. */
   pastaCopia?(): string; escolherPasta?(): boolean; arquivoNaPasta?(nome: string, tipo: string): boolean; esquecerCopias?(): void;
+  /** Do APK 2.13 em diante: pasta vigiada. */
+  pastaLivros?(): string; escolherPastaLivros?(): boolean; largarPastaLivros?(): void; procurarLivros?(): void;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;
@@ -45,9 +48,10 @@ export const copiarNaPasta = (p: Ponte, nome: string, dados: Blob): Promise<void
 });
 /** Entrega os lembretes ao despertador do Android. */
 let ultimo = '';
-export function sincronizarLembretes(lista: Lembrete[], sessoes: Sessao[], a: Ajustes) {
+export function sincronizarLembretes(e: Estado) {
+  const { lembretes: lista, sessoes, ajustes: a } = e;
   if (!android) return;
-  const dia = hoje(), json = JSON.stringify({ lista: lista.map(({ titulo, hora, dias, ativo }) => ({ titulo, hora, dias, ativo })), cumprida: (paginasPorDia(sessoes).get(dia) ?? 0) >= a.metaDiaria ? dia : '' });
+  const dia = hoje(), json = JSON.stringify({ lista: lista.map(({ titulo, hora, dias, ativo }) => ({ titulo, hora, dias, ativo })), cumprida: (paginasPorDia(sessoes).get(dia) ?? 0) >= a.metaDiaria ? dia : '', agenda: montarAgenda(e) });
   if (json !== ultimo) { ultimo = json; android.lembretes(json); }
 }
 

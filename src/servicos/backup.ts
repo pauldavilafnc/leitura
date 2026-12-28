@@ -1,5 +1,5 @@
 import type { Ajustes, Capa, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
-import { AJUSTES_PADRAO, SECOES_INICIO, STATUS, TIPOS_NOTA } from '../tipos/modelos';
+import { AJUSTES_PADRAO, SECOES_INICIO, STATUS, TIPOS_AVISO, TIPOS_NOTA } from '../tipos/modelos';
 import { CORES } from '../temas/cores';
 import { CONFIG } from '../config';
 import { lerTodos } from '../db/banco';
@@ -59,6 +59,7 @@ const diaOk = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.te
 const um = <T extends string>(v: unknown, lista: readonly T[], padrao: T): T => (lista.includes(v as T) ? (v as T) : padrao);
 const idOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 80;
 const secoes = (v: unknown) => SECOES_INICIO.map((s) => s.id).filter((s) => Array.isArray(v) && v.includes(s)).sort((x, y) => (v as string[]).indexOf(x) - (v as string[]).indexOf(y));
+function avisosDe(v: unknown): Ajustes['avisos'] { const P = AJUSTES_PADRAO.avisos, x = obj(v) ? v : {}, t = obj(x.tipos) ? x.tipos : {}, tipos = { ...P.tipos }; for (const { id } of TIPOS_AVISO) if (typeof t[id] === 'boolean') tipos[id] = t[id] as boolean; return { ativos: x.ativos !== false, tipos, voltaDias: int(x.voltaDias, 2, 14, P.voltaDias) }; }
 const status = STATUS.map((s) => s.id);
 
 async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
@@ -86,7 +87,7 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
       ano: int(l.ano, -3000, 3000, 0) || null, paginas, paginaAtual: int(l.paginaAtual, 0, paginas ?? 99999, 0),
       inicio: diaOk(l.inicio), fim: diaOk(l.fim), status: um(l.status, status, 'quero'), avaliacao: int(l.avaliacao, 0, 5, 0), favorito: l.favorito === true,
       observacoes: txt(l.observacoes), tipo: um(l.tipo, ['fisico', 'digital'] as const, 'fisico'), capa,
-      ...(txt(l.isbn) && { isbn: txt(l.isbn, 13) }), ...(txt(l.obra) && { obra: txt(l.obra, 40) }),
+      ...(txt(l.isbn) && { isbn: txt(l.isbn, 13) }), ...(txt(l.obra) && { obra: txt(l.obra, 40) }), ...(diaOk(l.prazo) && { prazo: diaOk(l.prazo) }),
       ...(obj(l.arquivo) && { arquivo: { formato: um(l.arquivo.formato, ['epub', 'pdf', 'txt'] as const, 'epub'), nome: txt(l.arquivo.nome, 300), tamanho: int(l.arquivo.tamanho, 0, 9e15, 0) } }),
       criadoEm: int(l.criadoEm, 0, 9e15, agora), atualizadoEm: int(l.atualizadoEm, 0, 9e15, agora),
     };
@@ -121,7 +122,7 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
     historicoMetas: lista(a.historicoMetas).flatMap((h) => { const desde = diaOk(h.desde); return desde ? [{ desde, diaria: int(h.diaria, 1, 1000, P.metaDiaria), semanal: int(h.semanal, 0, 9999, 0) }] : []; }),
     secoesInicio: secoes(a.secoesInicio), secoesOcultas: secoes(a.secoesOcultas), visao: um(a.visao, ['grade', 'lista', 'prateleira'] as const, P.visao),
     ordem: um(a.ordem, ['adicao', 'titulo', 'autor', 'genero', 'progresso', 'status'] as const, P.ordem), agrupar: um(a.agrupar, ['status', 'genero', 'autor'] as const, P.agrupar),
-    bloquearApos: int(a.bloquearApos, -1, 1440, P.bloquearApos), viuBackup: a.viuBackup === true, ultimoBackup: int(a.ultimoBackup, 0, 9e15, 0), copiaCada: P.copiaCada, copiaLivros: P.copiaLivros, ultimaCopia: P.ultimaCopia, leitor: arrumarPrefs(a.leitor),
+    bloquearApos: int(a.bloquearApos, -1, 1440, P.bloquearApos), viuBackup: a.viuBackup === true, ultimoBackup: int(a.ultimoBackup, 0, 9e15, 0), copiaCada: P.copiaCada, copiaLivros: P.copiaLivros, ultimaCopia: P.ultimaCopia, avisos: avisosDe(a.avisos), leitor: arrumarPrefs(a.leitor),
   };
   let perfil: Perfil | null = null;
   if (obj(d.perfil) && txt(d.perfil.nome).trim()) {

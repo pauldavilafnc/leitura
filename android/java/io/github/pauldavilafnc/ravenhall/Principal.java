@@ -58,7 +58,9 @@ import org.json.JSONObject;
 public class Principal extends Activity {
     static final String CASA = "appassets.androidplatform.net", ENTRADA = "https://" + CASA + "/";
     static final String PUBLICADO = "https://pauldavilafnc.github.io/leitura/";
-    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12, CAMERA = 13, PASTA = 14;
+    private static final int ESCOLHER = 10, SALVAR = 11, AVISOS = 12, CAMERA = 13, PASTA = 14, LIVROS = 15;
+    /** Com o aplicativo na frente, notificação só atrapalha. */
+    static volatile boolean visivel;
     private PermissionRequest pedidoCamera;
     private FrameLayout raiz;
     private WebView tela;
@@ -99,7 +101,7 @@ public class Principal extends Activity {
     /** Widgets e atalhos abrem ravenhall://abrir/caminho, que vira a rota #/caminho. */
     private static String rotaDe(Intent i) {
         Uri u = i == null ? null : i.getData();
-        return u != null && "ravenhall".equals(u.getScheme()) && u.getEncodedPath() != null && u.getEncodedPath().length() > 1 ? "#" + u.getEncodedPath() : "";
+        return u != null && "ravenhall".equals(u.getScheme()) && u.getEncodedPath() != null && u.getEncodedPath().length() > 1 ? "#" + u.getEncodedPath() + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery()) : "";
     }
     /* ---------- livro aberto por fora ---------- */
     private final java.util.concurrent.ExecutorService copias = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -161,8 +163,8 @@ public class Principal extends Activity {
         String u = tela.getUrl();
         if (u != null && u.contains("#")) b.putString("rota", u.substring(u.indexOf('#')));
     }
-    @Override protected void onPause() { super.onPause(); tela.onPause(); }
-    @Override protected void onResume() { super.onResume(); tela.onResume(); avisar("volta", "{}"); }
+    @Override protected void onPause() { visivel = false; super.onPause(); tela.onPause(); }
+    @Override protected void onResume() { visivel = true; super.onResume(); tela.onResume(); avisar("volta", "{}"); }
     private volatile Voz voz;
     @Override protected void onDestroy() { if (voz != null) voz.fechar(); unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (tela.canGoBack()) tela.goBack(); else super.onBackPressed(); }
@@ -184,6 +186,7 @@ public class Principal extends Activity {
             try {
                 if (c.contains("..")) throw new java.io.IOException();
                 if (c.matches("/recebido/\\d+")) return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, new FileInputStream(new File(pastaRecebido(), c.substring(10))));
+                if (c.matches("/pasta/\\d{1,4}")) return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, Estante.abrir(Principal.this, Integer.parseInt(c.substring(7))));
                 InputStream e = getAssets().open("site" + c);
                 String t = tipo(c);
                 return new WebResourceResponse(t, t.startsWith("text/") || t.endsWith("json") ? "utf-8" : null, 200, "OK", h, e);
@@ -252,9 +255,9 @@ public class Principal extends Activity {
                 de.delete(); final String f = e;
                 runOnUiThread(() -> avisar("salvo", "{\"estado\":\"" + f + "\"}"));
             }).start();
-        } else if (q == PASTA) {
+        } else if (q == PASTA || q == LIVROS) {
             Uri p = ok == RESULT_OK && i != null ? i.getData() : null;
-            avisar("pasta", "{\"estado\":\"" + (p == null ? "cancelado" : Copias.usar(this, p) ? "ok" : "erro") + "\"}");
+            avisar("pasta", "{\"estado\":\"" + (p == null ? "cancelado" : Copias.usar(this, q == PASTA ? "pasta" : "livros", p) ? "ok" : "erro") + "\"}");
         } else super.onActivityResult(q, ok, i);
     }
 
@@ -324,7 +327,12 @@ public class Principal extends Activity {
         }
 
         /* backup automático */
-        @JavascriptInterface public String pastaCopia() { return Copias.nome(Principal.this); }
+        @JavascriptInterface public String pastaCopia() { return Copias.nome(Principal.this, "pasta"); }
+        /* livros novos na pasta vigiada */
+        @JavascriptInterface public String pastaLivros() { return Copias.nome(Principal.this, "livros"); }
+        @JavascriptInterface public boolean escolherPastaLivros() { try { startActivityForResult(Estante.escolher(), LIVROS); return true; } catch (Exception e) { return false; } }
+        @JavascriptInterface public void largarPastaLivros() { Copias.largar(Principal.this, "livros"); }
+        @JavascriptInterface public void procurarLivros() { copias.execute(() -> { String j = Estante.procurar(Principal.this); runOnUiThread(() -> { if (!isDestroyed()) avisar("estante", j); }); }); }
         @JavascriptInterface public boolean escolherPasta() { try { startActivityForResult(Copias.escolher(), PASTA); return true; } catch (Exception e) { return false; } }
         @JavascriptInterface public void esquecerCopias() { Copias.esquecer(Principal.this); }
         @JavascriptInterface public synchronized boolean arquivoNaPasta(String nome, String tipo) {

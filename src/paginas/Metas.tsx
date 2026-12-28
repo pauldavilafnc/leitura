@@ -1,22 +1,19 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { avisar, excluirLembrete, novoId, salvarLembrete, tentar, useEstado } from '../estado/loja';
-import { abrirFolha, fecharFolha } from '../nav/rota';
+import { abrirFolha, fecharFolha, ir } from '../nav/rota';
 import type { Lembrete } from '../tipos/modelos';
-import { arquivoAgenda, DIAS, linkAgenda, pedirPermissao, permissao, proxima, resumoDias, testar } from '../servicos/lembretes';
+import { arquivoAgenda, DIAS, linkAgenda, proxima, resumoDias } from '../servicos/lembretes';
 import { paginasNaSemana, paginasPorDia } from '../servicos/calculos';
 import { hoje, num } from '../servicos/datas';
 import { salvarArquivo } from '../servicos/aparelho';
 import { Cabeca, Folha } from '../componentes/Pecas';
 import { Tinteiro } from '../componentes/Tinteiro';
-import { android } from '../servicos/nativo';
+import { Permissao } from '../componentes/Permissao';
 import { Icone } from '../componentes/Icone';
-const ouvintes = new Set<() => void>();
-const usePermissao = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, permissao);
 
 export function Metas() {
-  const { lembretes, sessoes, ajustes } = useEstado(), [ed, setEd] = useState<Lembrete | null>(null), perm = usePermissao(), dias = paginasPorDia(sessoes), dia = dias.get(hoje()) ?? 0, semana = paginasNaSemana(dias);
+  const { lembretes, sessoes, ajustes } = useEstado(), [ed, setEd] = useState<Lembrete | null>(null), dias = paginasPorDia(sessoes), dia = dias.get(hoje()) ?? 0, semana = paginasNaSemana(dias);
   const abrir = (l?: Lembrete) => { setEd(l ?? { id: novoId(), titulo: 'Hora de ler', hora: '21:00', dias: [0, 1, 2, 3, 4, 5, 6], ativo: true, avisadoEm: null, criadoEm: Date.now() }); abrirFolha('lembrete'); };
-  useEffect(() => { const f = () => ouvintes.forEach((g) => g()); addEventListener('android-volta', f); return () => removeEventListener('android-volta', f); }, []);
   const ordem = [...lembretes].sort((a, b) => a.hora.localeCompare(b.hora));
   return (
     <main className="pagina metas"><Cabeca titulo="Metas" />
@@ -24,12 +21,8 @@ export function Metas() {
       <header className="titulo-linha"><h2>Lembretes</h2><button className="redondo cheio" aria-label="Novo" onClick={() => abrir()}><Icone n="mais" /></button></header>
       {ordem.length ? <ul className="cartao lista-lembretes">{ordem.map((l) => { const p = proxima(l); return <li key={l.id} className={l.ativo ? '' : 'parado'}><button className="lembrete" onClick={() => abrir(l)}><strong>{l.hora}</strong><span><b>{l.titulo}</b><small>{p ? resumoDias(l.dias) : 'Desligado'}</small></span></button><button role="switch" aria-checked={l.ativo} aria-label={`${l.titulo}, ${l.hora}`} className="so-chave" onClick={() => void tentar(() => salvarLembrete({ ...l, ativo: !l.ativo }))}><span className="chave" /></button></li>; })}</ul>
         : <div className="nada"><p>Nenhum lembrete.</p></div>}
-      {ordem.length > 0 && <section className="aviso-perm">
-        {perm === 'granted' ? <button className="botao texto" onClick={() => void testar().then((ok) => { if (!ok) avisar('O celular não mostrou o aviso. Confira as notificações nas configurações do Android.', 'erro'); })}>Testar notificação</button>
-          : perm === 'denied' && android ? <button className="botao vidro" onClick={() => void pedirPermissao()}>Liberar notificações</button>
-          : perm === 'denied' ? <p className="folha-texto centro">Notificações bloqueadas. Libere nas permissões do site.</p>
-          : perm === 'sem' ? <p className="folha-texto centro">Este navegador não tem notificações. O lembrete aparece só aqui dentro.</p>
-          : <button className="botao vidro" onClick={() => void pedirPermissao().then((r) => { ouvintes.forEach((f) => f()); if (r !== 'granted') avisar('Sem a permissão, o lembrete aparece só dentro do aplicativo'); })}>Permitir notificações</button>}</section>}
+      {ordem.length > 0 && <Permissao />}
+      <button className="botao texto" onClick={() => ir('/ajustes/avisos')}>Outras notificações</button>
       <Folha nome="lembrete" titulo={ed && lembretes.some((l) => l.id === ed.id) ? 'Editar lembrete' : 'Novo lembrete'}>{ed ? <Editar key={ed.id} l={ed} existe={lembretes.some((l) => l.id === ed.id)} /> : <p className="folha-texto">Escolha um lembrete na lista.</p>}</Folha>
     </main>);
 }

@@ -4,6 +4,8 @@ import { ir } from '../nav/rota';
 import { CONFIG } from '../config';
 import { paginasPorDia } from './calculos';
 import { diaDe, hoje } from './datas';
+import { montarAgenda, type Aviso } from './avisos';
+import { preencher, VOLTA } from './recados';
 import { android, resposta } from './nativo';
 /**
  * Avisos de leitura. Com o aplicativo aberto (mesmo em segundo plano), o relógio daqui resolve.
@@ -30,14 +32,18 @@ async function notificar(titulo: string, corpo: string): Promise<boolean> {
   if (android) return android.notificar(titulo, corpo);
   try { const r = await navigator.serviceWorker?.getRegistration(); if (!r) return false; await r.showNotification(titulo, { body: corpo, icon: './icone-192.png', badge: './icone-192.png', tag: 'leitura' }); return true; } catch { return false; }
 }
-export const testar = () => notificar('Assim chega o seu aviso', 'Na hora marcada, é assim.');
+/** Mostra um recado de verdade, com o livro atual. */
+export const testar = () => { const e = pegar(), l = e.livros.find((x) => x.status === 'lendo'), g = VOLTA[0]; return notificar(...preencher(l ? g.com[0] : g.sem[1], { n: e.perfil?.nome.split(/\s+/)[0] ?? '', l: l?.titulo ?? '', p: String(l?.paginaAtual ?? 0) })); };
 /** O Chrome pode acordar o aplicativo instalado algumas vezes por dia. É um reforço, sem hora garantida. */
 async function registrarFundo() { if (android) return; try { const r = (await navigator.serviceWorker.ready) as unknown as { periodicSync?: { register(t: string, o: { minInterval: number }): Promise<void> } }; await r.periodicSync?.register('lembretes', { minInterval: 3_600_000 }); } catch { /* só funciona instalado e em alguns navegadores */ } }
 
 export function vigiarLembretes(): () => void {
+  // no site, com a aba em segundo plano, quem confere a agenda automática é este relógio
+  let agenda: Aviso[] = []; const automaticos = async () => { const agora = Date.now(), v = agenda.filter((x) => x.quando <= agora && agora - x.quando < 3 * 3_600_000); agenda = montarAgenda(pegar()); if (document.hidden) for (const x of v) await notificar(x.titulo, x.texto); };
   const olhar = async () => {
     const e = pegar(); if (e.fase !== 'pronto' || !e.perfil) return;
     if (android && permissao() === 'granted') return; // o despertador do Android já cuida disso
+    if (!android) await automaticos();
     for (const l of e.lembretes.filter((x) => vencido(x))) {
       await tentar(() => salvarLembrete({ ...l, avisadoEm: hoje() })); const lidas = paginasPorDia(e.sessoes).get(hoje()) ?? 0; if (lidas >= e.ajustes.metaDiaria) continue;
       const falta = e.ajustes.metaDiaria - lidas, corpo = `Faltam ${falta} ${falta === 1 ? 'página' : 'páginas'} para a meta de hoje.`;

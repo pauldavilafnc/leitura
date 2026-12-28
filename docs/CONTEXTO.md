@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.12.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.13.0.
 
 ## Links
 
@@ -43,6 +43,9 @@ Para não haver conflito, só o Claude altera o repositório. As sugestões do C
 
 - Versão 2.5: folha de papel que acompanha o dedo nos dois eixos (dobra na mediatriz entre a ponta e a mão, em `motor.ts`), página pelos botões de volume (só no aplicativo), hifenização, prévia da página ao segurar uma opção do leitor, metas com − e +, tela inicial organizada arrastando.
 - Versão 2.4: seis widgets para a tela inicial do Android (três livros, um livro, continuar, meta, sequência, trecho), atalhos ao segurar o ícone, PIN de 4 ou 6 números, impressão digital, backup com senha, som de página, seis fundos sonoros, livro em 3D, fundo simples e fonte Manrope.
+- Notificações automáticas (2.13): `servicos/avisos.ts` monta a agenda dos próximos dois meses (hora de ler pelo hábito, saudade, sequência, reta final, conquistas, semana, trecho, backup) supondo que ninguém leia; é refeita a cada mudança e entregue a `Lembretes.java`, que só confere a hora. Um aviso por dia, fora o trecho. Textos em `recados.ts`, leves e nunca de cobrança. Botões em Ajustes, Notificações. No site só funcionam com a aba em segundo plano.
+- Livros novos (2.13): `servicos/estante.ts` e `Estante.java` olham a pasta escolhida, só leitura, ao abrir. O Android não permite escolher a raiz de Download. O que foi importado ou dispensado fica em `chaves/arquivosVistos`.
+- Previsão (2.13): `prever` usa as últimas duas semanas do livro; `prazo` no livro guarda a data desejada.
 - Backup automático (2.12): `servicos/copias.ts` confere a data 8 s depois de abrir e a cada volta, nunca com o leitor aberto. No APK, `Copias.java` grava na pasta escolhida (permissão guardada pelo Android) e mantém as três últimas que ele mesmo criou; limpar, excluir ou substituir os dados recomeça essa contagem, para as cópias boas não serem apagadas. No site só aparece um aviso com o botão Salvar. As cópias não têm senha. O agendamento não vai no backup.
 - Botão flutuante da IA (2.11): `componentes/BotaoIA.tsx`, só com o assistente ligado. Arrasta, encosta no lado e lembra o lugar (localStorage). No leitor aparece apenas com o menu aberto. A conversa livre (`conversar` em `ia.ts`) sabe o livro da tela; a estante só é enviada quando a pessoa pede indicação. As conversas ficam na memória e somem ao fechar. Pode ser desligado em Ajustes, Assistente de IA.
 - Ouvir o livro (2.10): botão Ouvir no menu do leitor, ou Mais, Ouvir em um trecho. `leitor/frases.ts` corta em frases com posição, `servicos/voz.ts` (`Narrador`) conduz e `Voz.java` fala pelo TextToSpeech do Android; no site usa `speechSynthesis`. A frase fica realçada (`l-voz`) e a página acompanha. Velocidade, voz e hora de parar. Pausa ao sair do aplicativo ou apagar a tela, porque não há serviço em segundo plano.

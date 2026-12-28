@@ -21,6 +21,8 @@ import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
+import { Notificacoes } from '../componentes/Notificacoes';
+import { PastaDeLivros } from '../componentes/LivrosNovos';
 import { CopiaAutomatica } from '../componentes/CopiaAutomatica';
 import { TutorialBackup } from '../componentes/Tutorial';
 import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
@@ -31,11 +33,11 @@ import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREV
 
 type Area = { id: string; nome: string; icone: NomeIcone };
 const GRUPOS: { titulo: string; areas: Area[] }[] = [
-  { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }, { id: 'ia', nome: 'Assistente de IA', icone: 'faisca' }] },
+  { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'avisos', nome: 'Notificações', icone: 'sino' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }, { id: 'ia', nome: 'Assistente de IA', icone: 'faisca' }] },
   { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
   { titulo: 'Ravenhall', areas: [{ id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' }, { id: 'apps', nome: 'Nossos outros apps', icone: 'apps' }, { id: 'sobre', nome: 'Sobre', icone: 'info' }] },
 ];
-const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
+const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, avisos: Notificacoes, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
 export function Ajustes({ area }: { area?: string }) {
   const a = GRUPOS.flatMap((g) => g.areas).find((x) => x.id === area); if (!a) return <Indice />;
   const Tela = TELAS[a.id];
@@ -69,7 +71,7 @@ function Aparencia() {
 }
 function Leitura() {
   const { ajustes } = useEstado(), l = ajustes.leitor, papel = l.papel === 'proprio' ? l : PAPEIS[l.papel];
-  return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} por dia`} fazer={() => abrirFolha('meta')} /><Linha icone="sino" nome="Lembretes" fazer={() => ir('/lembretes')} /></Quadro>
+  return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} por dia`} fazer={() => abrirFolha('meta')} /><Linha icone="sino" nome="Lembretes" fazer={() => ir('/lembretes')} /></Quadro><PastaDeLivros />
     <Quadro><div className="linha-bloco"><div className="amostra" style={{ '--l-fundo': papel.fundo } as never}><p className="conteudo" style={{ '--l-tinta': papel.tinta, '--l-tam': `${l.tamanho}px`, '--l-linhas': l.linhas, '--l-fonte': FONTES.find((f) => f.id === l.fonte)!.css, '--l-alinhar': l.alinhar === 'justificado' ? 'justify' : 'left' } as never}>O corvo pousou na estante e escolheu, com calma, a próxima página.</p></div><PainelLeitor prefs={l} mudar={(p) => ajustar({ leitor: { ...l, ...p } })} /></div></Quadro></>;
 }
 function AjustesIA() {

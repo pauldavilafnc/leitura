@@ -26,6 +26,8 @@ export interface Livro {
   capa: number;
   /** Presente quando há um arquivo para ler no aplicativo. */
   arquivo?: { formato: Formato; nome: string; tamanho: number };
+  /** Até quando a pessoa quer terminar. */
+  prazo?: Dia | null;
   criadoEm: number;
   atualizadoEm: number;
 }
@@ -73,6 +75,19 @@ export interface Lembrete {
   avisadoEm: Dia | null; criadoEm: number;
 }
 
+/** Avisos automáticos do celular. */
+export type TipoAviso = 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
+export const TIPOS_AVISO: { id: TipoAviso; nome: string; ajuda: string }[] = [
+  { id: 'hora', nome: 'Hora de ler', ajuda: 'No horário em que você costuma ler, se a meta não foi cumprida' },
+  { id: 'volta', nome: 'Saudade de você', ajuda: 'Um recado amigo depois de uns dias sem ler' },
+  { id: 'sequencia', nome: 'Sequência em risco', ajuda: 'Quando faltar ler para manter os dias seguidos' },
+  { id: 'quase', nome: 'Reta final', ajuda: 'Quando um livro estiver quase acabando' },
+  { id: 'marcos', nome: 'Conquistas', ajuda: '7, 14, 30 dias seguidos e além' },
+  { id: 'semana', nome: 'Resumo da semana', ajuda: 'Domingo de manhã' },
+  { id: 'trecho', nome: 'Trecho do dia', ajuda: 'Um destaque seu, às 9h' },
+  { id: 'backup', nome: 'Backup atrasado', ajuda: 'Depois de um mês sem backup' },
+];
+export interface Avisos { ativos: boolean; tipos: Record<TipoAviso, boolean>; /** Dias sem ler até o primeiro recado. */ voltaDias: number }
 export interface Ajustes {
   tema: Tema;
   cor: NomeCor;
@@ -103,6 +118,7 @@ export interface Ajustes {
   ultimoBackup: number;
   /** Backup automático: de quantos em quantos dias (0 = desligado), se leva os livros e quando foi o último. Valem só neste aparelho. */
   copiaCada: 0 | 1 | 7 | 30; copiaLivros: boolean; ultimaCopia: number;
+  avisos: Avisos;
   leitor: PrefsLeitor;
 }
 
@@ -136,5 +152,6 @@ export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
 export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
-  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0, leitor: PREFS_PADRAO,
+  secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0,
+  avisos: { ativos: true, tipos: { hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
 };

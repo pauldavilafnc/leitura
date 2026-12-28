@@ -2,10 +2,11 @@ import { useEstado, aoMudarStatus, avisar, desfazerUltima, excluirLivro, mudarLi
 import { abrirFolha, fecharFolha, ir, trocar } from '../nav/rota';
 import { STATUS, nomeStatus } from '../tipos/modelos';
 import { paginasRestantes, porcentagem, ritmoDoLivro, textoPorcentagem } from '../servicos/calculos';
-import { diaBonito, hoje, num, somarDias, tempoBonito } from '../servicos/datas';
+import { diaBonito, num, tempoBonito } from '../servicos/datas';
 import { Confirmar, Estrelas, Folha, Mais, Topo } from '../componentes/Pecas';
 import { Livro3D } from '../componentes/Livro3D';
 import { Icone } from '../componentes/Icone';
+import { Prazo } from '../componentes/Prazo';
 import { Importar } from '../componentes/Importar';
 import { Mostrador } from '../componentes/Tinteiro';
 import { iniciar, useCronometro } from '../servicos/cronometro';
@@ -23,13 +24,13 @@ export function DetalheLivro({ id }: { id: string }) {
   if (r.minutos) fatos.push(['Tempo', tempoBonito(r.minutos)]);
   if (r.porDia) fatos.push(['Ritmo', `${num(r.porDia, 1)} por dia`]);
   if (r.porHora) fatos.push(['Velocidade', `${num(r.porHora)} por hora`]);
-  if (r.diasRestantes) fatos.push(['Previsão', diaBonito(somarDias(hoje(), r.diasRestantes))]);
   const ficha = ([['Gênero', l.genero], ['Editora', l.editora], ['Ano', l.ano ? String(l.ano) : ''], ['Páginas', l.paginas ? num(l.paginas) : ''], ['Formato', l.arquivo ? (/\.(\w{2,5})$/.exec(l.arquivo.nome)?.[1] ?? l.arquivo.formato).toUpperCase() : l.tipo === 'fisico' ? 'Livro físico' : 'Digital']] as const).filter(([, v]) => v);
   const dele = notas.filter((n) => n.livroId === id).sort((a, b) => b.atualizadoEm - a.atualizadoEm), trechos = marcas.filter((m) => m.livroId === id).sort((a, b) => a.s - b.s || a.c - b.c);
   return (
     <main className="pagina detalhe"><Topo titulo="" reserva="/biblioteca"><button className={`redondo${l.favorito ? ' aceso' : ''}`} aria-pressed={l.favorito} aria-label="Favorito" onClick={() => void tentar(() => mudarLivro(id, { favorito: !l.favorito }))}><Icone n="coracao" cheio={l.favorito} /></button><button className="redondo" onClick={() => ir(`/editar/${id}`)} aria-label="Editar"><Icone n="lapis" /></button></Topo>
       <section className="detalhe-topo"><Livro3D livro={l} /><h1>{l.titulo}</h1>{l.autor && <p>{l.autor}</p>}<Estrelas valor={l.avaliacao} mudar={(avaliacao) => void tentar(() => mudarLivro(id, { avaliacao }))} /><button className="botao vidro status" data-status={l.status} onClick={() => abrirFolha('status')}>{nomeStatus(l.status)}<Icone n="abaixo" t={18} /></button></section>
       <section className="progresso"><Mostrador valor={porcentagem(l) ?? 0} texto={l.paginas ? textoPorcentagem(l) : num(l.paginaAtual)} sub={l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : 'página atual'} /><div className="botoes-ler">{l.arquivo && <button className="botao cor" onClick={() => ir(`/ler/${id}`)}><Icone n="livro" t={20} />{l.status === 'concluido' ? 'Ler de novo' : l.paginaAtual ? 'Continuar lendo' : 'Ler agora'}</button>}<button className={`botao ${l.arquivo ? 'vidro' : 'cor'}`} onClick={() => ir(`/livro/${id}?f=progresso&livro=${id}`)}>{l.status === 'concluido' ? 'Corrigir página' : 'Registrar leitura'}</button>{l.status === 'concluido' && <button className="botao vidro" onClick={() => ir(`/livro/${id}?f=resumo&livro=${id}`)}>Resumo em imagem</button>}{!l.arquivo && <div className="lado-a-lado">{l.status !== 'concluido' && crono?.livroId !== id && <button className="botao vidro" onClick={() => iniciar(id)}><Icone n="relogio" t={18} />Cronometrar</button>}<Importar para={l} compacto pronto={() => undefined} /></div>}</div></section>
+      <Prazo livro={l} />
       <section className="cartao gavetas">
         <Mais titulo="Detalhes">{fatos.length + ficha.length > 0 && <dl>{[...fatos, ...ficha].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}{l.descricao && <p className="corrido">{l.descricao}</p>}{l.observacoes && <p className="corrido">{l.observacoes}</p>}</Mais>
         {dele.length > 0 ? <Mais titulo="Notas" aberto><ul className="lista-marcas">{dele.map((n) => <li key={n.id}><button onClick={() => ir(`/nota/${n.id}`)}><b>{n.titulo || n.texto.slice(0, 60)}</b></button></li>)}</ul><button className="botao texto" onClick={() => ir(`/nota/${novoId()}?livro=${id}`)}><Icone n="mais" t={18} />Nova nota</button></Mais> : <button className="linha" onClick={() => ir(`/nota/${novoId()}?livro=${id}`)}><span className="linha-texto"><b>Nova nota</b></span><Icone n="mais" t={18} /></button>}
