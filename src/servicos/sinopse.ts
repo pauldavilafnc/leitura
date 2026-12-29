@@ -8,7 +8,7 @@ import { recortar } from './recortar';
 export interface Pagina { tipo: 'sinopse' | 'trecho' | 'nada'; texto: string }
 async function comeco(l: Livro): Promise<string | null> {
   const a = await ler<ArquivoLivro>('arquivos', l.id); if (!a) return null; const { abrirLivro, preparar } = await import('../leitor/formatos'), indice = a.indice ?? (await preparar(a.blob, a.nome, a.formato)).indice, x = await abrirLivro(a.blob, a.formato, indice);
-  try { const n = a.formato === 'pdf' ? indice.total : indice.secoes.length; for (let s = 0; s < Math.min(n, 24); s++) { if (a.formato !== 'pdf' && indice.secoes[s].n < 500) continue; const t = recortar(await x.texto(s)); if (t) return t; } return null; } finally { x.fechar(); }
+  try { const n = a.formato === 'pdf' ? indice.total : indice.secoes.length; for (let s = 0; s < Math.min(n, 24); s++) { if (a.formato !== 'pdf' && indice.secoes[s].n < 500) continue; const t = recortar(await x.corrido(s)); if (t) return t; } return null; } finally { x.fechar(); }
 }
 export async function paginaDoLivro(l: Livro): Promise<Pagina> {
   const d = l.descricao.trim(); if (d.length >= 40) return { tipo: 'sinopse', texto: d };

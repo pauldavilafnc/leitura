@@ -79,6 +79,8 @@ export interface LivroAberto {
   pintar(el: HTMLElement, s: number, medidas: { l: number; a: number; zoom: number }): Promise<void>;
   limpar(el: HTMLElement): void;
   texto(s: number): Promise<string>;
+  /** O mesmo texto com um parágrafo por linha, para mostrar fora do leitor. As posições não valem aqui. */
+  corrido(s: number): Promise<string>;
   ancora(s: number, href: string): Promise<Lugar | null>;
   fechar(): void;
 }

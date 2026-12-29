@@ -1,3 +1,4 @@
+import { emParagrafos } from '../../servicos/recortar';
 import { decodificar } from '../../servicos/zip';
 import { totalDeLetras, type Indice, type ItemSumario, type LivroAberto, type Metadados } from '../tipos';
 import { nLetras } from './limpar';
@@ -27,5 +28,5 @@ export async function indexarTxt(blob: Blob): Promise<Indice> {
 export const dadosTxt = (nome: string): Metadados => { const [a, b] = nome.replace(/\.txt$/i, '').replace(/_/g, ' ').split(/\s+-\s+/); return { titulo: (b ?? a).trim(), autor: b ? a.trim() : '', descricao: '', editora: '', genero: '', ano: null, capa: null }; };
 export async function abrirTxt(blob: Blob, indice: Indice): Promise<LivroAberto> {
   const bs = await ler(blob);
-  return { formato: 'txt', indice, async pintar(el, s) { el.className = 'conteudo'; el.replaceChildren(montar(bs[s])); }, limpar: (el) => el.replaceChildren(), texto: async (s) => montar(bs[s]).textContent ?? '', ancora: async () => null, fechar() { bs.length = 0; } };
+  return { formato: 'txt', indice, async pintar(el, s) { el.className = 'conteudo'; el.replaceChildren(montar(bs[s])); }, limpar: (el) => el.replaceChildren(), texto: async (s) => montar(bs[s]).textContent ?? '', corrido: async (s) => emParagrafos(montar(bs[s])), ancora: async () => null, fechar() { bs.length = 0; } };
 }

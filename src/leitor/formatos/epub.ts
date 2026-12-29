@@ -1,3 +1,4 @@
+import { emParagrafos } from '../../servicos/recortar';
 import { abrirZip, type Zip } from '../../servicos/zip';
 import { totalDeLetras, type Andamento, type Indice, type ItemSumario, type LivroAberto, type Lugar, type Metadados } from '../tipos';
 import { dividir, filtrarCss, letrasAte, limparNo, nLetras } from './limpar';
@@ -110,6 +111,7 @@ export async function abrirEpub(blob: Blob, indice: Indice): Promise<LivroAberto
     },
     limpar(el) { urls.get(el)?.forEach((u) => { URL.revokeObjectURL(u); vivas.delete(u); }); el.replaceChildren(); },
     async texto(s) { const { h, parte } = indice.secoes[s]; return (await cap(h)).partes[parte]?.textContent ?? ''; },
+    async corrido(s) { const { h, parte } = indice.secoes[s]; return emParagrafos((await cap(h)).partes[parte]); },
     async ancora(s, href) {
       const h = href.startsWith('#') ? indice.secoes[s].h : semAncora(href), id = ancoraDe(href);
       for (let k = 0; k < indice.secoes.length; k++) if (indice.secoes[k].h === h) { if (!id) return { s: k, c: 0 }; const c = letrasAte((await cap(h)).partes[indice.secoes[k].parte], id); if (c !== null) return { s: k, c }; }

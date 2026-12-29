@@ -1,3 +1,4 @@
+import { juntarLinhas } from '../../servicos/recortar';
 import type { Andamento, Indice, ItemSumario, LivroAberto, Metadados } from '../tipos';
 /** O PDF.js é pesado, então só é carregado quando um PDF é aberto. Tudo vem do próprio aplicativo, sem internet. */
 type PdfJs = typeof import('pdfjs-dist');
@@ -60,6 +61,7 @@ export async function abrirPdf(blob: Blob, indice: Indice): Promise<LivroAberto>
       if (m.a) await Promise.race([desenho, new Promise((r) => setTimeout(r, 350))]);
     },
     limpar,
+    async corrido(s) { return juntarLinhas(await (this as unknown as LivroAberto).texto(s)); },
     async texto(s) { const t = await (await pagina(s)).getTextContent(); return t.items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join(''); },
     ancora: async () => null,
     fechar() { fechado = true; paginas.clear(); void d.loadingTask.destroy(); },
