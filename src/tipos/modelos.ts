@@ -63,7 +63,7 @@ export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
 export type TipoNota = 'nota' | 'resumo' | 'frase' | 'opiniao';
 export interface Nota {
   id: string; tipo: TipoNota; titulo: string; texto: string; livroId: string | null; pagina: number | null;
-  tags: string[]; favorito: boolean; /** Fica no topo da lista. */ fixada?: boolean; dia: Dia; criadoEm: number; atualizadoEm: number;
+  tags: string[]; favorito: boolean; /** Fica no topo da lista. */ fixada?: boolean; /** Fora da lista, na aba Arquivo. */ arquivada?: boolean; /** Lugar escolhido ao arrastar; sem ele vale a data. */ ordem?: number; dia: Dia; criadoEm: number; atualizadoEm: number;
   fotos?: FotoNota[]; fundo?: FundoNota;
 }
 /** A imagem fica no depósito `fotos`; aqui vão só o endereço e as medidas. */
@@ -116,6 +116,7 @@ export interface Ajustes {
   movimento: boolean;
   /** Corvo e nome ao abrir o aplicativo. */
   intro: boolean;
+  /** Dias em que um enigma do corvo foi resolvido. */ enigmas?: Dia[];
   mascote: boolean;
   /** Botão redondo da IA por cima das telas. Só aparece com o assistente ligado. */
   botaoIA: boolean;

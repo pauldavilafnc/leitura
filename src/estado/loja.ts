@@ -187,6 +187,9 @@ async function recuperarPendente(notas: Nota[]): Promise<Nota[]> {
   return [...notas.filter((y) => y.id !== x.id), x];
 }
 export async function salvarNota(n: Nota) { await transacao(['notas'], (l) => { l('notas').put(n); }); mudar({ notas: [...estado.notas.filter((x) => x.id !== n.id), n] }); }
+/** Várias notas de uma vez: tudo entra ou nada entra. */
+export async function salvarNotas(ns: Nota[]) { const m = new Map(ns.map((n) => [n.id, n])); await transacao(['notas'], (l) => { ns.forEach((n) => l('notas').put(n)); }); mudar({ notas: [...estado.notas.filter((x) => !m.has(x.id)), ...ns] }); }
+export async function excluirNotas(ids: string[]) { await transacao(['notas'], (l) => { ids.forEach((id) => l('notas').delete(id)); }); mudar({ notas: estado.notas.filter((x) => !ids.includes(x.id)) }); }
 export async function excluirNota(id: string) { await transacao(['notas'], (l) => { l('notas').delete(id); }); mudar({ notas: estado.notas.filter((x) => x.id !== id) }); }
 export async function salvarLembrete(x: Lembrete) { await transacao(['lembretes'], (l) => { l('lembretes').put(x); }); mudar({ lembretes: [...estado.lembretes.filter((y) => y.id !== x.id), x] }); }
 export async function excluirLembrete(id: string) { await transacao(['lembretes'], (l) => { l('lembretes').delete(id); }); mudar({ lembretes: estado.lembretes.filter((x) => x.id !== id) }); }

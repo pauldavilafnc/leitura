@@ -7,7 +7,7 @@ import { Avatar, Chave, Confirmar, Folha, Linha, Mais, Segmentos, Topo } from '.
 import { BotaoTema, EscolherCor } from '../componentes/Aparencia';
 import { CampoSenha, CriarSenha } from '../componentes/Senha';
 import { ConfigurarPin, TecladoPin } from '../componentes/Pin';
-import { ehEscuro } from '../temas/aplicar';
+import { JanelaDoCorvo } from '../componentes/SalaDoCorvo';
 import { ligarDigital, temDigital } from '../servicos/digital';
 import { Restaurar } from '../componentes/Restaurar';
 import { Ordenar } from '../componentes/Ordenar';
@@ -54,6 +54,7 @@ function Indice() {
       {!ajustes.viuBackup && <TutorialBackup />}
       <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><span><b>{perfil?.nome}</b><small>{livros.length ? `${num(livros.length)} ${livros.length === 1 ? 'livro' : 'livros'}, ${num(lidas)} páginas lidas` : 'Estante vazia por enquanto'}</small></span><Icone n="lapis" t={20} /></button>
       {GRUPOS.map((g) => <section key={g.titulo} className="menu-grupo" aria-label={g.titulo}><h2>{g.titulo}</h2><div className="cartao">{g.areas.map((x) => { const v = valores[x.id]; return <button key={x.id} className="menu-item" data-area={x.id} aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><span className="menu-icone"><Icone n={x.icone} t={21} /></span><b>{x.nome}</b>{v && <small className={x.id === 'dados' && atrasado ? 'alerta' : ''}>{v}</small>}<Icone n="seta" t={17} /></button>; })}</div></section>)}
+      <JanelaDoCorvo />
       <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><button type="button" className="trocar-foto" aria-label={perfil?.foto ? 'Trocar foto' : 'Escolher foto'} onClick={() => arq.current?.click()}><Avatar tam={112} /><i><Icone n="foto" t={18} /></i></button>{perfil?.foto && <button type="button" className="botao texto perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover foto</button>}</div>
         <input ref={arq} type="file" hidden accept={TIPOS_IMAGEM} aria-label="Arquivo da foto" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void tentar(async () => { setFoto(await prepararImagem(f, 1000)); abrirFolha('foto'); }); }} />
         <label className="campo"><span>Nome</span><input value={nome} maxLength={30} onChange={(e) => setNome(e.currentTarget.value)} /></label><button className="botao cor" disabled={!nome.trim()}>Salvar</button></form></Folha>
@@ -65,7 +66,7 @@ const Quadro = ({ titulo, children }: { titulo?: string; children: ReactNode }) 
 function Aparencia() {
   const { ajustes } = useEstado();
   return <><EscolherCor />
-    <Quadro><Chave nome="Tema igual ao do celular" valor={ajustes.tema === 'sistema'} mudar={(v) => ajustar({ tema: v ? 'sistema' : ehEscuro(ajustes) ? 'escuro' : 'claro' })} /><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Ilustrado' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
+    <Quadro><div className="linha-bloco"><b>Tema</b><Segmentos rotulo="Tema" valor={ajustes.tema} mudar={(tema) => ajustar({ tema })} opcoes={[{ id: 'claro', nome: 'Claro' }, { id: 'escuro', nome: 'Escuro' }, { id: 'sistema', nome: 'Celular' }]} />{ajustes.tema === 'sistema' && <small>Acompanha o tema do seu celular.</small>}</div><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Ilustrado' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
       <div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
       <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Introdução ao abrir" valor={ajustes.intro !== false} mudar={(intro) => ajustar({ intro })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
 }

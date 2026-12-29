@@ -16,7 +16,7 @@ const GESTOS: Record<string, Gesto> = {
   // navegação
   'n-inicio': pulo, 'n-livros': folheia, 'n-explorar': giro(360, 720), 'n-notas': escreve, 'n-lembretes': balanca(20, '50% 8%'), 'n-desafios': pulo, 'n-mais': giro(90, 380), 'n-ajustes': giro(90, 460),
   // botões
-  coracao: batida, estrela: pisca, faisca: pisca, sino: balanca(18, '50% 15%'), lapis: escreve, livro: folheia, livros: folheia, relogio: giro(360, 620), mundo: giro(360, 700), desfazer: giro(-360, 520), sol: giro(90, 460), lua: balanca(22), lixo: balanca(10, '50% 100%', 420), mais: giro(90, 340), ajustes: giro(90, 460), trofeu: pulo, coroa: pulo, chama: pulo,
+  coracao: batida, estrela: pisca, faisca: pisca, sino: balanca(18, '50% 15%'), lapis: escreve, livro: folheia, livros: folheia, relogio: giro(360, 620), mundo: giro(360, 700), desfazer: giro(-360, 520), sol: giro(90, 460), lua: balanca(22), lixo: balanca(10, '50% 100%', 420), caixa: empurra(0, 4), fixar: pulo, mais: giro(90, 340), ajustes: giro(90, 460), trofeu: pulo, coroa: pulo, chama: pulo,
   voltar: empurra(-5), seta: empurra(4), abaixo: empurra(0, 3), cima: empurra(0, -3), paraCima: empurra(0, -4), enviar: empurra(4, -3), baixar: empurra(0, 4), subir: empurra(0, -4), busca: balanca(14), cadeado: balanca(10, '50% 20%', 420), foto: estalo, gota: pulo, marcador: empurra(0, 3),
 };
 function tocar(e: Element, g: Gesto, espera = 0) {

@@ -9,7 +9,7 @@ const sorte = (s: string) => { let h = 2166136261; for (const c of s) h = Math.i
 export function trechosGuardados(e: Pick<Estado, 'livros' | 'marcas' | 'notas'>): Trecho[] {
   const nome = (id: string | null) => e.livros.find((l) => l.id === id)?.titulo ?? '';
   return [...e.marcas.filter((m) => m.tipo === 'destaque' && m.texto.trim().length > 24 && nome(m.livroId)).map((m) => ({ id: m.id, texto: m.texto.replace(/\s+/g, ' ').trim(), livro: nome(m.livroId), rota: `/ler/${m.livroId}?m=${m.id}` })),
-    ...e.notas.filter((n) => n.tipo === 'frase' && n.texto.trim()).map((n) => ({ id: n.id, texto: textoLimpo(n.texto).replace(/\s+/g, ' ').trim(), livro: nome(n.livroId) || n.titulo, rota: `/nota/${n.id}` }))];
+    ...e.notas.filter((n) => n.tipo === 'frase' && !n.arquivada && n.texto.trim()).map((n) => ({ id: n.id, texto: textoLimpo(n.texto).replace(/\s+/g, ' ').trim(), livro: nome(n.livroId) || n.titulo, rota: `/nota/${n.id}` }))];
 }
 /** O mesmo trecho o dia todo, mesmo guardando outros, e nunca o de ontem quando há escolha. */
 export function trechoDoDia(l: Trecho[], dia: Dia): Trecho | null {

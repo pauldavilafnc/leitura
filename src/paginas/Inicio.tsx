@@ -50,7 +50,7 @@ export function Inicio() {
   return (
     <main className="pagina inicio">{ajustes.novato && <TutorialInicio />}<header className="ola"><button className="ola-avatar" onClick={() => ir('/ajustes')} aria-label="Ajustes"><Avatar tam={48} /></button><h1><small>{saudacao()}</small>{perfil?.nome}</h1><button className="solto" onClick={() => ir('/lembretes')} aria-label="Metas e lembretes"><IconeSolido n="lembretes" t={22} />{prox && <i className="ponto-aviso" />}</button><BotaoTema /></header>
       <div className={`poleiro${ajustes.mascote ? '' : ' so-texto'}`}><section className="semana" aria-label="Sequência"><p><strong>{r.sequencia}</strong> {r.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}{frase && <small>{frase}</small>}</p>
-        <ol aria-label="Últimos 7 dias">{[6, 5, 4, 3, 2, 1, 0].map((n) => { const d = somarDias(hoje(), -n), p = dias.get(d) ?? 0; return <li key={d} className={`${p ? 'leu' : ''}${n ? '' : ' hoje'}`} aria-label={`${diaBonito(d)}: ${nPaginas(p)}`}><span aria-hidden="true">{'DSTQQSS'[paraData(d).getDay()]}</span><Icone n="gota" t={20} cheio={!!p} /></li>; })}</ol></section>{ajustes.mascote && <Corvo tam={86} />}</div>
+        <ol aria-label="Últimos 7 dias">{[6, 5, 4, 3, 2, 1, 0].map((n) => { const d = somarDias(hoje(), -n), p = dias.get(d) ?? 0; return <li key={d} className={`${p ? 'leu' : ''}${n ? '' : ' hoje'}`} aria-label={`${diaBonito(d)}: ${nPaginas(p)}`}><span aria-hidden="true">{'DSTQQSS'[paraData(d).getDay()]}</span><Icone n="gota" t={20} cheio={!!p} /></li>; })}</ol></section>{ajustes.mascote && <Corvo tam={86} vivo feliz={r.hoje >= meta} />}</div>
       {ordemInicio(ajustes).filter((s) => !ajustes.secoesOcultas.includes(s)).map((s) => secoes[s])}
     </main>);
 }
