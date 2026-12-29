@@ -193,3 +193,10 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 
 ## 2.17: vida nos elementos
 `estilos/vida.css` e `TinteiroVivo`: bolhas, reflexo e faíscas no tinteiro (Início e Metas); no troféu pela metade a luz passa mais fraca e as faíscas saem de onde a pedra vira metal; os dias lidos chegam pulando; a estrela da IA cintila. Só `transform` e `opacity`. O tinteiro do leitor continua sem isso, para não distrair. Tudo some com Animações desligadas.
+
+## 2.18: um toque, folhas que se curvam e sinopse em páginas (substitui o gesto da 2.16)
+- Um toque na capa abre o livro (segurar também, porque no Android o dedo parado vira menu de contexto). Vale na biblioteca (`CapaDaEstante`) e no catálogo (`CapaViva` direto em `Catalogado.tsx`, com a capa da internet em `web`).
+- `servicos/folha3d.ts`: a folha é um canvas. `arco()` dá o ângulo de cada uma das 40 tiras (a ponta sai antes da lombada; embaixo anda um pouco antes de cima), `desenharFolha()` pinta sombra na página de baixo, luz na folha e depois as tiras em perspectiva. `imprimir()` copia o texto da página para o canvas no mesmo lugar, para a troca não ser percebida. A perspectiva do canvas é a mesma do CSS (`--P`).
+- O texto corre em colunas do tamanho da folha (`.lv-texto`), sem rolagem. "Continua" e "1 de 3" só aparecem com mais de uma folha, e a ponta levanta uma vez como dica. Vira com arrasto (acompanha o dedo), toque nas bordas, botões e setas do teclado.
+- No fim da última folha, `Comecar`: ebook com arquivo abre o leitor; livro de papel vira "Lendo" com a data de hoje; no catálogo, entra na biblioteca como "Lendo" ou "Quero ler".
+- Sem animações: páginas trocam direto. O som de página segue o ajuste do leitor.

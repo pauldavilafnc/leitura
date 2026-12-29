@@ -6,7 +6,7 @@ import { baixarCapa, detalhar, edicoes, emPortugues, naBiblioteca, rapida, type 
 import { nPaginas, num } from '../servicos/datas';
 import { vibrar } from '../servicos/aparelho';
 import { Folha, Topo } from '../componentes/Pecas';
-import { Livro3D } from '../componentes/Livro3D';
+import { CapaViva, Comecar } from '../componentes/LivroAberto';
 import { CapaWeb } from '../componentes/CapaWeb';
 import { Icone } from '../componentes/Icone';
 
@@ -32,7 +32,8 @@ export function Catalogado({ id }: { id: string }) {
   };
   return (
     <main className="pagina detalhe catalogado"><Topo titulo="" reserva="/explorar" />
-      <section className="detalhe-topo"><Livro3D livro={{ id: '', capa: 0, titulo: v.titulo, autor: v.autor }} web={v.capa} /><h1>{v.titulo}</h1>{v.autor && <p>{v.autor}</p>}
+      <section className="detalhe-topo"><CapaViva key={id} livro={{ id: '', capa: 0, titulo: v.titulo, autor: v.autor }} web={v.capa} pagina={v.sinopse ? { tipo: 'sinopse', texto: v.sinopse } : fase === 'indo' ? null : { tipo: 'nada', texto: '' }} ajuda={fase === 'erro' ? <small>Sem resposta da base. Confira a internet.</small> : null}
+        fim={<>{v.sinopse && !emPortugues(v.sinopse) && <small>Sinopse disponível só em outro idioma.</small>}{meu ? <Comecar livro={meu} /> : <><button className="lv-comecar" data-pinta disabled={salvando} onClick={() => void adicionar('lendo')}>Começar a acompanhar</button><button className="lv-link" disabled={salvando} onClick={() => void adicionar('quero')}>Guardar para ler depois</button></>}</>} /><h1>{v.titulo}</h1>{v.autor && <p>{v.autor}</p>}
         <div className="botoes-ler">{meu ? <button className="botao vidro" onClick={() => ir(`/livro/${meu.id}`)}><Icone n="ok" t={20} />{nomeStatus(meu.status)}, abrir na biblioteca</button> : <button className="botao cor" onClick={() => abrirFolha('estante')}><Icone n="mais" t={20} />Adicionar à biblioteca</button>}</div></section>
       {fase === 'indo' && !v.sinopse && <p className="procurando" role="status">Buscando detalhes…</p>}
       {fase === 'erro' && <div className="nada" role="alert"><p>{erro}</p><button className="botao vidro" onClick={() => setVez(vez + 1)}>Tentar de novo</button></div>}

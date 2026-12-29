@@ -51,10 +51,15 @@ await t('busca por autor, abre o livro, sinopse e ficha', async () => {
   await p.getByRole('searchbox', { name: 'Buscar livros' }).fill('orwell'); await p.getByRole('list', { name: 'Livros encontrados' }).waitFor(); await foto(p, 'busca'); await p.getByRole('button', { name: /^1984/ }).click();
   await p.getByRole('heading', { name: '1984', level: 1 }).waitFor(); await p.getByText('Editora Um').waitFor(); await p.getByText('416').waitFor(); await foto(p, 'livro');
 });
+await t('capa do catálogo abre o livro na sinopse e já começa a acompanhar', async () => { const q = await nova();
+  await ir(q, '#/explorar/isbn-' + COD); await q.getByRole('heading', { name: 'Livro da Câmera' }).waitFor(); await q.locator('.capa-viva').tap(); await q.locator('.livrao.pronto .lv-texto').getByText(/lido pela câmera/).waitFor(); await foto(q, 'abertocat'); await bt(q, 'Começar a acompanhar').click(); await q.locator('.livrao').waitFor({ state: 'detached' }); await bt(q, 'Lendo, abrir na biblioteca').waitFor(); const l = (await banco(q)).find((x) => x.titulo === 'Livro da Câmera'); assert.equal(l.status, 'lendo'); assert.ok(l.inicio);
+  await ir(q, '#/explorar/OL1W'); await q.getByText('416').waitFor(); await q.locator('.capa-viva').tap(); await q.locator('.livrao.pronto').waitFor(); await q.waitForTimeout(1800); for (let i = 0; i < 9 && await q.locator('.lv-mais').isVisible(); i++) { await q.locator('.lv-mais').click(); await q.waitForTimeout(1150); } await q.getByText('Sinopse disponível só em outro idioma.').last().waitFor(); await bt(q, 'Guardar para ler depois').waitFor(); await bt(q, 'Fechar o livro').click(); await q.locator('.livrao').waitFor({ state: 'detached' });
+ await q.context().close();
+});
 await t('outra edição troca editora e páginas', async () => { await bt(p, 'Escolher outra edição').click(); await p.getByRole('button', { name: /Editora Dois/ }).waitFor(); assert.equal(await p.getByRole('button', { name: /Penguin/ }).count(), 0); await foto(p, 'edicoes'); await p.getByRole('button', { name: /Editora Dois/ }).click(); await p.getByText('336').waitFor(); assert(await p.getByRole('heading', { name: 'Mil novecentos e oitenta e quatro' }).count()); });
 await t('entra na biblioteca com o status escolhido, capa e ficha, e não repete', async () => {
   await bt(p, 'Adicionar à biblioteca').click(); await foto(p, 'status'); await bt(p, 'Concluído').click(); await bt(p, 'Concluído, abrir na biblioteca').waitFor();
-  const [l] = await banco(p); assert.equal(l.status, 'concluido'); assert.equal(l.paginaAtual, 336); assert.equal(l.editora, 'Editora Dois'); assert(l.capa > 0 && l.fim && l.obra === 'OL1W');
+  const l = (await banco(p)).find((x) => x.obra === 'OL1W'); assert.equal(l.status, 'concluido'); assert.equal(l.paginaAtual, 336); assert.equal(l.editora, 'Editora Dois'); assert(l.capa > 0 && l.fim && l.obra === 'OL1W');
   await p.goBack(); await p.getByRole('list', { name: 'Livros encontrados' }).waitFor(); assert.equal(await p.getByRole('searchbox').inputValue(), 'orwell'); await p.getByRole('button', { name: /^1984/ }).click(); await bt(p, 'Concluído, abrir na biblioteca').click(); await p.locator('.detalhe-topo .capa img').waitFor();
 });
 await t('sem internet: vitrines continuam, busca avisa e o livro salvo abre', async () => {
