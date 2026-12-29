@@ -1,6 +1,6 @@
 // Instala o APK em um Android (emulador) e usa o aplicativo. Uso: node testes/apk.mjs v1.apk v2.apk
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os'; import path from 'node:path';
 import * as L from './livros.mjs';
