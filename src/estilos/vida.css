@@ -1,0 +1,11 @@
+/* Pequenos sinais de vida. Tudo é posição e opacidade; a opção Animações, em Aparência, desliga o conjunto. */
+.tinteiro-vivo { position: relative; display: block; flex: none; } .tinteiro-vivo > .tinteiro { display: block; }
+.bolha { position: absolute; bottom: 9%; border-radius: 50%; opacity: 0; background: rgb(255 255 255 / .22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6); animation: borbulha 6.2s cubic-bezier(.4, 0, .7, 1) infinite; }
+@keyframes borbulha { 0% { opacity: 0; transform: none; } 6% { opacity: .9; } 24% { transform: translate(3px, calc(var(--sobe) * .5)); } 40% { opacity: .9; } 46%, 100% { opacity: 0; transform: translate(-2px, var(--sobe)) scale(1.25); } }
+.reflexo { position: absolute; left: 22%; top: 50%; width: 15%; height: 36%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgb(255 255 255 / .75), transparent); animation: passa-vidro 7.4s ease-in-out 1s infinite; } @keyframes passa-vidro { 0%, 4% { opacity: 0; transform: rotate(12deg); } 14% { opacity: .8; } 26%, 100% { opacity: 0; transform: translateX(270%) rotate(12deg); } }
+/* o que já foi conquistado chega pulando, um de cada vez */
+@keyframes chega { from { opacity: 0; transform: scale(.4); } 60% { transform: scale(1.15); } } .sete .leu i, .semana .leu .icone { animation: chega .42s backwards; }
+:is(.sete, .semana ol) li:nth-child(2) :is(i, .icone) { animation-delay: .06s; } :is(.sete, .semana ol) li:nth-child(3) :is(i, .icone) { animation-delay: .12s; } :is(.sete, .semana ol) li:nth-child(4) :is(i, .icone) { animation-delay: .18s; } :is(.sete, .semana ol) li:nth-child(5) :is(i, .icone) { animation-delay: .24s; } :is(.sete, .semana ol) li:nth-child(6) :is(i, .icone) { animation-delay: .3s; } :is(.sete, .semana ol) li:nth-child(7) :is(i, .icone) { animation-delay: .36s; } .sete i > .icone { animation: none !important; }
+/* a estrela da IA cintila de vez em quando */
+.ia-botao .icone { animation: cintila 7s ease-in-out 2s infinite; } @keyframes cintila { 0%, 12%, 100% { transform: none; } 4% { transform: scale(.72) rotate(-24deg); } 8% { transform: scale(1.18) rotate(10deg); } }
+:root[data-movimento=nao] :is(.bolha, .reflexo, .tinteiro-vivo .tf-faisca, .tf-luz.fraca ~ .tf-faisca) { display: none; }

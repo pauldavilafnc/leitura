@@ -29,7 +29,7 @@ export function animarToque(alvo: Element) {
   const b = alvo.closest('button, a, [role=button]'); if (!b || (b as HTMLButtonElement).disabled || !movimentoLigado()) return;
   if (b.closest('.leitor-palco, .pin-teclas, .calendario')) return;
   // figuras que respondem inteiras
-  const figura = b.querySelector('.tinteiro, .trofeu, .medalha'); if (figura && !b.closest('.escolha')) { tocar(figura, figura.matches('.medalha') ? { ...folheia, ms: 520 } : figura.matches('.tinteiro') ? balanca(9, '50% 95%', 700) : pulo); return; }
+  const figura = b.querySelector('.tinteiro-vivo, .tinteiro, .trofeu, .medalha'); if (figura && !b.closest('.escolha')) { tocar(figura, figura.matches('.medalha') ? { ...folheia, ms: 520 } : figura.matches('.tinteiro, .tinteiro-vivo') ? balanca(9, '50% 95%', 700) : pulo); return; }
   // num botão com texto e seta no fim, quem se mexe é o primeiro ícone
   const i = b.querySelector<SVGElement>('svg[data-i]'); if (!i) return; const n = i.dataset.i!;
   if (n === 'n-estatisticas') { i.querySelectorAll('path').forEach((x, k) => tocar(x, cresce, k * 70)); return; }

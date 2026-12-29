@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Faisca } from './Trofeu';
 /** O tinteiro enche conforme as páginas lidas no dia. É o símbolo da meta diária. */
 export function Tinteiro({ nivel, tam = 108 }: { nivel: number; tam?: number }) {
   const id = useId(), n = Math.min(1, Math.max(0, nivel)), y = 96 - n * 56;
@@ -24,6 +25,13 @@ export function Tinteiro({ nivel, tam = 108 }: { nivel: number; tam?: number }) 
       <path d="M36 25v-7c0-3 2-5 5-5h18c3 0 5 2 5 5v7z" fill="var(--cor2)" /><path d="M41 21v-3c0-1 .7-2 2-2h5" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".55" />
     </svg>
   );
+}
+/** O tinteiro com vida: bolhas sobem pela tinta, um reflexo passa no vidro e faíscas saem dele. Só posição e opacidade. */
+export function TinteiroVivo({ nivel, tam = 108 }: { nivel: number; tam?: number }) {
+  const n = Math.min(1, Math.max(0, nivel)), sobe = n * 53 - 4; // até perto da superfície, em centésimos da figura
+  return <span className="tinteiro-vivo" style={{ width: tam, height: tam }} aria-hidden="true"><Tinteiro nivel={nivel} tam={tam} />
+    {sobe > 6 && [[36, 7.5, 0], [60, 5.5, 2.1], [48, 6.5, 4]].map(([x, t, d]) => <i key={d} className="bolha" style={{ left: `${x}%`, width: `${t}%`, height: `${t}%`, animationDelay: `${d}s`, '--sobe': `${-(sobe * tam) / 100}px` } as never} />)}
+    <i className="reflexo" />{[[6, 28, 21, 1.2], [84, 18, 17, 4.6]].map(([x, y, t, d]) => <Faisca key={d} x={x} y={y} t={(t * tam) / 100} d={d} />)}</span>;
 }
 /** Mostrador com 60 marcas: cada marca vale 1/60 do livro. */
 export function Mostrador({ valor, texto, sub }: { valor: number; texto: string; sub: string }) {

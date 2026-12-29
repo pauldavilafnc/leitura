@@ -190,3 +190,6 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 
 ## 2.17: gestos dos ícones
 `servicos/animar.ts`: um ouvinte só, um gesto por toque, escolhido pelo nome do ícone (`data-i`; os da navegação começam com `n-`). Usa `translate`, `rotate` e `scale` para somar com os `transform` do estilo. Novo toque recomeça. Nada roda com `movimentoLigado()` falso (Ajustes > Aparência > Animações, ou o ajuste do aparelho). O PIN fica de fora de propósito.
+
+## 2.17: vida nos elementos
+`estilos/vida.css` e `TinteiroVivo`: bolhas, reflexo e faíscas no tinteiro (Início e Metas); no troféu pela metade a luz passa mais fraca e as faíscas saem de onde a pedra vira metal; os dias lidos chegam pulando; a estrela da IA cintila. Só `transform` e `opacity`. O tinteiro do leitor continua sem isso, para não distrair. Tudo some com Animações desligadas.

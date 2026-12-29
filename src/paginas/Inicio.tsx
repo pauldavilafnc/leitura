@@ -15,7 +15,7 @@ import { Icone } from '../componentes/Icone';
 import { IconeSolido } from '../componentes/IconeSolido';
 import { CartaoTrofeu } from './Desafios';
 import { TutorialInicio } from '../componentes/Tutorial';
-import { Tinteiro } from '../componentes/Tinteiro';
+import { TinteiroVivo } from '../componentes/Tinteiro';
 import type { Livro } from '../tipos/modelos';
 
 const abrirProgresso = (l: Livro) => ir(`/?f=progresso&livro=${l.id}`);
@@ -37,7 +37,7 @@ export function Inicio() {
       <section key="continuar" className="destaque vazio"><div className="destaque-texto"><h2>{livros.length ? 'Nenhum livro em andamento' : 'Comece pela sua estante'}</h2><button className="botao claro" onClick={() => ir(livros.length ? '/biblioteca' : '/adicionar')}>{livros.length ? 'Abrir biblioteca' : 'Adicionar livro'}</button></div></section>),
     trecho: trecho && <button key="trecho" className="cartao trecho-dia" aria-label={`Trecho do dia, de ${trecho.livro}`} onClick={() => ir(trecho.rota)}><q>{trecho.texto.replace(/^["“”«»]+|["“”«»]+$/g, '')}</q>{trecho.livro && <small>{trecho.livro}</small>}</button>,
     meta: (
-      <button key="meta" className="cartao meta" onClick={() => abrirFolha('meta')}><Tinteiro nivel={r.hoje / meta} tam={78} /><span><strong>{num(r.hoje)}<i> de {num(meta)}</i></strong><small>{r.hoje === 1 ? 'página hoje' : 'páginas hoje'}</small><span className="barra grossa" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, r.hoje / meta)})` }} /></span></span></button>),
+      <button key="meta" className="cartao meta" onClick={() => abrirFolha('meta')}><TinteiroVivo nivel={r.hoje / meta} tam={78} /><span><strong>{num(r.hoje)}<i> de {num(meta)}</i></strong><small>{r.hoje === 1 ? 'página hoje' : 'páginas hoje'}</small><span className="barra grossa" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, r.hoje / meta)})` }} /></span></span></button>),
     desafio: <CartaoTrofeu key="desafio" />,
     resumo: (
       <section key="resumo" className="cartao resumo" aria-label="Resumo">{([['Lendo', r.lendo, 'lendo'], ['Lidos', r.concluidos, 'concluido'], ['Quero ler', r.quero, 'quero']] as const).map(([n, v, s]) => <button key={s} onClick={() => ir(`/biblioteca?s=${s}`)}><strong>{num(v)}</strong><small>{n}</small></button>)}<div><strong>{num(r.paginas)}</strong><small>{r.paginas === 1 ? 'Página' : 'Páginas'}</small></div></section>),

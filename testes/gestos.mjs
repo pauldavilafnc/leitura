@@ -25,6 +25,13 @@ await t('cada ícone da navegação faz um gesto só e para', async () => {
 await t('coração, estrela, tinteiro e brasão também respondem', async () => {
   const q = await nova(); await semear(q, { livros: [livro('a')] }); await ir(q, '#/livro/a'); await bt(q, 'Favorito').click(); assert.deepEqual(await vivos(q), ['coracao']); await q.waitForTimeout(700); await q.getByRole('radio', { name: '4 de 5' }).click(); assert.deepEqual(await vivos(q), ['estrela']); await ir(q, '#/desafios?aba=conquistas'); await q.waitForTimeout(500); await q.locator('.brasao').first().click(); assert.match((await vivos(q)).join(), /medalha/); await q.context().close();
 });
+await t('tinteiro e troféu têm vida própria, e tudo some com as animações desligadas', async () => {
+  const q = await nova(), h = await q.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  await semear(q, { livros: [livro('a')], sessoes: [{ id: 's', livroId: 'a', dia: h, quando: Date.now(), de: 1, ate: 13, minutos: 20, statusAntes: 'lendo' }] });
+  const ativas = () => q.evaluate(() => [...new Set(document.getAnimations().map((a) => a.animationName).filter(Boolean))]), v = await ativas();
+  for (const x of ['borbulha', 'passa-vidro']) assert.ok(v.includes(x), x); assert.equal(await q.locator('.tinteiro-vivo .bolha').count(), 3); assert.ok(await q.locator('.trofeu .tf-faisca').count() > 0);
+  await ir(q, '#/ajustes/aparencia'); await q.getByRole('switch', { name: 'Animações' }).click(); await ir(q, '#/'); await q.waitForTimeout(300); assert.deepEqual(await ativas(), []); assert.equal(await q.locator('.bolha:visible, .reflexo:visible, .tinteiro-vivo .tf-faisca:visible').count(), 0); assert.ok(await q.locator('.tinteiro-vivo .tinteiro').first().isVisible()); await q.context().close();
+});
 await t('com as animações desligadas nos Ajustes ou no aparelho, nada se mexe', async () => {
   const q = await nova(); await ir(q, '#/ajustes/aparencia'); await q.getByRole('switch', { name: 'Animações' }).click(); await ir(q, '#/'); await bt(q, 'Explorar').click(); assert.equal((await vivos(q)).length, 0); await q.context().close(); const r = await nova({ reducedMotion: 'reduce' }); await bt(r, 'Notas').click(); assert.equal((await vivos(r)).length, 0); await r.context().close();
 });

@@ -8,7 +8,7 @@ import { paginasNaSemana, paginasPorDia } from '../servicos/calculos';
 import { diaBonito, hoje, num } from '../servicos/datas';
 import { salvarArquivo } from '../servicos/aparelho';
 import { Cabeca, Folha } from '../componentes/Pecas';
-import { Tinteiro } from '../componentes/Tinteiro';
+import { TinteiroVivo } from '../componentes/Tinteiro';
 import { Permissao } from '../componentes/Permissao';
 import { Icone } from '../componentes/Icone';
 
@@ -18,7 +18,7 @@ export function Metas() {
   const ordem = [...lembretes].sort((a, b) => a.hora.localeCompare(b.hora));
   return (
     <main className="pagina metas"><Cabeca titulo="Metas" />
-      <button className="cartao metas-topo" aria-label="Mudar metas" onClick={() => abrirFolha('meta')}><Tinteiro nivel={dia / ajustes.metaDiaria} tam={104} /><span className="metas-num"><strong>{num(dia)}<i> de {num(ajustes.metaDiaria)} hoje</i></strong>{ajustes.metaSemanal ? <><strong>{num(semana)}<i> de {num(ajustes.metaSemanal)} na semana</i></strong><span className="barra" role="progressbar" aria-label="Meta da semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.floor((semana / ajustes.metaSemanal) * 100))}><span style={{ transform: `scaleX(${Math.min(1, semana / ajustes.metaSemanal)})` }} /></span></> : <strong>{num(semana)}<i> na semana</i></strong>}</span><Icone n="lapis" t={18} /></button>
+      <button className="cartao metas-topo" aria-label="Mudar metas" onClick={() => abrirFolha('meta')}><TinteiroVivo nivel={dia / ajustes.metaDiaria} tam={104} /><span className="metas-num"><strong>{num(dia)}<i> de {num(ajustes.metaDiaria)} hoje</i></strong>{ajustes.metaSemanal ? <><strong>{num(semana)}<i> de {num(ajustes.metaSemanal)} na semana</i></strong><span className="barra" role="progressbar" aria-label="Meta da semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.floor((semana / ajustes.metaSemanal) * 100))}><span style={{ transform: `scaleX(${Math.min(1, semana / ajustes.metaSemanal)})` }} /></span></> : <strong>{num(semana)}<i> na semana</i></strong>}</span><Icone n="lapis" t={18} /></button>
       <header className="titulo-linha"><h2>Lembretes</h2><button className="redondo cheio" aria-label="Novo" onClick={() => abrir()}><Icone n="mais" /></button></header>
       {ordem.length ? <ul className="cartao lista-lembretes">{ordem.map((l) => { const p = proxima(l); return <li key={l.id} className={l.ativo ? '' : 'parado'}><button className="lembrete" onClick={() => abrir(l)}><strong>{l.hora}</strong><span><b>{l.titulo}</b><small>{p ? resumoDias(l.dias) : 'Desligado'}</small></span></button><button role="switch" aria-checked={l.ativo} aria-label={`${l.titulo}, ${l.hora}`} className="so-chave" onClick={() => void tentar(() => salvarLembrete({ ...l, ativo: !l.ativo }))}><span className="chave" /></button></li>; })}</ul>
         : <div className="nada"><p>Nenhum lembrete.</p></div>}
