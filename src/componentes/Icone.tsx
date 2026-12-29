@@ -57,7 +57,7 @@ export type NomeIcone = keyof typeof T;
 export function Icone({ n, t = 22, cheio }: { n: NomeIcone; t?: number; cheio?: boolean }) {
   const [a, b] = T[n];
   return (
-    <svg className="icone" width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="square" strokeLinejoin="miter" strokeMiterlimit={3} aria-hidden="true">
+    <svg className="icone" data-i={n} width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="square" strokeLinejoin="miter" strokeMiterlimit={3} aria-hidden="true">
       {a && <path d={a} fill="currentColor" fillOpacity={cheio ? 1 : .24} />}{b && <path d={b} />}
     </svg>
   );

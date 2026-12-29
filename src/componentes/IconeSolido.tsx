@@ -12,4 +12,6 @@ const F = {
   ajustes: estrela + 'M12 8.200 8.200 12l3.800 3.800 3.800-3.800z',
 } as const;
 export type NomeSolido = keyof typeof F;
-export const IconeSolido = ({ n, t = 25 }: { n: NomeSolido; t?: number }) => <svg className="solido" width={t} height={t} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={F[n]} /></svg>;
+/** As três torres são desenhadas separadas, para cada uma poder crescer. */
+const partes = (n: NomeSolido) => (n === 'estatisticas' ? F[n].split(/(?<=z)/) : [F[n]]);
+export const IconeSolido = ({ n, t = 25 }: { n: NomeSolido; t?: number }) => <svg className="solido" data-i={`n-${n}`} width={t} height={t} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true">{partes(n).map((d) => <path key={d} d={d} />)}</svg>;
