@@ -47,7 +47,7 @@ export interface Sessao {
 export interface Capa { id: string; cheia: Blob; mini: Blob; original: Blob }
 
 export type Tema = 'claro' | 'escuro' | 'sistema';
-export type NomeCor = 'roxo' | 'azul' | 'verde' | 'vermelho' | 'rosa' | 'grafite';
+export type NomeCor = 'roxo' | 'azul' | 'verde' | 'vermelho' | 'grafite';
 export type Vidro = 'leve' | 'equilibrado' | 'intenso';
 export type FundoTela = 'cenario' | 'simples';
 export type Visao = 'grade' | 'lista' | 'prateleira';
@@ -88,10 +88,9 @@ export interface Desafio {
 }
 
 /** Avisos automáticos do celular. */
-export type TipoAviso = 'desafio' | 'plano' | 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
+export type TipoAviso = 'desafio' | 'hora' | 'volta' | 'sequencia' | 'quase' | 'marcos' | 'semana' | 'trecho' | 'backup';
 export const TIPOS_AVISO: { id: TipoAviso; nome: string; ajuda: string }[] = [
-  { id: 'desafio', nome: 'Semana e troféus', ajuda: 'Quando faltar pouco para a semana valer' },
-  { id: 'plano', nome: 'Plano de leitura', ajuda: 'Só para quem montou um plano em Metas' },
+  { id: 'desafio', nome: 'Semana e troféus', ajuda: 'Dia lido sem registro e semana quase valendo' },
   { id: 'hora', nome: 'Hora de ler', ajuda: 'No horário em que você costuma ler, se a meta não foi cumprida' },
   { id: 'volta', nome: 'Saudade de você', ajuda: 'Um recado amigo depois de uns dias sem ler' },
   { id: 'sequencia', nome: 'Sequência em risco', ajuda: 'Quando faltar ler para manter os dias seguidos' },
@@ -109,6 +108,8 @@ export interface Ajustes {
   /** Cenário desenhado ou cor lisa, mais leve para o aparelho. */
   fundo: FundoTela;
   movimento: boolean;
+  /** Corvo e nome ao abrir o aplicativo. */
+  intro: boolean;
   mascote: boolean;
   /** Botão redondo da IA por cima das telas. Só aparece com o assistente ligado. */
   botaoIA: boolean;
@@ -164,8 +165,8 @@ export function ordemInicio(a: Pick<Ajustes, 'secoesInicio'>): SecaoInicio[] {
 }
 
 export const AJUSTES_PADRAO: Ajustes = {
-  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
+  tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, intro: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
   secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0,
-  avisos: { ativos: true, tipos: { desafio: true, plano: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
+  avisos: { ativos: true, tipos: { desafio: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
 };

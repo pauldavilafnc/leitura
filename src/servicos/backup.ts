@@ -122,13 +122,13 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
     return idOk(x.id) && inicio && fim && fim >= inicio && itens.length ? [{ id: x.id, tipo: um(x.tipo, TIPOS.map((t) => t.id), 'semana'), inicio, fim, minutos: int(x.minutos, 5, 720, 30), dias: dias.length ? dias : [0, 1, 2, 3, 4, 5, 6], itens, lembrar: /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(x.lembrar)) ? txt(x.lembrar) : '', criadoEm: int(x.criadoEm, 0, 9e15, agora), ganhoEm: diaOk(x.ganhoEm), visto: x.visto === true }] : [];
   });
   const cq = obj(d.conquistas) ? d.conquistas : {}, conquistas: Guardadas = {}; for (const c of CONQUISTAS) c.niveis.forEach((_, i) => { const k = `${c.id}-${i + 1}`, dia = diaOk(cq[k]); if (dia) conquistas[k] = dia; });
-  const jn = obj(d.jornada) ? d.jornada : {}, semanas = semSobrar(lista(jn.semanas).flatMap((s): Semana[] => { const inicio = diaOk(s.inicio), feita = diaOk(s.feita); return inicio && feita && feita >= inicio ? [{ inicio, feita }] : []; })), jornada: Jornada = { semanas, visto: int(jn.visto, 0, semanas.length, 0) };
+  const jn = obj(d.jornada) ? d.jornada : {}, semanas = semSobrar(lista(jn.semanas).flatMap((s): Semana[] => { const inicio = diaOk(s.inicio), feita = diaOk(s.feita); return inicio && feita && feita >= inicio ? [{ inicio, feita }] : []; })), jornada: Jornada = { semanas, visto: int(jn.visto, 0, semanas.length, 0) }; if (obj(jn.registro) && diaOk(jn.registro.desde)) jornada.registro = { desde: diaOk(jn.registro.desde)!, dias: Array.isArray(jn.registro.dias) ? [...new Set(jn.registro.dias.flatMap((x) => diaOk(x) ?? []))].sort() : [] };
 
   const a = obj(d.ajustes) ? d.ajustes : {}, P = AJUSTES_PADRAO;
   const ajustes: Ajustes = {
     ...P,
     tema: um(a.tema, ['claro', 'escuro', 'sistema'] as const, P.tema), cor: um(a.cor, CORES.map((c) => c.id), P.cor),
-    vidro: um(a.vidro, ['leve', 'equilibrado', 'intenso'] as const, P.vidro), fundo: um(a.fundo, ['cenario', 'simples'] as const, P.fundo), movimento: a.movimento !== false, mascote: a.mascote !== false, botaoIA: a.botaoIA !== false,
+    vidro: um(a.vidro, ['leve', 'equilibrado', 'intenso'] as const, P.vidro), fundo: um(a.fundo, ['cenario', 'simples'] as const, P.fundo), movimento: a.movimento !== false, intro: a.intro !== false, mascote: a.mascote !== false, botaoIA: a.botaoIA !== false,
     metaDiaria: int(a.metaDiaria, 1, 1000, P.metaDiaria), metaSemanal: int(a.metaSemanal, 0, 9999, 0),
     historicoMetas: lista(a.historicoMetas).flatMap((h) => { const desde = diaOk(h.desde); return desde ? [{ desde, diaria: int(h.diaria, 1, 1000, P.metaDiaria), semanal: int(h.semanal, 0, 9999, 0) }] : []; }),
     secoesInicio: secoes(a.secoesInicio), secoesOcultas: secoes(a.secoesOcultas), visao: um(a.visao, ['grade', 'lista', 'prateleira'] as const, P.visao),

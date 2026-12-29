@@ -6,11 +6,10 @@ import type { NomeCor } from '../tipos/modelos';
  */
 export interface DefCor { id: NomeCor; nome: string; h: number; c: number; vizinha: number }
 export const CORES: DefCor[] = [
-  { id: 'roxo', nome: 'Ravenhall', h: 295, c: .24, vizinha: 325 },
+  { id: 'roxo', nome: 'Ravenhall', h: 295, c: .24, vizinha: 285 },
   { id: 'azul', nome: 'Azul', h: 262, c: .22, vizinha: 230 },
   { id: 'verde', nome: 'Verde', h: 160, c: .17, vizinha: 185 },
   { id: 'vermelho', nome: 'Vermelho', h: 22, c: .22, vizinha: 45 },
-  { id: 'rosa', nome: 'Rosa', h: 355, c: .23, vizinha: 320 },
   { id: 'grafite', nome: 'Grafite', h: 270, c: .012, vizinha: 250 },
 ];
 export type RGB = [number, number, number];
@@ -43,8 +42,8 @@ export interface Paleta {
   fitas: RGB[];
 }
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
-/** Tons de referência do Ravenhall: noite, violeta profundo, ameixa e púrpura. */
-export const RAVENHALL = { noite: hex('#1E1C2F'), violeta: hex('#4A12A6'), ameixa: hex('#2C1757'), purpura: hex('#7A1C9E') };
+/** Tons de referência do Ravenhall: noite, violeta profundo, ameixa e índigo. */
+export const RAVENHALL = { noite: hex('#1E1C2F'), violeta: hex('#4A12A6'), ameixa: hex('#2C1757'), indigo: hex('#4B1FA8') };
 export function paleta(id: NomeCor, escuro: boolean): Paleta {
   const d = CORES.find((c) => c.id === id)!, cinza = id === 'grafite', casa = id === 'roxo', R = RAVENHALL;
   const suave = cinza ? .006 : Math.min(.05, d.c * .24), branco: RGB = [255, 255, 255];
@@ -53,7 +52,7 @@ export function paleta(id: NomeCor, escuro: boolean): Paleta {
   const tinta = escuro ? (casa ? hex('#F2EDF7') : oklch(.955, suave * .3, d.h)) : casa ? R.noite : oklch(.235, suave, d.h);
   const preto = oklch(.2, suave, d.h);
   const fitas = casa
-    ? (escuro ? [R.violeta, R.purpura, R.ameixa, hex('#0C0819')] : [hex('#CDB4F7'), hex('#EBC4F2'), hex('#C6C4F5'), hex('#FFFBF7')])
+    ? (escuro ? [R.violeta, R.indigo, R.ameixa, hex('#0C0819')] : [hex('#CDB4F7'), hex('#D6CBFA'), hex('#C6C4F5'), hex('#FFFBF7')])
     : escuro ? [oklch(.30, d.c * .7, d.h), oklch(.33, d.c * .55, d.vizinha), oklch(.26, suave * 1.4, d.h), oklch(.14, suave * .7, d.h)]
       : [oklch(.84, d.c * .32, d.h), oklch(.87, d.c * .25, d.vizinha), oklch(.83, suave * .8, d.h), oklch(.99, .008, 80)];
   // pior caso para o texto: o ponto mais forte do cenário, só levemente coberto pelo vidro

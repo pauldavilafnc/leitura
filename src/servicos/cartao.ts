@@ -1,6 +1,6 @@
 import { ler } from '../db/banco';
 import type { Capa, Livro } from '../tipos/modelos';
-import { TROFEUS } from '../temas/trofeus';
+import { TROFEUS, type TipoTrofeu } from '../temas/trofeus';
 import type { Trofeu } from './jornada';
 import { CASTELO, VOO } from '../temas/castelo';
 import { LETREIRO } from '../temas/letreiro';
@@ -45,7 +45,7 @@ export async function desenharCartao(l: Livro, fatos: Fato[], trechos: string[],
   return new Promise((ok, erro) => c.toBlob((x) => (x ? ok(x) : erro(new Error('Não consegui montar a imagem.'))), 'image/jpeg', .92));
 }
 /** O troféu ganho, para mostrar por aí. */
-export async function desenharTrofeu(t: Trofeu, nome: string, resumo: string): Promise<Blob> {
+export async function desenharTrofeu(t: Pick<Trofeu, 'trofeu' | 'artigo' | 'frase'> & { id: TipoTrofeu }, nome: string, resumo: string): Promise<Blob> {
   await Promise.all(['800 60px Manrope', '500 34px Manrope'].map((f) => document.fonts.load(f, 'Aãç'))).catch(() => 0);
   const c = document.createElement('canvas'); c.width = L; c.height = A; const g = c.getContext('2d')!, f = g.createLinearGradient(0, 0, 0, A); f.addColorStop(0, '#171427'); f.addColorStop(.5, '#32195f'); f.addColorStop(1, '#120e1c'); g.fillStyle = f; g.fillRect(0, 0, L, A);
   g.save(); g.translate(L / 2, 520); for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); const r = g.createLinearGradient(0, 0, 0, -760); r.addColorStop(0, 'rgba(255,220,140,.20)'); r.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(0, 0); g.lineTo(-46, -760); g.lineTo(46, -760); g.fill(); } g.restore();

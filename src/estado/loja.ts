@@ -1,7 +1,7 @@
 import { esquecerIA } from '../servicos/ia';
 import { useSyncExternalStore } from 'react';
-import { contarSemanas, diasLidos, novosTrofeus, proximo, type Jornada } from '../servicos/jornada';
-import { chaveDe as chaveConquista, conferir, medidas, novasConquistas, type Guardadas } from '../servicos/desafios';
+import { contarSemanas, diasContados, novosTrofeus, proximo, type Jornada, semRegistro } from '../servicos/jornada';
+import { chaveDe as chaveConquista, medidas, novasConquistas, type Guardadas } from '../servicos/desafios';
 import type { Ajustes, Capa, Desafio, Lembrete, Livro, Nota, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
 import { AJUSTES_PADRAO } from '../tipos/modelos';
 import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
@@ -194,23 +194,25 @@ export function mudarMetas(diaria: number, semanal: number) {
 }
 
 /* ---------- desafios e conquistas ---------- */
-const gravarDesafios = async (desafios: Desafio[]) => { await gravarChave('desafios', desafios); mudar({ desafios }); };
-export const salvarDesafio = (d: Desafio) => gravarDesafios([...estado.desafios.filter((x) => x.id !== d.id), d]);
-export const excluirDesafio = (id: string) => gravarDesafios(estado.desafios.filter((x) => x.id !== id));
+/** O botão do dia. Registra hoje e, se ficou para trás, ontem. Devolve quantos dias entraram. */
+export async function registrarDia(): Promise<number> {
+  const j = estado.jornada, r = j.registro ?? { desde: hoje(), dias: [] }, novos = semRegistro(estado.sessoes, r, hoje()); if (!novos.length) return 0;
+  const jornada = { ...j, registro: { ...r, dias: [...r.dias, ...novos].sort() } }; await gravarChave('jornada', jornada); mudar({ jornada }); return novos.length;
+}
 /** A entrega do troféu foi vista. */
 export async function comemorar() { const jornada = { ...estado.jornada, visto: estado.jornada.semanas.length }; await gravarChave('jornada', jornada); mudar({ jornada }); }
 let conferindo: Promise<void> | null = null, primeira = true;
-/** Chamado quando livros ou leituras mudam: marca livros cumpridos, troféus e conquistas novas. Devolve o que é novidade para mostrar. */
+/** Chamado quando livros ou leituras mudam: confere troféus e conquistas novas. Devolve o que é novidade para mostrar. */
 export function conferirConquistas(): Promise<string[]> {
   const f = async (): Promise<string[]> => {
-    const o: string[] = [], d = conferir(estado.desafios, estado.livros, hoje()); if (d !== estado.desafios) { if (d.some((x, i) => x.ganhoEm && !estado.desafios[i].ganhoEm)) o.push('Plano de leitura cumprido!'); await gravarDesafios(d); }
-    const antes = estado.jornada, r = contarSemanas(diasLidos(estado.sessoes), antes.semanas, hoje());
+    const o: string[] = []; if (!estado.jornada.registro) { const jornada = { ...estado.jornada, registro: { desde: hoje(), dias: [] } }; await gravarChave('jornada', jornada); mudar({ jornada }); }
+    const antes = estado.jornada, r = contarSemanas(diasContados(estado.sessoes, antes.registro), antes.semanas, hoje());
     if (JSON.stringify(r.semanas) !== JSON.stringify(antes.semanas)) {
       const jornada = { ...antes, semanas: r.semanas, visto: Math.min(antes.visto, r.semanas.length) }; await gravarChave('jornada', jornada); mudar({ jornada });
       // semana garantida sem troféu merece um aviso; com troféu, a entrega já é a festa
       if (r.semanas.length === antes.semanas.length + 1 && !novosTrofeus(antes.semanas.length, r.semanas.length).length) { const p = proximo(r.semanas, r.atual, hoje()); o.push(`Esta semana valeu! ${p.faltam === 1 ? 'Falta 1' : `Faltam ${p.faltam}`} para ${p.t.artigo} ${p.t.trofeu}`); }
     }
-    const n = novasConquistas(medidas({ ...estado, semanas: estado.jornada.semanas }), estado.conquistas); if (!n.length) { primeira = false; return o; }
+    const n = novasConquistas(medidas({ ...estado, semanas: estado.jornada.semanas, registro: estado.jornada.registro }), estado.conquistas); if (!n.length) { primeira = false; return o; }
     const inicio = primeira && !Object.keys(estado.conquistas).length && n.length > 1; primeira = false;
     const conquistas = { ...estado.conquistas }; for (const x of n) conquistas[chaveConquista(x.c.id, x.nivel)] = hoje(); await gravarChave('conquistas', conquistas); mudar({ conquistas });
     // quem já usava o aplicativo recebe tudo de uma vez, num aviso só
@@ -255,6 +257,6 @@ export async function limparBiblioteca() {
 export async function apagarTudo() {
   android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas', 'ainda-nao'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
+  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas', 'ainda-nao', 'convite-dia'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
   aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

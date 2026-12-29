@@ -25,8 +25,7 @@ import { EditarNota } from './paginas/EditarNota';
 import { Metas } from './paginas/Metas';
 import { Estatisticas } from './paginas/Estatisticas';
 import { Desafios } from './paginas/Desafios';
-import { DetalhePlano } from './paginas/DetalhePlano';
-import { MontarPlano } from './paginas/MontarPlano';
+import { FaixaRegistro } from './componentes/Registro';
 import { Entrega } from './componentes/Entrega';
 import { FaixaCronometro } from './componentes/Cronometro';
 import { android, apkPublicado, sincronizarLembretes, temNova } from './servicos/nativo';
@@ -67,14 +66,14 @@ export function App() {
   useEffect(vigiarLembretes, []);
   useEffect(() => { let dia = hoje(); const ver = () => { if (!document.hidden && dia !== hoje()) { dia = hoje(); virarDia(); } }, t = setInterval(ver, 30_000); document.addEventListener('visibilitychange', ver); return () => { clearInterval(t); document.removeEventListener('visibilitychange', ver); }; }, []);
   useEffect(() => { if (e.fase !== 'carregando') encher(1); }, [e.fase]);
-  useEffect(() => { if (e.fase !== 'pronto' || !android) return; const t = setTimeout(() => sincronizarLembretes(pegar()), 300); return () => clearTimeout(t); }, [e.fase, e.lembretes, e.sessoes, e.ajustes, e.livros, e.marcas, e.notas, e.perfil, e.desafios]);
+  useEffect(() => { if (e.fase !== 'pronto' || !android) return; const t = setTimeout(() => sincronizarLembretes(pegar()), 300); return () => clearTimeout(t); }, [e.fase, e.lembretes, e.sessoes, e.ajustes, e.livros, e.marcas, e.notas, e.perfil, e.jornada]);
   useEffect(() => { if (e.fase === 'pronto') sincronizarWidgets(e); }, [e.fase, e.livros, e.sessoes, e.marcas, e.notas, e.ajustes]);
   useEffect(() => { const f = (x: Event) => { if ((x as CustomEvent<{ estado: string }>).detail.estado === 'erro') avisar('A atualização não baixou. Confira a internet e tente de novo.', 'erro'); }; addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
   const dentro = e.fase === 'pronto' && !!e.perfil && !e.bloqueado, avisou = useRef(false);
   useEffect(() => { if (android && dentro && !avisou.current && (avisou.current = true)) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, [dentro]);
   // desafios e conquistas: confere a cada leitura e conta a novidade só fora do leitor
   const novidades = useRef<string[]>([]), lendo = a === 'ler', contar = useRef(() => undefined as void); contar.current = () => { if (lendo || !novidades.current.length) return; for (const x of novidades.current.splice(0).slice(-2)) avisar(x, 'ok', { nome: 'Ver', fazer: () => ir('/desafios?aba=conquistas') }); };
-  useEffect(() => { if (!dentro) return; const t = setTimeout(() => void conferirConquistas().then((n) => { novidades.current.push(...n); contar.current(); }, (x) => console.error(x)), 250); return () => clearTimeout(t); }, [dentro, e.livros, e.sessoes, e.marcas, e.notas, e.desafios]);
+  useEffect(() => { if (!dentro) return; const t = setTimeout(() => void conferirConquistas().then((n) => { novidades.current.push(...n); contar.current(); }, (x) => console.error(x)), 250); return () => clearTimeout(t); }, [dentro, e.livros, e.sessoes, e.marcas, e.notas, e.jornada.registro]);
   useEffect(() => contar.current(), [lendo]);
   const recebendo = useRecebido(dentro), botaoIA = useBotaoIA(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
   useEffect(() => (livre ? vigiarCopias() : undefined), [livre]);
@@ -87,14 +86,14 @@ export function App() {
   if (e.fase === 'erro') return <Fundo><main className="pagina"><div className="nada"><Selo /><h2>Não consegui abrir seus dados</h2><p>{e.erro}</p><button className="botao cor" onClick={() => location.reload()}>Tentar de novo</button></div></main></Fundo>;
   if (e.bloqueado) return <Fundo><Trava /><Avisos /></Fundo>;
   if (!e.perfil) return <Fundo><BoasVindas /><Avisos /></Fundo>;
-  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : a === 'desafios' ? <Desafios /> : a === 'plano' && b === 'novo' ? <MontarPlano /> : a === 'plano' && b ? <DetalhePlano id={b} /> : a === 'continuar' ? <ContinuarLendo /> : a === 'nova-nota' ? <NovaNota /> : a === 'abrindo' && android ? <main /> : <Perdida />;
+  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : a === 'desafios' ? <Desafios /> : a === 'continuar' ? <ContinuarLendo /> : a === 'nova-nota' ? <NovaNota /> : a === 'abrindo' && android ? <main /> : <Perdida />;
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Recebendo texto={recebendo} /><Avisos /></Fundo>;
-  const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a === 'plano' ? 'lembretes' : a;
+  const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
-    <Fundo><div className={`casca${rota.caminho.startsWith('/ajustes') || rota.caminho === '/plano/novo' ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
+    <Fundo><div className={`casca${rota.caminho.startsWith('/ajustes') ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
       {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'explorar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
-      <FaixaCronometro />{botaoIA && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'lembretes', 'desafios'].includes(a)) && <BotaoIA />}<FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaNovos /><FolhaMeta />{!rota.folha && !e.ajustes.novato && <Entrega />}<Recebendo texto={recebendo} /><Avisos /></Fundo>);
+      <FaixaCronometro />{botaoIA && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'lembretes', 'desafios'].includes(a)) && <BotaoIA />}<FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaNovos /><FolhaMeta />{!rota.folha && !e.ajustes.novato && <Entrega />}{!e.ajustes.novato && <FaixaRegistro />}<Recebendo texto={recebendo} /><Avisos /></Fundo>);
 }
 const Fundo = ({ children }: { children: ReactNode }) => <><div className="fundo" aria-hidden="true" />{children}</>;
 /** O leitor é a parte mais pesada do aplicativo; só é carregado quando um livro é aberto. */

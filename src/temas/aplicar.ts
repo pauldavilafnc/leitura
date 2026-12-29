@@ -24,7 +24,7 @@ export function aplicarTema(a: Ajustes) {
   android?.tema(p.fundo[0], p.fundo[1], p.fundo[2], escuro);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${p.fundo.join(',')})`);
   // guardado à parte para a primeira pintura já sair na cor certa
-  try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('carga', [p.cor, p.cor2, escuro ? p.fundo : p.cor2].map((c) => `rgb(${c.join(',')})`).join('|')); localStorage.setItem('movimento', raiz.dataset.movimento); } catch { /* modo privado */ }
+  try { localStorage.setItem('fundo', `rgb(${p.fundo.join(',')})`); localStorage.setItem('carga', [p.cor, p.cor2, escuro ? p.fundo : p.cor2].map((c) => `rgb(${c.join(',')})`).join('|')); localStorage.setItem('movimento', raiz.dataset.movimento); localStorage.setItem('sem-intro', a.intro === false ? '1' : ''); } catch { /* modo privado */ }
   if (!raiz.style.getPropertyValue('--grao')) for (const [k, t] of [['--grao', 128], ['--textura', 256]] as const) raiz.style.setProperty(k, `url("${desenharPapel(t, k === '--textura')}")`);
   for (const [k, m] of [['--moldura', moldura(escuro ? 'rgba(206,196,226,.42)' : 'rgba(92,70,118,.38)')], ['--moldura-clara', moldura(luz(p.sobre))]] as const) {
     if (!android) raiz.style.setProperty(k, m);

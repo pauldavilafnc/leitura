@@ -67,7 +67,7 @@ function Aparencia() {
   return <><EscolherCor />
     <Quadro><Chave nome="Tema igual ao do celular" valor={ajustes.tema === 'sistema'} mudar={(v) => ajustar({ tema: v ? 'sistema' : ehEscuro(ajustes) ? 'escuro' : 'claro' })} /><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Ilustrado' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
       <div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
-      <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
+      <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Introdução ao abrir" valor={ajustes.intro !== false} mudar={(intro) => ajustar({ intro })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
 }
 function Leitura() {
   const { ajustes } = useEstado(), l = ajustes.leitor, papel = l.papel === 'proprio' ? l : PAPEIS[l.papel];

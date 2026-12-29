@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { Conquista, IdConquista } from '../servicos/desafios';
 import { Icone, type NomeIcone } from './Icone';
-const ICONES: Record<IdConquista, NomeIcone> = { paginas: 'livros', livros: 'livro', sequencia: 'chama', horas: 'relogio', trechos: 'marcador', generos: 'mundo', trofeus: 'trofeu', perfeita: 'coroa', constante: 'agenda', maratona: 'faisca', coruja: 'lua', madrugador: 'sol', palavras: 'lapis' };
+const ICONES: Record<IdConquista, NomeIcone> = { paginas: 'livros', livros: 'livro', sequencia: 'chama', horas: 'relogio', trechos: 'marcador', generos: 'mundo', trofeus: 'trofeu', perfeita: 'coroa', constante: 'agenda', maratona: 'faisca', presenca: 'gota', coruja: 'lua', madrugador: 'sol', palavras: 'lapis' };
 // claro, meio e escuro de cada metal
 const METAIS = [['#8f8a9c', '#6d687c', '#4c4859'], ['#f3b98c', '#b8693a', '#6b3517'], ['#ffffff', '#b9bccd', '#6f7288'], ['#fff0b0', '#e3aa35', '#8c5a0c'], ['#e9c8ff', '#9a4fe0', '#4a1580']];
 /** Brasão da conquista. O metal sobe com o nível; quem tem um nível só já começa em ouro. */

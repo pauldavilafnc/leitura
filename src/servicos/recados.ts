@@ -43,17 +43,8 @@ export const SEMANA: { decide: Recado[]; decideTrofeu: Recado[]; perto: Recado[]
     ['O corvo está contando os dias 🐦‍⬛', 'Só mais {f} de leitura até {x} e a semana é sua.'],
   ],
 };
-/** Plano de leitura, para quem montou um. {g} as páginas do dia, {r} o que resta e {q} os dias. */
-export const PLANO: { dia: Recado[]; meio: Recado[]; reta: Recado[]; ultimo: Recado[]; fim: Recado[] } = {
-  dia: [
-    ['No seu plano, hoje são {g}', '“{l}” está na página {p}.'],
-    ['O corvo já separou o livro 🐦‍⬛', '“{l}”, {g} hoje. Faltam {q} dias no plano.'],
-  ],
-  meio: [['Metade do prazo, {n}!', 'Você já fez {c}% do plano. Ainda faltam {r}.']],
-  reta: [['Faltam {q} dias no seu plano', 'Só mais {r}. O corvo está torcendo.']],
-  ultimo: [['Último dia do seu plano 🏁', 'Faltam {r}. Bora fechar hoje?']],
-  fim: [['O prazo acabou, as páginas ficam', 'Você leu {k} neste plano. Quer continuar de onde parou?']],
-};
+/** Leu hoje e ainda não registrou o dia. */
+export const REGISTRO: Recado[] = [['Falta só registrar o dia, {n} 💧', 'Você já leu hoje. Um toque e a gota de tinta é sua.'], ['O corvo guardou sua gota de tinta', 'A leitura de hoje já conta. É só registrar o dia.']];
 export const QUASE: Recado[] = [
   ['Faltam só {f} para terminar!', '“{l}” está na reta final. Vai deixar o final esperando?'],
   ['{n}, o final está logo ali', 'Só mais {f} de “{l}”.'],

@@ -1,4 +1,4 @@
-// Escultor dos troféus do Ravenhall: campos de distância + reflexos. Uso: ./t <0-4> <modo 0 metal|1 pedra|2 brilho> <L> <A> <aa> <quadros> saida.rgba
+// Escultor dos troféus do Ravenhall: campos de distância + reflexos. Uso: ./t <0-5> <modo 0 metal|1 pedra|2 brilho> <L> <A> <aa> <quadros> saida.rgba
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +27,7 @@ static void base(H*h,V p,int metal,float k){ // k: imponência
  float r=.86f+.16f*k; V q=p;q.y-=.17f;float d=cyl(q,r,.17f,.035f);u(h,d,PEDRA);
  float pl=mx(fabsf(l2(p.x,p.z)-r)-.022f,box(v(p.x,p.y-.17f,p.z-r),.36f+.06f*k,.095f,.5f,.04f));u(h,pl,metal);
  q=p;q.y-=.365f;u(h,torus(q,r-.09f,.034f),metal);q.y-=.115f;u(h,cyl(q,r-.17f,.11f,.03f),PEDRA);q.y-=.125f;u(h,torus(q,r-.26f,.03f),metal);}
-static H map(V p){H h={1e9f,0};int M=T==0?BRONZE:T==1?PRATA:OURO;base(&h,p,M,T*.25f);
+static H map(V p){H h={1e9f,0};int M=T==0||T==5?BRONZE:T==1?PRATA:OURO;base(&h,p,M,T==5?-.55f:T*.25f);
  float R=l2(p.x,p.z),A=atan2f(p.x,p.z);
  if(T==0){
   V q=p;q.y-=.98f;float b=(len(v(q.x,q.y*1.28f,q.z))-.50f)*.8f;b-=.012f*cosf(10*A)*ss(.42f,.0f,fabsf(q.y));q=p;q.y-=1.36f;b=smin(b,cyl(q,.19f,.10f,.02f),.12f);u(&h,b,BRONZE);q.y-=.10f;u(&h,torus(q,.20f,.045f),BRONZE);
@@ -76,6 +76,14 @@ static H map(V p){H h={1e9f,0};int M=T==0?BRONZE:T==1?PRATA:OURO;base(&h,p,M,T*.
   // cristais
   static const float c[7][6]={{0,0,1.05f,0,0,.23f},{.32f,.10f,.72f,.30f,.05f,.17f},{-.33f,.06f,.80f,-.28f,.06f,.18f},{.12f,.36f,.55f,.10f,.34f,.15f},{-.18f,.34f,.48f,-.20f,.36f,.14f},{.20f,-.34f,.66f,.16f,-.25f,.15f},{-.20f,-.32f,.60f,-.18f,-.26f,.15f}};
   for(int i=0;i<7;i++){V a=v(c[i][0],2.12f,c[i][1]),D=nrm(v(c[i][3],1,c[i][4])),z=sub(p,a),X=nrm(v(1,-D.x,0)),Z=v(X.y*D.z-X.z*D.y,X.z*D.x-X.x*D.z,X.x*D.y-X.y*D.x);float H0=dot(z,D),x1=dot(z,X),z1=dot(z,Z),rr=c[i][5],hx=0,sp=0;for(int j=0;j<3;j++){float an=j*PI/3+i;float e=fabsf(x1*cosf(an)+z1*sinf(an));hx=mx(hx,e);}float Lc=c[i][2]+.12f;sp=(hx+(H0-Lc)*.62f)*.85f;u(&h,mx(mx(hx-rr,sp),-H0)*.9f,AMET);}
+ } else if(T==5){ // a gota de um dia: tinta em cristal, presa por três garras
+  V q=p;float y=p.y;float s=mx(R-(.075f+.34f*expf(-9*mx(y-.62f,0))),fabsf(y-.92f)-.34f)*.7f;u(&h,s,BRONZE);q.y-=.98f;u(&h,(len(v(q.x,q.y*1.4f,q.z))-.155f)*.72f+.008f*cosf(8*A),OURO);
+  q=p;q.y-=1.30f;u(&h,torus(q,.17f,.040f),OURO);
+  // gota: bojo redondo que afina até a ponta, com a ponta levemente virada
+  float t=cl((y-1.32f)/1.75f,0,1),px=.10f*powf(cl((t-.55f)/.45f,0,1),2),pr=.62f*powf(sinf(PI*powf(t,.70f)),.80f)*(1-.42f*ss(.45f,1,t));q=v(p.x-px,p.y,p.z);
+  float g=l2(q.x,q.z)-pr;u(&h,mx(g*.55f,fabsf(y-2.195f)-.875f),AMET);
+  for(int i=0;i<3;i++){float an=i*2*PI/3+.52f,cx=sinf(an),cz=cosf(an);V a=v(cx*.15f,1.30f,cz*.15f),b=v(cx*.52f,1.52f,cz*.52f),c=v(cx*.63f,1.86f,cz*.63f);u(&h,caps(p,a,b,.040f,.036f),OURO);u(&h,caps(p,b,c,.036f,.024f),OURO);u(&h,len(sub(p,c))-.042f,OURO);}
+  q=p;q.y-=2.92f;q.x-=.52f;float e=star2(q.x,q.y,.17f,.06f,4);u(&h,mx(e,fabsf(q.z)-.01f-.6f*mx(-e,0))*.6f,OURO);u(&h,caps(p,v(.30f,2.50f,0),v(.50f,2.80f,0),.010f,.008f),OURO);
  } else {
   V q=p;q.y-=.78f; // almofada
   float cx=fabsf(q.x),cz=fabsf(q.z);rot(&q.x,&q.z,.30f);cx=fabsf(q.x);cz=fabsf(q.z);float e=powf(powf(cx/.86f,4)+powf(cz/.80f,4),.25f),th=.21f*sqrtf(cl(1.02f-e*e,0,1));u(&h,mx((e-1)*.8f,fabsf(q.y)-th-.012f*cosf(cx*9)*cosf(cz*9))*.5f,VELUDO);

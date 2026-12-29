@@ -1,12 +1,14 @@
 import type { Dia, Sessao, TipoDesafio } from '../tipos/modelos';
 import { diasEntre, somarDias } from './datas';
 /**
- * Os troféus vêm sozinhos, das semanas de leitura. Uma semana são sete dias a partir de um dia em que a pessoa leu, e vale
+ * A pessoa lê um pouco e registra o dia. Dos dias registrados saem as semanas, e das semanas, os troféus. Uma semana são sete dias a partir de um dia em que a pessoa leu, e vale
  * quando quatro deles têm leitura. Semana ruim não soma, mas nada volta ao zero. O que já valeu fica guardado para sempre.
  */
 export const PRECISA = 4;
 export interface Semana { inicio: Dia; /** Dia em que ela passou a valer. */ feita: Dia }
-export interface Jornada { semanas: Semana[]; /** Quantas semanas já foram comemoradas na entrega de troféu. */ visto: number }
+export interface Jornada { semanas: Semana[]; /** Quantas semanas já foram comemoradas na entrega de troféu. */ visto: number; registro?: Registro }
+/** Dias em que a pessoa apertou o botão. Antes de `desde` (a versão 2.20) bastava ler, e aqueles dias continuam valendo. */
+export interface Registro { desde: Dia; dias: Dia[] }
 export interface Trofeu { id: TipoDesafio; semanas: number; trofeu: string; /** a Pluma, o Tomo */ artigo: 'a' | 'o'; frase: string }
 export const TROFEUS_SEMANAS: Trofeu[] = [
   { id: 'semana', semanas: 1, trofeu: 'Pluma de Bronze', artigo: 'a', frase: 'A primeira semana é a mais difícil' },
@@ -23,6 +25,12 @@ export function diasLidos(sessoes: Sessao[]): Dia[] {
   const m = new Map<Dia, { p: number; t: number }>(); for (const s of sessoes) { const x = m.get(s.dia) ?? { p: 0, t: 0 }; x.p += s.ate - s.de; x.t += s.minutos; m.set(s.dia, x); }
   return [...m].filter(([, x]) => x.p > 0 || x.t >= 5).map(([d]) => d).sort();
 }
+/** Dias que contam para as semanas: lidos e registrados. */
+export const diasContados = (sessoes: Sessao[], r?: Registro): Dia[] => diasLidos(sessoes).filter((d) => !r || d < r.desde || r.dias.includes(d));
+/** Lidos e ainda sem registro. Ontem ainda pode ser registrado hoje, para ninguém perder o dia por ter dormido com o livro na mão. */
+export const semRegistro = (sessoes: Sessao[], r: Registro | undefined, hoje: Dia): Dia[] => (r ? diasLidos(sessoes).filter((d) => d >= r.desde && d <= hoje && d >= somarDias(hoje, -1) && !r.dias.includes(d)) : []);
+/** Dias seguidos até hoje. Se hoje ainda está em aberto, vale até ontem. */
+export function seguidos(dias: Dia[], hoje: Dia): number { const l = new Set(dias); let d = l.has(hoje) ? hoje : somarDias(hoje, -1), n = 0; while (l.has(d)) { n++; d = somarDias(d, -1); } return n; }
 export interface Atual { inicio: Dia; fim: Dia; lidos: Dia[]; vale: boolean }
 /** Refaz as semanas pelos dias lidos, sem mexer nas já guardadas. Só desfaz a que passou a valer hoje e perdeu a leitura. */
 export function contarSemanas(todos: Dia[], guardadas: Semana[], hoje: Dia): { semanas: Semana[]; atual: Atual | null } {
@@ -56,5 +64,5 @@ export const perfeitas = (s: Semana[], dias: Dia[]) => { const l = new Set(dias)
 /** Maior corrida de semanas que valeram sem pular nenhuma. Até dois dias de respiro entre uma e outra. */
 export function corrida(s: Semana[]): number { let m = 0, n = 0; s.forEach((x, i) => { n = i && diasEntre(s[i - 1].inicio, x.inicio) <= 9 ? n + 1 : 1; m = Math.max(m, n); }); return m; }
 const encosta = (a: Semana, b: Semana) => Math.abs(diasEntre(a.inicio, b.inicio)) < 7;
-export const juntarJornadas = (a: Jornada, b: Jornada): Jornada => ({ semanas: [...a.semanas, ...b.semanas.filter((x) => !a.semanas.some((y) => encosta(x, y)))].sort((x, y) => (x.inicio < y.inicio ? -1 : 1)), visto: Math.max(a.visto, b.visto) });
+export const juntarJornadas = (a: Jornada, b: Jornada): Jornada => ({ semanas: [...a.semanas, ...b.semanas.filter((x) => !a.semanas.some((y) => encosta(x, y)))].sort((x, y) => (x.inicio < y.inicio ? -1 : 1)), visto: Math.max(a.visto, b.visto), ...((a.registro ?? b.registro) && { registro: { desde: a.registro?.desde ?? b.registro!.desde, dias: [...new Set([...(a.registro?.dias ?? []), ...(b.registro?.dias ?? [])])].sort() } }) });
 export const semSobrar = (l: Semana[]) => l.sort((x, y) => (x.inicio < y.inicio ? -1 : 1)).reduce<Semana[]>((o, x) => (o.length && encosta(o[o.length - 1], x) ? o : [...o, x]), []);
