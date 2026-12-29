@@ -15,12 +15,12 @@ export function BotaoIA({ fixo }: { fixo?: boolean }) {
   const [lugar, setLugar] = useState(lerLugar), mao = useRef<{ x: number; y: number; r: DOMRect; anda: boolean } | null>(null), arrastou = useRef(false);
   const mover = (e: PointerEvent<HTMLButtonElement>) => { const m = mao.current; if (!m) return; const dx = e.clientX - m.x, dy = e.clientY - m.y; if (!m.anda && Math.hypot(dx, dy) < 9) return; m.anda = arrastou.current = true; const x = Math.max(4 - m.r.left, Math.min(innerWidth - 4 - m.r.right, dx)), y = Math.max(60 - m.r.top, Math.min(innerHeight - 20 - m.r.bottom, dy)); e.currentTarget.style.transform = `translate(${x}px, ${y}px)`; };
   const soltar = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.type === 'pointerup') mover(e); const m = mao.current, el = e.currentTarget; mao.current = null; if (!m?.anda) return; const de = el.getBoundingClientRect(); el.style.transform = '';
+    const m = mao.current, el = e.currentTarget; mao.current = null; if (!m?.anda) return; const de = el.getBoundingClientRect(); el.style.transform = '';
     const vao = innerHeight - 260, base = innerHeight - m.r.bottom - lugar.y * vao, novo: Lugar = { lado: de.left + de.width / 2 < innerWidth / 2 ? 'e' : 'd', y: Math.max(0, Math.min(1, (innerHeight - de.bottom - base) / vao)) };
     setLugar(novo); try { localStorage.setItem(GUARDADO, JSON.stringify(novo)); } catch { /* volta ao canto na próxima vez */ }
     requestAnimationFrame(() => { const p = el.getBoundingClientRect(); if (!document.documentElement.hasAttribute('data-sem-movimento')) el.animate([{ transform: `translate(${de.left - p.left}px, ${de.top - p.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .3, 1)' }); });
   };
-  const mexer = fixo ? {} : { onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { arrastou.current = false; mao.current = { x: e.clientX, y: e.clientY, r: e.currentTarget.getBoundingClientRect(), anda: false }; e.currentTarget.setPointerCapture(e.pointerId); }, onPointerMove: mover, onPointerUp: soltar, onPointerCancel: soltar };
+  const mexer = fixo ? {} : { onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { arrastou.current = false; mao.current = { x: e.clientX, y: e.clientY, r: e.currentTarget.getBoundingClientRect(), anda: false }; e.currentTarget.setPointerCapture(e.pointerId); }, onPointerMove: mover, onPointerUp: (e: PointerEvent<HTMLButtonElement>) => { mover(e); soltar(e); }, onPointerCancel: soltar };
   return <button className={`ia-botao${fixo ? ' fixo' : lugar.lado === 'e' ? ' esquerda' : ''}`} style={fixo ? undefined : { ['--y' as string]: lugar.y }} aria-label="Conversar com a IA" {...mexer} onClick={() => { if (arrastou.current) { arrastou.current = false; return; } abrirFolha('conversa'); }}><Icone n="faisca" t={25} /></button>;
 }
 /** Conversa livre. Sabe qual livro está na tela; a estante só vai junto quando a pessoa pede uma indicação. */
