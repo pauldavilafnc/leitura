@@ -255,6 +255,6 @@ export async function limparBiblioteca() {
 export async function apagarTudo() {
   android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
+  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas', 'ainda-nao'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
   aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

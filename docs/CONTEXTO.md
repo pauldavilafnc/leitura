@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.16.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.16.1.
 
 ## Links
 
@@ -186,3 +186,4 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - A curva é amostrada em 48 passos para o giro e a sombra de cada face andarem juntos. Só `transform` e `opacity`. O livro é montado no tamanho final e começa reduzido, para o texto ficar nítido.
 - `servicos/sinopse.ts`: sinopse da ficha (40 letras ou mais); sem ela, o começo do livro (`recortar.ts` pula ficha técnica e sumário); sem arquivo, botão para procurar nas bases do Explorar, que guarda na ficha quando é em português.
 - No espaço 3D, faces invisíveis ficam na frente e pegam o toque: só `.lv-pagina` recebe toque. Testes em `testes/sinopse.mjs`.
+- 2.16.1: livro em 100% e ainda "Lendo" pergunta "Terminou o livro?" ao sair do leitor ou ao abrir a página dele (`usePerguntaFim` em `Progresso.tsx`). Quem responde "ainda não" não é perguntado de novo (localStorage `ainda-nao`), mas o botão "Terminei o livro" fica na página do livro.

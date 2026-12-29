@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Livro } from '../tipos/modelos';
 import { mudarLivro, registrarProgresso, tentar, useEstado, avisar, desfazerUltima, pegar } from '../estado/loja';
-import { fecharFolha, trocar, useRota } from '../nav/rota';
+import { fecharFolha, ir, rotaAtual, trocar, useRota } from '../nav/rota';
 import { Barra, Contador, Estrelas, Folha } from './Pecas';
 import { hoje, nPaginas } from '../servicos/datas';
 import { paginasPorDia, textoPorcentagem } from '../servicos/calculos';
@@ -11,12 +11,33 @@ import { Corvo } from './Corvo';
 import { Capa } from './Capa';
 import { ResumoLivro } from './ResumoLivro';
 
+const NAO = 'ainda-nao';
+/** Livros em que a pessoa já respondeu "ainda não": a pergunta não se repete. */
+const adiados = (): string[] => { try { const l = JSON.parse(localStorage.getItem(NAO) ?? '[]') as unknown; return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
+const adiar = (id: string) => { try { localStorage.setItem(NAO, JSON.stringify([...adiados().filter((x) => x !== id), id].slice(-200))); } catch { /* pergunta de novo outro dia */ } };
+export const noFim = (l: Livro) => l.status === 'lendo' && !!l.paginas && l.paginaAtual >= l.paginas;
+/** Chegou a 100% e continua como "Lendo": pergunta ao sair do leitor ou ao abrir a página do livro. */
+export function usePerguntaFim(dentro: boolean) {
+  const { partes: [a, b] } = useRota(), [saiu, setSaiu] = useState('');
+  useEffect(() => { if (a === 'ler' && b) return () => setSaiu(b); }, [a, b]);
+  const id = a === 'ler' ? '' : a === 'livro' && b ? b : saiu;
+  useEffect(() => {
+    if (!dentro || !id) return; const de = rotaAtual().caminho;
+    const t = setTimeout(() => { setSaiu(''); const l = pegar().livros.find((x) => x.id === id), r = rotaAtual(); if (!l || !noFim(l) || adiados().includes(id) || r.folha || r.caminho !== de || document.querySelector('dialog[open]')) return; ir(`${r.caminho}?f=terminou&livro=${id}`); }, 700);
+    return () => clearTimeout(t);
+  }, [dentro, id, a, b]);
+}
+function Terminou({ livro }: { livro: Livro }) {
+  const { caminho } = useRota(), [indo, setIndo] = useState(false); useEffect(() => { adiar(livro.id); }, []);
+  const sim = async () => { setIndo(true); await tentar(async () => { await registrarProgresso(livro.id, livro.paginas!, 0); vibrar(); trocar(`${caminho}?f=festa&livro=${livro.id}`); }); setIndo(false); };
+  return <div className="pilha"><div className="livro-linha"><Capa livro={livro} /><div><b className="titulo-livro">{livro.titulo}</b><small>Você chegou à última página.</small></div></div><button className="botao cor" disabled={indo} onClick={() => void sim()}>Sim, terminei</button><button className="botao vidro" onClick={fecharFolha}>Ainda não</button></div>;
+}
 /** Folhas de progresso, válidas em qualquer tela: ?f=progresso&livro=ID e ?f=festa&livro=ID */
 export function FolhasProgresso() {
   const { consulta } = useRota(), { livros } = useEstado();
   const livro = livros.find((l) => l.id === consulta.get('livro'));
   if (!livro) return null;
-  return <><Folha nome="progresso" titulo="Registrar leitura"><Formulario key={livro.id} livro={livro} /></Folha><Folha nome="festa" titulo={livro.status === 'concluido' ? 'Livro concluído' : 'Meta do dia batida'}><Festa livro={livro} /></Folha>{livro.status === 'concluido' && <Folha nome="resumo" titulo="Resumo do livro"><ResumoLivro livro={livro} /></Folha>}</>;
+  return <><Folha nome="progresso" titulo="Registrar leitura"><Formulario key={livro.id} livro={livro} /></Folha>{noFim(livro) && <Folha nome="terminou" titulo="Terminou o livro?"><Terminou livro={livro} /></Folha>}<Folha nome="festa" titulo={livro.status === 'concluido' ? 'Livro concluído' : 'Meta do dia batida'}><Festa livro={livro} /></Folha>{livro.status === 'concluido' && <Folha nome="resumo" titulo="Resumo do livro"><ResumoLivro livro={livro} /></Folha>}</>;
 }
 function Formulario({ livro }: { livro: Livro }) {
   const { caminho, consulta } = useRota();

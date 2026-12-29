@@ -8,7 +8,7 @@ import { IconeSolido } from './componentes/IconeSolido';
 import { Letreiro, Selo } from './componentes/Ornamentos';
 import { Avisos, Chave, Contador, Folha } from './componentes/Pecas';
 import { BotaoIA, FolhaConversa, useBotaoIA } from './componentes/BotaoIA';
-import { FolhasProgresso } from './componentes/Progresso';
+import { FolhasProgresso, usePerguntaFim } from './componentes/Progresso';
 import { Tinteiro } from './componentes/Tinteiro';
 import { BoasVindas } from './paginas/BoasVindas';
 import { Trava } from './paginas/Trava';
@@ -79,6 +79,7 @@ export function App() {
   const recebendo = useRecebido(dentro), botaoIA = useBotaoIA(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
   useEffect(() => (livre ? vigiarCopias() : undefined), [livre]);
   const olha = dentro && a !== 'ler' && podeVigiar(); useEffect(() => (olha ? vigiarPasta() : undefined), [olha]);
+  usePerguntaFim(dentro);
   // cada tela lembra a posição de rolagem; a troca de folha não mexe nela
   useLayoutEffect(() => { const c = rota.caminho; scrollTo(0, rolagens.get(c) ?? 0); const f = () => { rolagens.set(c, scrollY); document.documentElement.toggleAttribute('data-rolou', scrollY > 6); }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [rota.caminho, e.fase]);
 
