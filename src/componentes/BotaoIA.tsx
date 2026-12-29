@@ -15,7 +15,7 @@ export function BotaoIA({ fixo }: { fixo?: boolean }) {
   const [lugar, setLugar] = useState(lerLugar), mao = useRef<{ x: number; y: number; r: DOMRect; anda: boolean } | null>(null), arrastou = useRef(false);
   const mover = (e: PointerEvent<HTMLButtonElement>) => { const m = mao.current; if (!m) return; const dx = e.clientX - m.x, dy = e.clientY - m.y; if (!m.anda && Math.hypot(dx, dy) < 9) return; m.anda = arrastou.current = true; const x = Math.max(4 - m.r.left, Math.min(innerWidth - 4 - m.r.right, dx)), y = Math.max(60 - m.r.top, Math.min(innerHeight - 20 - m.r.bottom, dy)); e.currentTarget.style.transform = `translate(${x}px, ${y}px)`; };
   const soltar = (e: PointerEvent<HTMLButtonElement>) => {
-    const m = mao.current, el = e.currentTarget; mao.current = null; if (!m?.anda) return; const de = el.getBoundingClientRect(); el.style.transform = '';
+    if (e.type === 'pointerup') mover(e); const m = mao.current, el = e.currentTarget; mao.current = null; if (!m?.anda) return; const de = el.getBoundingClientRect(); el.style.transform = '';
     const vao = innerHeight - 260, base = innerHeight - m.r.bottom - lugar.y * vao, novo: Lugar = { lado: de.left + de.width / 2 < innerWidth / 2 ? 'e' : 'd', y: Math.max(0, Math.min(1, (innerHeight - de.bottom - base) / vao)) };
     setLugar(novo); try { localStorage.setItem(GUARDADO, JSON.stringify(novo)); } catch { /* volta ao canto na próxima vez */ }
     requestAnimationFrame(() => { const p = el.getBoundingClientRect(); if (!document.documentElement.hasAttribute('data-sem-movimento')) el.animate([{ transform: `translate(${de.left - p.left}px, ${de.top - p.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .3, 1)' }); });
