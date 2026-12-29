@@ -4,6 +4,7 @@ import { App } from './App';
 import { iniciar } from './estado/loja';
 import { android } from './servicos/nativo';
 import { repintarDepoisDeMudar } from './temas/repintar';
+import { aquecerCapas } from './servicos/capasWeb';
 import { ligarGestos } from './servicos/animar';
 import './estilos/tudo.css';
 
@@ -16,4 +17,4 @@ class Rede extends Component<{ children: ReactNode }, { erro: boolean }> {
 createRoot(document.getElementById('raiz')!).render(<Rede><App /></Rede>);
 if (android) repintarDepoisDeMudar(document.getElementById('raiz')!);
 ligarGestos();
-void iniciar();
+void aquecerCapas(); void iniciar();

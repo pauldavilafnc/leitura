@@ -1,11 +1,12 @@
 import { Capa, sementeCapa } from './Capa';
 import { CapaWeb } from './CapaWeb';
 import { useCapa } from '../servicos/capas';
+import { daqui } from '../servicos/capasWeb';
 import type { Livro } from '../tipos/modelos';
 type Dados = Pick<Livro, 'id' | 'capa' | 'titulo' | 'autor'>;
 /** Livro em pé, virado de lado: capa, lombada e sombra no chão. A lombada usa a borda da própria capa. */
 export function Livro3D({ livro, web }: { livro: Dados; web?: string }) {
-  const guardada = useCapa(livro, 'mini'), borda = web || guardada;
+  const guardada = useCapa(livro, 'mini'), borda = web ? daqui(web) : guardada;
   return (
     <span className="livro3d"><span className="livro3d-chao" aria-hidden="true" />
       <span className="livro3d-corpo">

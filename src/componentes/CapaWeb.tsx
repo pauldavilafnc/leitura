@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { descobrir, guardadoDe } from '../servicos/catalogo';
+import { daqui, guardarCapa, jaVeio } from '../servicos/capasWeb';
 import type { Escolhido } from '../dados/selecao';
 import { Capa } from './Capa';
-/** Capa vinda da internet por cima da ilustrada: enquanto não chega, ou se não existir, a ilustrada fica. */
+/** Capa vinda da internet por cima da ilustrada: enquanto não chega, ou se não existir, a ilustrada fica. A grande entra por cima da pequena. */
 export function CapaWeb({ url, titulo, autor, tam }: { url: string; titulo: string; autor: string; tam?: 'cheia' }) {
-  const [pronta, setPronta] = useState(''), src = tam === 'cheia' ? url.replace(/-M\.jpg$/, '-L.jpg') : url;
-  return <span className="capa-web" aria-hidden="true"><Capa livro={{ id: '', capa: 0, titulo, autor }} tam={tam} />{src && <img src={src} alt="" loading={tam ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" draggable={false} data-indo={pronta !== src || undefined} onLoad={(e) => { if (e.currentTarget.naturalWidth > 20) setPronta(src); }} />}</span>;
+  const grande = tam === 'cheia' ? url.replace(/-M\.jpg$/, '-L.jpg') : url, camadas = !url ? [] : grande !== url && jaVeio(url) ? [url, grande] : [grande];
+  return <span className="capa-web" aria-hidden="true"><Capa livro={{ id: '', capa: 0, titulo, autor }} tam={tam} />{camadas.map((u) => <Imagem key={u} url={u} ja={!!tam} />)}</span>;
+}
+function Imagem({ url, ja }: { url: string; ja: boolean }) {
+  const [pronta, setPronta] = useState(() => jaVeio(url)), [src, setSrc] = useState(() => daqui(url));
+  return <img src={src} alt="" loading={ja || src !== url ? 'eager' : 'lazy'} decoding={pronta ? 'sync' : 'async'} referrerPolicy="no-referrer" draggable={false} data-indo={!pronta || undefined} onError={() => { if (src !== url) { setPronta(false); setSrc(url); } }} onLoad={(e) => { if (e.currentTarget.naturalWidth > 20) { setPronta(true); void guardarCapa(url); } }} />;
 }
 /** Livro da seleção: só pergunta pela capa quando aparece na tela. */
 export function CapaEscolhida({ livro }: { livro: Escolhido }) {

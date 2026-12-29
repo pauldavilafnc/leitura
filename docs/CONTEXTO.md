@@ -203,3 +203,5 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 
 ## 2.19: Biblioteca refinada
 `estilos/biblioteca.css`: filtros em pílulas com ícone (`Abas` com `className="pilulas"`), botões do topo em círculo com anel violeta, seletor de exibição em cápsula e placa com o nome sob cada capa (serifa Gelasio, até duas linhas). Mesmas colunas, ordem e funções. Só sombra, borda e gradiente, por causa do bug de pixels no Moto G06. No filtro, `concluido` aparece como "Lidos".
+- Capas do catálogo: `servicos/capasWeb.ts` guarda as pequenas no Cache `capas-catalogo` (até 160) e lê tudo ao abrir o app, então aparecem na hora nas próximas vezes. `CapaWeb` mostra a pequena enquanto a grande não chega.
+- Na animação da sinopse, `.lv-frente .capa-web` precisa de `inset: 0`; sem isso a capa do catálogo ficava com altura zero e o texto aparecia por baixo.
