@@ -14,6 +14,7 @@ import { saidaRapida, voltouLogo } from '../servicos/saida';
 import { android } from '../servicos/nativo';
 import { juntar, type BackupLido } from '../servicos/backup';
 import { esquecerCapas } from '../servicos/capas';
+import { varrerFotos } from '../servicos/fotos';
 import { arrumarPrefs, type ArquivoLivro, type Leitura, type Marca } from '../leitor/tipos';
 
 export interface Estado {
@@ -59,6 +60,7 @@ export async function iniciar() {
     if (!CORES.some((c) => c.id === aj.cor)) aj.cor = AJUSTES_PADRAO.cor; // cor que saiu do aplicativo
     aplicarTema(aj);
     mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes, desafios: desafios ?? [], conquistas: conquistas ?? {}, jornada: jornada ?? { semanas: [], visto: 0 } });
+    setTimeout(() => void varrerFotos(() => estado.notas).catch(() => 0), 8000);
   } catch (e) {
     console.error(e); aplicarTema(AJUSTES_PADRAO);
     mudar({ fase: 'erro', erro: 'O navegador não liberou o armazenamento local. Isso acontece em abas anônimas ou com o armazenamento cheio.' });
@@ -179,7 +181,7 @@ const PENDENTE = 'nota-pendente';
 export const guardarPendente = (n: Nota | null) => { try { if (n) localStorage.setItem(PENDENTE, JSON.stringify(n)); else localStorage.removeItem(PENDENTE); } catch { /* sem espaço: resta a gravação normal */ } };
 async function recuperarPendente(notas: Nota[]): Promise<Nota[]> {
   let n: Nota | null = null; try { n = JSON.parse(localStorage.getItem(PENDENTE) ?? 'null') as Nota | null; } catch { n = null; }
-  if (!n || typeof n.id !== 'string' || typeof n.texto !== 'string' || !(n.texto + n.titulo).trim()) { guardarPendente(null); return notas; }
+  if (!n || typeof n.id !== 'string' || typeof n.texto !== 'string' || (!(n.texto + n.titulo).trim() && !n.fotos?.length)) { guardarPendente(null); return notas; }
   const x: Nota = { ...n, atualizadoEm: Date.now() }; // se não der para gravar agora, a nota aparece mesmo assim e a cópia continua guardada para a próxima vez
   try { await transacao(['notas'], (l) => { l('notas').put(x); }); guardarPendente(null); } catch (e) { console.error(e); }
   return [...notas.filter((y) => y.id !== x.id), x];
@@ -235,7 +237,8 @@ export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
   const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? { ...b.ajustes, copiaCada: estado.ajustes.copiaCada, copiaLivros: estado.ajustes.copiaLivros, ultimaCopia: estado.ajustes.ultimaCopia } : estado.ajustes;
   if (modo === 'substituir') android?.esquecerCopias?.(); // as cópias do que está saindo não podem ser trocadas pelas novas
   await transacao(LOJAS, (loja) => {
-    if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('lembretes').clear(); loja('chaves').delete('arquivosVistos'); }
+    if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('fotos').clear(); loja('lembretes').clear(); loja('chaves').delete('arquivosVistos'); }
+    { const levo = new Set(usar.notas.flatMap((n) => n.fotos?.map((f) => f.id) ?? [])); b.fotos.forEach((f) => { if (levo.has(f.id)) loja('fotos').put(f); }); }
     usar.notas.forEach((n) => loja('notas').put(n)); usar.lembretes.forEach((x) => loja('lembretes').put(x));
     usar.livros.forEach((l) => { loja('livros').put(l); if (!l.capa) loja('capas').delete(l.id); });
     usar.capas.forEach((c) => loja('capas').put(c)); usar.sessoes.forEach((s) => loja('sessoes').put(s));

@@ -64,7 +64,13 @@ export type TipoNota = 'nota' | 'resumo' | 'frase' | 'opiniao';
 export interface Nota {
   id: string; tipo: TipoNota; titulo: string; texto: string; livroId: string | null; pagina: number | null;
   tags: string[]; favorito: boolean; /** Fica no topo da lista. */ fixada?: boolean; dia: Dia; criadoEm: number; atualizadoEm: number;
+  fotos?: FotoNota[]; fundo?: FundoNota;
 }
+/** A imagem fica no depósito `fotos`; aqui vão só o endereço e as medidas. */
+export interface FotoNota { id: string; l: number; a: number }
+export interface Foto { id: string; cheia: Blob; mini: Blob }
+export const FUNDOS_NOTA = [{ id: 'branco', nome: 'Branco' }, { id: 'creme', nome: 'Creme' }, { id: 'azul', nome: 'Azul' }, { id: 'verde', nome: 'Verde' }, { id: 'violeta', nome: 'Violeta' }, { id: 'cinza', nome: 'Cinza' }, { id: 'preto', nome: 'Preto' }] as const;
+export type FundoNota = (typeof FUNDOS_NOTA)[number]['id'];
 export const TIPOS_NOTA: { id: TipoNota; nome: string; plural: string }[] = [
   { id: 'nota', nome: 'Nota', plural: 'Notas' }, { id: 'resumo', nome: 'Resumo', plural: 'Resumos' }, { id: 'frase', nome: 'Frase', plural: 'Frases' }, { id: 'opiniao', nome: 'Opinião', plural: 'Opiniões' },
 ];

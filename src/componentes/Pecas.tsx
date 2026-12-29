@@ -39,10 +39,11 @@ export function Segmentos<T extends string>({ opcoes, valor, mudar, rotulo }: { 
   );
 }
 /** Título da página com ações em ícone. A busca é uma lupa e só vira campo quando é usada. */
-export function Cabeca({ titulo, busca, children }: { titulo: string; busca?: { rotulo: string; valor: string; mudar: (v: string) => void; aberta?: boolean }; children?: ReactNode }) {
+/** `antes` fica ao lado da lupa; `troca` ocupa o lugar de todos os botões enquanto existir. */
+export function Cabeca({ titulo, busca, antes, troca, children }: { titulo: string; busca?: { rotulo: string; valor: string; mudar: (v: string) => void; aberta?: boolean }; antes?: ReactNode; troca?: ReactNode; children?: ReactNode }) {
   const [aberta, setAberta] = useState(!!busca?.valor || !!busca?.aberta), foco = useRef(!!busca?.aberta);
   if (busca && aberta) return <header className="cabeca"><h1 className="so-leitor">{titulo}</h1><label className="busca"><Icone n="busca" t={20} /><input autoFocus={foco.current} type="search" placeholder="Buscar" aria-label={busca.rotulo} value={busca.valor} onChange={(e) => busca.mudar(e.currentTarget.value)} /><button onClick={() => { busca.mudar(''); setAberta(false); }} aria-label="Fechar busca"><Icone n="fechar" t={18} /></button></label>{children}</header>;
-  return <header className="cabeca"><h1 className="titulo-pagina">{titulo}</h1>{busca && <button className="solto" aria-label={busca.rotulo} onClick={() => { foco.current = true; setAberta(true); }}><Icone n="busca" /></button>}{children}</header>;
+  return <header className="cabeca"><h1 className="titulo-pagina">{titulo}</h1>{troca || <>{antes}{busca && <button className="solto" aria-label={busca.rotulo} onClick={() => { foco.current = true; setAberta(true); }}><Icone n="busca" /></button>}{children}</>}</header>;
 }
 /** Escolha em texto simples, com um traço sob o item atual. */
 export const Abas = <T extends string>({ rotulo, valor, mudar, opcoes, className = '' }: { rotulo: string; valor: T; mudar: (v: T) => void; opcoes: { id: T; nome: string; icone?: NomeIcone }[]; className?: string }) => <div className={`abas ${className}`} role="group" aria-label={rotulo}>{opcoes.map((o) => <button key={o.id} aria-pressed={o.id === valor} onClick={() => mudar(o.id)}>{o.icone && <Icone n={o.icone} t={18} cheio={o.id === valor} />}{o.nome}</button>)}</div>;

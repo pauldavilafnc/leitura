@@ -1,7 +1,7 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ajustar, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, ir, rotaAtual, trocar, useRota } from '../nav/rota';
-import { STATUS, type Livro, type StatusLivro } from '../tipos/modelos';
+import { STATUS, type Livro, type StatusLivro, type Visao } from '../tipos/modelos';
 import { porcentagem, textoPorcentagem } from '../servicos/calculos';
 import { Abas, Barra, Cabeca, Chave, Folha, Segmentos } from '../componentes/Pecas';
 import { Capa } from '../componentes/Capa';
@@ -15,6 +15,8 @@ const posStatus = (s: StatusLivro) => STATUS.findIndex((x) => x.id === s);
 
 const FILTROS: { id: StatusLivro | ''; nome: string; icone: NomeIcone }[] = [{ id: '', nome: 'Todos', icone: 'livro' }, { id: 'lendo', nome: 'Lendo', icone: 'marcador' }, { id: 'quero', nome: 'Quero ler', icone: 'relogio' }, { id: 'pausado', nome: 'Pausados', icone: 'pausa' }, { id: 'concluido', nome: 'Lidos', icone: 'ok' }, { id: 'abandonado', nome: 'Abandonados', icone: 'fechar' }];
 
+const VISTAS: { id: Visao; nome: string; icone: NomeIcone }[] = [{ id: 'grade', nome: 'Capas', icone: 'grade' }, { id: 'lista', nome: 'Lista', icone: 'lista' }, { id: 'prateleira', nome: 'Estante', icone: 'livros' }];
+
 export function Biblioteca() {
   const { livros, ajustes } = useEstado(), { consulta } = useRota();
   const st = (consulta.get('s') ?? '') as StatusLivro | '', fav = consulta.get('fav') === '1', gen = consulta.get('g') ?? '';
@@ -22,6 +24,10 @@ export function Biblioteca() {
   const por = (p: Record<string, string>) => { const n = new URLSearchParams(rotaAtual().consulta); for (const [k, v] of Object.entries(p)) if (v) n.set(k, v); else n.delete(k); const s = n.toString(); trocar('/biblioteca' + (s ? '?' + s : '')); };
   useEffect(() => { if (busca) por({ busca: '' }); }, []);
   useEffect(() => { const t = setTimeout(() => { const r = rotaAtual(); if (r.caminho === '/biblioteca' && (r.consulta.get('q') ?? '') !== q) por({ q }); }, 350); return () => clearTimeout(t); }, [q]);
+
+  // os três modos tomam o lugar dos botões do topo; escolher ou tocar fora traz os botões de volta
+  const [vendo, setVendo] = useState(false), vistas = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!vendo) return; const f = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !vistas.current?.contains(e.target as Node)) setVendo(false); }; document.addEventListener('pointerdown', f); document.addEventListener('keydown', f); return () => { document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', f); }; }, [vendo]);
 
   const lista = useMemo(() => {
     const termos = plano(dq).split(/\s+/).filter(Boolean);
@@ -35,9 +41,9 @@ export function Biblioteca() {
 
   if (!livros.length) return <main className="pagina"><h1 className="titulo-pagina">Biblioteca</h1><div className="nada">{ajustes.mascote ? <Corvo tam={180} /> : <Selo />}<h2>Estantes vazias</h2><button className="botao cor" onClick={() => ir('/explorar')}>Explorar livros</button><button className="botao texto" onClick={() => ir('/adicionar')}>Adicionar livro</button></div></main>;
   return (
-    <main className="pagina biblioteca"><Cabeca titulo="Biblioteca" busca={{ rotulo: 'Buscar na biblioteca', valor: q, mudar: setQ, aberta: busca }}><button className={`solto${filtros ? ' aceso' : ''}`} onClick={() => abrirFolha('filtros')} aria-label={filtros ? `Filtros, ${filtros} ativos` : 'Filtros e ordem'}><Icone n="filtro" />{filtros > 0 && <i className="bolinha">{filtros}</i>}</button><button className="solto" aria-label="Adicionar livro" onClick={() => ir('/adicionar')}><Icone n="mais" /></button></Cabeca>
-      <div className="barra-lista"><Abas className="pilulas" rotulo="Status" valor={st} mudar={(s) => por({ s })} opcoes={FILTROS} />
-        <div className="vistas" role="radiogroup" aria-label="Exibição">{([['grade', 'Capas'], ['lista', 'Lista'], ['prateleira', 'Estante']] as const).map(([v, n]) => <button key={v} role="radio" aria-checked={ajustes.visao === v} aria-label={n} onClick={() => ajustar({ visao: v })}><Icone n={v === 'prateleira' ? 'livros' : v} t={21} /></button>)}</div></div>
+    <main className="pagina biblioteca"><Cabeca titulo="Biblioteca" antes={<button className="solto" aria-label={`Exibição: ${VISTAS.find((v) => v.id === ajustes.visao)!.nome}`} onClick={() => setVendo(true)}><Icone n={VISTAS.find((v) => v.id === ajustes.visao)!.icone} /></button>}
+      troca={vendo && <div className="vistas" ref={vistas} role="radiogroup" aria-label="Exibição">{VISTAS.map((v) => <button key={v.id} role="radio" aria-checked={ajustes.visao === v.id} aria-label={v.nome} onClick={() => { void ajustar({ visao: v.id }); setVendo(false); }}><Icone n={v.icone} t={21} /></button>)}</div>} busca={{ rotulo: 'Buscar na biblioteca', valor: q, mudar: setQ, aberta: busca }}><button className={`solto${filtros ? ' aceso' : ''}`} onClick={() => abrirFolha('filtros')} aria-label={filtros ? `Filtros, ${filtros} ativos` : 'Filtros e ordem'}><Icone n="filtro" />{filtros > 0 && <i className="bolinha">{filtros}</i>}</button><button className="solto" aria-label="Adicionar livro" onClick={() => ir('/adicionar')}><Icone n="mais" /></button></Cabeca>
+      <div className="barra-lista"><Abas className="pilulas" rotulo="Status" valor={st} mudar={(s) => por({ s })} opcoes={FILTROS} /></div>
       {lista.length > 0 && lista.length < livros.length && <small className="contagem" role="status">{lista.length} de {livros.length}</small>}
       {!lista.length ? <div className="nada"><h2>Nada encontrado</h2><button className="botao vidro" onClick={() => { setQ(''); trocar('/biblioteca'); }}>Limpar filtros</button></div>
         : ajustes.visao === 'grade' ? <div className="grade">{lista.map((l) => <button key={l.id} className="item-capa" aria-label={`${l.titulo}${l.autor ? `, ${l.autor}` : ''}`} onClick={() => abrir(l)}><span className="com-selo"><Capa livro={l} />{l.favorito && <i className="selo"><Icone n="coracao" t={12} cheio /></i>}{l.status === 'lendo' && l.paginas && <Barra livro={l} />}</span><span className="placa"><b>{l.titulo}</b><Icone n="seta" t={14} /></span></button>)}</div>

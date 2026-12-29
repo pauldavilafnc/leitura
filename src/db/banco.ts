@@ -20,9 +20,10 @@ const MIGRACOES: ((db: IDBDatabase, tx: IDBTransaction) => void)[] = [
     db.createObjectStore('notas', { keyPath: 'id' });
     db.createObjectStore('lembretes', { keyPath: 'id' });
   },
+  (db) => { db.createObjectStore('fotos', { keyPath: 'id' }); }, // imagens das notas
 ];
-export type Loja = 'chaves' | 'livros' | 'capas' | 'sessoes' | 'arquivos' | 'leituras' | 'marcas' | 'notas' | 'lembretes';
-export const LOJAS: Loja[] = ['chaves', 'livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas', 'notas', 'lembretes'];
+export type Loja = 'chaves' | 'livros' | 'capas' | 'sessoes' | 'arquivos' | 'leituras' | 'marcas' | 'notas' | 'lembretes' | 'fotos';
+export const LOJAS: Loja[] = ['chaves', 'livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas', 'notas', 'lembretes', 'fotos'];
 
 let conexao: Promise<IDBDatabase> | null = null;
 

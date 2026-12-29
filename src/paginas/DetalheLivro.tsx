@@ -11,6 +11,7 @@ import { noFim } from '../componentes/Progresso';
 import { Importar } from '../componentes/Importar';
 import { Mostrador } from '../componentes/Tinteiro';
 import { iniciar, useCronometro } from '../servicos/cronometro';
+import { textoLimpo } from '../servicos/textoNota';
 import { Selo } from '../componentes/Ornamentos';
 
 export function DetalheLivro({ id }: { id: string }) {
@@ -34,7 +35,7 @@ export function DetalheLivro({ id }: { id: string }) {
       <Prazo livro={l} />
       <section className="cartao gavetas">
         <Mais titulo="Detalhes">{fatos.length + ficha.length > 0 && <dl>{[...fatos, ...ficha].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}{l.descricao && <p className="corrido">{l.descricao}</p>}{l.observacoes && <p className="corrido">{l.observacoes}</p>}</Mais>
-        {dele.length > 0 ? <Mais titulo="Notas" aberto><ul className="lista-marcas">{dele.map((n) => <li key={n.id}><button onClick={() => ir(`/nota/${n.id}`)}><b>{n.titulo || n.texto.slice(0, 60)}</b></button></li>)}</ul><button className="botao texto" onClick={() => ir(`/nota/${novoId()}?livro=${id}`)}><Icone n="mais" t={18} />Nova nota</button></Mais> : <button className="linha" onClick={() => ir(`/nota/${novoId()}?livro=${id}`)}><span className="linha-texto"><b>Nova nota</b></span><Icone n="mais" t={18} /></button>}
+        {dele.length > 0 ? <Mais titulo="Notas" aberto><ul className="lista-marcas">{dele.map((n) => <li key={n.id}><button onClick={() => ir(`/nota/${n.id}`)}><b>{n.titulo || textoLimpo(n.texto).slice(0, 60) || 'Foto'}</b></button></li>)}</ul><button className="botao texto" onClick={() => ir(`/nota/${novoId()}?livro=${id}`)}><Icone n="mais" t={18} />Nova nota</button></Mais> : <button className="linha" onClick={() => ir(`/nota/${novoId()}?livro=${id}`)}><span className="linha-texto"><b>Nova nota</b></span><Icone n="mais" t={18} /></button>}
         {trechos.length > 0 && <Mais titulo="Trechos e marcas"><ul className="lista-marcas">{trechos.slice(0, 60).map((m) => <li key={m.id}><button onClick={() => ir(`/ler/${id}?m=${m.id}`)}><span className={`trecho tinta-${m.tipo === 'destaque' ? m.cor : 'nada'}`}>{m.texto || 'Página marcada'}</span>{m.nota && <span>{m.nota}</span>}<small>Página {num(m.pagina)}{m.favorito && ', favorita'}</small></button></li>)}</ul></Mais>}
         {minhas.length > 0 && <Mais titulo="Histórico"><div className="historico"><ol>{minhas.slice(0, 40).map((s) => <li key={s.id}><time>{diaBonito(s.dia)}</time><span>{s.de} até {s.ate}{s.minutos > 0 && <small>{tempoBonito(s.minutos)}</small>}</span><b>{s.ate >= s.de ? `+${s.ate - s.de}` : `−${s.de - s.ate}`}</b></li>)}</ol><button className="botao texto" onClick={() => abrirFolha('desfazer')}><Icone n="desfazer" t={18} />Desfazer última</button></div></Mais>}
       </section>

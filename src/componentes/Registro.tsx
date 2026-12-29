@@ -18,11 +18,11 @@ export function BotaoRegistro() {
 }
 const VISTO = 'convite-dia', jaVi = () => { try { return localStorage.getItem(VISTO) === hoje(); } catch { return false; } }, vi = () => { try { localStorage.setItem(VISTO, hoje()); } catch { /* aparece de novo */ } };
 /**
- * Faixa no alto da tela. Convida a registrar uma vez por dia, quando a pessoa sai do livro ou anota a leitura de um livro de papel,
+ * Faixa acima da barra de navegação. Convida a registrar uma vez por dia, quando a pessoa sai do livro ou anota a leitura de um livro de papel,
  * e comemora o registro feito de qualquer lugar. Some sozinha e não bloqueia nada.
  */
 export function FaixaRegistro() {
-  const rota = useRota(), { sessoes, jornada } = useEstado(), r = useRegistro(), [fase, setFase] = useState<'' | 'convite' | 'feito'>(''), t = useRef(0), pode = r.falta.includes(r.dia) && !rota.folha;
+  const rota = useRota(), { sessoes, jornada } = useEstado(), r = useRegistro(), [fase, setFase] = useState<'' | 'convite' | 'feito'>(''), t = useRef(0), pode = r.falta.includes(r.dia) && !rota.folha && ['', 'biblioteca', 'livro', 'desafios', 'lembretes', 'notas', 'explorar', 'estatisticas'].includes(rota.partes[0] ?? '');
   const fechar = (ms: number) => { clearTimeout(t.current); t.current = window.setTimeout(() => setFase(''), ms); };
   useEffect(() => { if (!pode || fase || jaVi()) return; const a = setTimeout(() => { if (document.querySelector('dialog[open]')) return; vi(); setFase('convite'); fechar(12_000); }, 900); return () => clearTimeout(a); }, [pode, rota.caminho, fase]);
   useEffect(() => { const f = () => { vi(); setFase('feito'); fechar(5200); }; addEventListener('dia-registrado', f); return () => { removeEventListener('dia-registrado', f); clearTimeout(t.current); }; }, []);

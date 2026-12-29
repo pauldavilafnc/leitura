@@ -5,14 +5,14 @@ export interface Corte { zoom: number; x: number; y: number } // x,y: centro do 
 const paraBlob = (c: HTMLCanvasElement, q: number) =>
   new Promise<Blob>((ok, falha) => c.toBlob((b) => (b ? ok(b) : falha(new Error('Não foi possível gerar a imagem.'))), 'image/jpeg', q));
 
-async function medir(blob: Blob): Promise<{ l: number; a: number }> {
+export async function medir(blob: Blob): Promise<{ l: number; a: number }> {
   const url = URL.createObjectURL(blob);
   try { const i = new Image(); i.src = url; await i.decode(); return { l: i.naturalWidth, a: i.naturalHeight }; }
   finally { URL.revokeObjectURL(url); }
 }
 /** Valida e reduz a foto antes de editar, para não estourar a memória com imagens de 50 MP. */
-export async function prepararImagem(arquivo: Blob, maximo = 1400): Promise<Blob> {
-  if (!/^image\/(jpe?g|png)$/.test(arquivo.type)) throw new Error('Escolha uma imagem JPG, JPEG ou PNG.');
+export async function prepararImagem(arquivo: Blob, maximo = 1400, qualquer = false): Promise<Blob> {
+  if (qualquer ? !/^image\//.test(arquivo.type) : !/^image\/(jpe?g|png)$/.test(arquivo.type)) throw new Error('Escolha uma imagem JPG, JPEG ou PNG.');
   let m: { l: number; a: number };
   try { m = await medir(arquivo); } catch { throw new Error('Essa imagem não abriu. O arquivo pode estar corrompido.'); }
   const k = Math.min(1, maximo / Math.max(m.l, m.a));

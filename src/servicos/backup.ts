@@ -1,5 +1,5 @@
-import type { Ajustes, Capa, Desafio, ItemDesafio, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
-import { AJUSTES_PADRAO, SECOES_INICIO, STATUS, TIPOS_AVISO, TIPOS_NOTA } from '../tipos/modelos';
+import type { Ajustes, Capa, Desafio, Foto, FotoNota, ItemDesafio, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
+import { AJUSTES_PADRAO, SECOES_INICIO, FUNDOS_NOTA, STATUS, TIPOS_AVISO, TIPOS_NOTA } from '../tipos/modelos';
 import { CORES } from '../temas/cores';
 import { CONFIG } from '../config';
 import { ler, lerTodos } from '../db/banco';
@@ -20,21 +20,24 @@ export interface Backup {
   perfil: { nome: string; foto: string | null; criadoEm: number } | null;
   ajustes: Ajustes; livros: Livro[]; sessoes: Sessao[]; capas: Record<string, CapaTexto>;
   marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; conquistas: Guardadas; jornada: Jornada;
+  /** Imagens das notas. */ fotos?: Record<string, { cheia: string; mini: string }>;
   /** Só a lista. Os arquivos em si vão no pacote ZIP, na pasta arquivos/. */
   arquivos: { id: string; formato: Formato; nome: string; tamanho: number }[];
 }
-export interface BackupLido { perfil: Perfil | null; ajustes: Ajustes; livros: Livro[]; sessoes: Sessao[]; capas: Capa[]; marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; conquistas: Guardadas; jornada: Jornada; arquivos: ArquivoLivro[]; criadoEm: Date | null }
+export interface BackupLido { perfil: Perfil | null; ajustes: Ajustes; livros: Livro[]; sessoes: Sessao[]; capas: Capa[]; marcas: Marca[]; leituras: Leitura[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; conquistas: Guardadas; jornada: Jornada; fotos: Foto[]; arquivos: ArquivoLivro[]; criadoEm: Date | null }
 
 export async function gerarBackup(perfil: Perfil | null, ajustes: Ajustes, livros: Livro[], sessoes: Sessao[], marcas: Marca[]): Promise<Blob> {
   const capas: Backup['capas'] = {};
   for (const c of await lerTodos<Capa>('capas'))
     capas[c.id] = { cheia: await paraDataUrl(c.cheia), mini: await paraDataUrl(c.mini), original: await paraDataUrl(c.original) };
+  const fotos: NonNullable<Backup['fotos']> = {}, usadas = new Set((await lerTodos<Nota>('notas')).flatMap((n) => n.fotos?.map((f) => f.id) ?? []));
+  for (const f of await lerTodos<Foto>('fotos')) if (usadas.has(f.id)) fotos[f.id] = { cheia: await paraDataUrl(f.cheia), mini: await paraDataUrl(f.mini) };
   const b: Backup = {
     formato: FORMATO, versao: VERSAO, criadoEm: new Date().toISOString(), app: `${CONFIG.nome} ${CONFIG.versao}`,
     perfil: perfil && { nome: perfil.nome, criadoEm: perfil.criadoEm, foto: perfil.foto ? await paraDataUrl(perfil.foto) : null },
     ajustes, livros, sessoes, capas, marcas, leituras: await lerTodos<Leitura>('leituras'), notas: await lerTodos<Nota>('notas'), lembretes: await lerTodos<Lembrete>('lembretes'),
     desafios: (await ler<Desafio[]>('chaves', 'desafios')) ?? [], conquistas: (await ler<Guardadas>('chaves', 'conquistas')) ?? {}, jornada: (await ler<Jornada>('chaves', 'jornada')) ?? { semanas: [], visto: 0 },
-    arquivos: livros.flatMap((l) => (l.arquivo ? [{ id: l.id, ...l.arquivo }] : [])),
+    fotos, arquivos: livros.flatMap((l) => (l.arquivo ? [{ id: l.id, ...l.arquivo }] : [])),
   };
   return new Blob([JSON.stringify(b)], { type: 'application/json' });
 }
@@ -110,9 +113,11 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
   }] : []));
   const leituras = lista(d.leituras).flatMap((x): Leitura[] => (idOk(x.id) && ids.has(x.id) && obj(x.lugar) ? [{ id: x.id, lugar: { s: int(x.lugar.s, 0, 1e6, 0), c: int(x.lugar.c, 0, 1e9, 0) }, prefs: obj(x.prefs) ? arrumarPrefs(x.prefs) : null, quando: int(x.quando, 0, 9e15, 0) }] : []));
 
+  const fotos: Foto[] = []; if (obj(d.fotos)) for (const [id, f] of Object.entries(d.fotos)) if (idOk(id) && obj(f)) try { fotos.push({ id, cheia: deDataUrl(txt(f.cheia, Infinity)), mini: deDataUrl(txt(f.mini, Infinity)) }); } catch { /* foto estragada: a nota entra sem ela */ }
+  const temFoto = new Set(fotos.map((f) => f.id)), fotosDe = (v: unknown): FotoNota[] => lista(v).flatMap((f) => (idOk(f.id) && temFoto.has(f.id) ? [{ id: f.id, l: int(f.l, 1, 20000, 1), a: int(f.a, 1, 20000, 1) }] : [])).slice(0, 30);
   const notas = lista(d.notas).flatMap((n): Nota[] => (idOk(n.id) ? [{
     id: n.id, tipo: um(n.tipo, TIPOS_NOTA.map((t) => t.id), 'nota'), titulo: txt(n.titulo, 300), texto: txt(n.texto, 200000), livroId: idOk(n.livroId) && ids.has(n.livroId) ? n.livroId : null, pagina: int(n.pagina, 0, 99999, 0) || null,
-    tags: Array.isArray(n.tags) ? n.tags.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.slice(0, 40)).slice(0, 30) : [], favorito: n.favorito === true, ...(n.fixada === true ? { fixada: true } : {}), dia: diaOk(n.dia) ?? diaDe(new Date()), criadoEm: int(n.criadoEm, 0, 9e15, agora), atualizadoEm: int(n.atualizadoEm, 0, 9e15, agora),
+    tags: Array.isArray(n.tags) ? n.tags.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.slice(0, 40)).slice(0, 30) : [], favorito: n.favorito === true, ...(n.fixada === true ? { fixada: true } : {}), ...(fotosDe(n.fotos).length ? { fotos: fotosDe(n.fotos) } : {}), ...(FUNDOS_NOTA.some((f) => f.id === n.fundo) ? { fundo: um(n.fundo, FUNDOS_NOTA.map((f) => f.id), 'branco') } : {}), dia: diaOk(n.dia) ?? diaDe(new Date()), criadoEm: int(n.criadoEm, 0, 9e15, agora), atualizadoEm: int(n.atualizadoEm, 0, 9e15, agora),
   }] : []));
   const lembretes = lista(d.lembretes).flatMap((x): Lembrete[] => (idOk(x.id) && /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(x.hora)) ? [{ id: x.id, titulo: txt(x.titulo, 80), hora: txt(x.hora), dias: Array.isArray(x.dias) ? [...new Set(x.dias.filter((n): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 7))].sort() : [], ativo: x.ativo !== false, avisadoEm: diaOk(x.avisadoEm), criadoEm: int(x.criadoEm, 0, 9e15, agora) }] : []));
 
@@ -141,7 +146,7 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
     if (typeof d.perfil.foto === 'string') try { foto = deDataUrl(d.perfil.foto); } catch { foto = null; }
     perfil = { nome: txt(d.perfil.nome, 40), foto, criadoEm: int(d.perfil.criadoEm, 0, 9e15, agora) };
   }
-  return { perfil, ajustes, livros, sessoes, capas, marcas, leituras, notas, lembretes, desafios, conquistas, jornada, arquivos: [], criadoEm: typeof d.criadoEm === 'string' && !Number.isNaN(Date.parse(d.criadoEm)) ? new Date(d.criadoEm) : null };
+  return { perfil, ajustes, livros, sessoes, capas, marcas, leituras, notas, lembretes, desafios, conquistas, jornada, fotos, arquivos: [], criadoEm: typeof d.criadoEm === 'string' && !Number.isNaN(Date.parse(d.criadoEm)) ? new Date(d.criadoEm) : null };
 }
 
 /** Junta sem apagar: livro repetido fica com a versão alterada por último. */
