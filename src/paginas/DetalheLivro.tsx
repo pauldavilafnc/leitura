@@ -4,7 +4,7 @@ import { STATUS, nomeStatus } from '../tipos/modelos';
 import { paginasRestantes, porcentagem, ritmoDoLivro, textoPorcentagem } from '../servicos/calculos';
 import { diaBonito, num, tempoBonito } from '../servicos/datas';
 import { Confirmar, Estrelas, Folha, Mais, Topo } from '../componentes/Pecas';
-import { Livro3D } from '../componentes/Livro3D';
+import { CapaViva } from '../componentes/LivroAberto';
 import { Icone } from '../componentes/Icone';
 import { Prazo } from '../componentes/Prazo';
 import { Importar } from '../componentes/Importar';
@@ -28,7 +28,7 @@ export function DetalheLivro({ id }: { id: string }) {
   const dele = notas.filter((n) => n.livroId === id).sort((a, b) => b.atualizadoEm - a.atualizadoEm), trechos = marcas.filter((m) => m.livroId === id).sort((a, b) => a.s - b.s || a.c - b.c);
   return (
     <main className="pagina detalhe"><Topo titulo="" reserva="/biblioteca"><button className={`redondo${l.favorito ? ' aceso' : ''}`} aria-pressed={l.favorito} aria-label="Favorito" onClick={() => void tentar(() => mudarLivro(id, { favorito: !l.favorito }))}><Icone n="coracao" cheio={l.favorito} /></button><button className="redondo" onClick={() => ir(`/editar/${id}`)} aria-label="Editar"><Icone n="lapis" /></button></Topo>
-      <section className="detalhe-topo"><Livro3D livro={l} /><h1>{l.titulo}</h1>{l.autor && <p>{l.autor}</p>}<Estrelas valor={l.avaliacao} mudar={(avaliacao) => void tentar(() => mudarLivro(id, { avaliacao }))} /><button className="botao vidro status" data-status={l.status} onClick={() => abrirFolha('status')}>{nomeStatus(l.status)}<Icone n="abaixo" t={18} /></button></section>
+      <section className="detalhe-topo"><CapaViva key={id} livro={l} /><h1>{l.titulo}</h1>{l.autor && <p>{l.autor}</p>}<Estrelas valor={l.avaliacao} mudar={(avaliacao) => void tentar(() => mudarLivro(id, { avaliacao }))} /><button className="botao vidro status" data-status={l.status} onClick={() => abrirFolha('status')}>{nomeStatus(l.status)}<Icone n="abaixo" t={18} /></button></section>
       <section className="progresso"><Mostrador valor={porcentagem(l) ?? 0} texto={l.paginas ? textoPorcentagem(l) : num(l.paginaAtual)} sub={l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : 'página atual'} /><div className="botoes-ler">{l.arquivo && <button className="botao cor" onClick={() => ir(`/ler/${id}`)}><Icone n="livro" t={20} />{l.status === 'concluido' ? 'Ler de novo' : l.paginaAtual ? 'Continuar lendo' : 'Ler agora'}</button>}<button className={`botao ${l.arquivo ? 'vidro' : 'cor'}`} onClick={() => ir(`/livro/${id}?f=progresso&livro=${id}`)}>{l.status === 'concluido' ? 'Corrigir página' : 'Registrar leitura'}</button>{l.status === 'concluido' && <button className="botao vidro" onClick={() => ir(`/livro/${id}?f=resumo&livro=${id}`)}>Resumo em imagem</button>}{!l.arquivo && <div className="lado-a-lado">{l.status !== 'concluido' && crono?.livroId !== id && <button className="botao vidro" onClick={() => iniciar(id)}><Icone n="relogio" t={18} />Cronometrar</button>}<Importar para={l} compacto pronto={() => undefined} /></div>}</div></section>
       <Prazo livro={l} />
       <section className="cartao gavetas">

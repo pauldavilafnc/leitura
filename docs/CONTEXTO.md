@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.15.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.16.0.
 
 ## Links
 
@@ -180,3 +180,9 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Conquistas:** entraram `perfeita` e `constante`; saíram `colecao` e `folga`.
 - **Plano de leitura:** o antigo desafio, em Metas (`/plano/novo`, `/plano/ID`), sem troféu. Os dados continuam em `chaves/desafios`, com o aviso próprio `plano`.
 - A seção da tela inicial continua com o id `desafio` e a rota dos troféus com `/desafios`.
+
+## 2.16: segurar a capa abre o livro
+- `componentes/LivroAberto.tsx` (`CapaViva` na página do livro). Segurar 420 ms abre `?f=sinopse`: o livro sai de cima da capa, gira 393 graus com curva de Bézier (devagar, rápido, devagar), a capa e duas folhas abrem e sobra a página. Voltar faz o caminho inverso. Teclado: Enter e Esc. Sem animações, a página aparece direto.
+- A curva é amostrada em 48 passos para o giro e a sombra de cada face andarem juntos. Só `transform` e `opacity`. O livro é montado no tamanho final e começa reduzido, para o texto ficar nítido.
+- `servicos/sinopse.ts`: sinopse da ficha (40 letras ou mais); sem ela, o começo do livro (`recortar.ts` pula ficha técnica e sumário); sem arquivo, botão para procurar nas bases do Explorar, que guarda na ficha quando é em português.
+- No espaço 3D, faces invisíveis ficam na frente e pegam o toque: só `.lv-pagina` recebe toque. Testes em `testes/sinopse.mjs`.
