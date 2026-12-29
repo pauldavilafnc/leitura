@@ -200,3 +200,6 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - O texto corre em colunas do tamanho da folha (`.lv-texto`), sem rolagem. "Continua" e "1 de 3" só aparecem com mais de uma folha, e a ponta levanta uma vez como dica. Vira com arrasto (acompanha o dedo), toque nas bordas, botões e setas do teclado.
 - No fim da última folha, `Comecar`: ebook com arquivo abre o leitor; livro de papel vira "Lendo" com a data de hoje; no catálogo, entra na biblioteca como "Lendo" ou "Quero ler".
 - Sem animações: páginas trocam direto. O som de página segue o ajuste do leitor.
+
+## 2.19: Biblioteca refinada
+`estilos/biblioteca.css`: filtros em pílulas com ícone (`Abas` com `className="pilulas"`), botões do topo em círculo com anel violeta, seletor de exibição em cápsula e placa com o nome sob cada capa (serifa Gelasio, até duas linhas). Mesmas colunas, ordem e funções. Só sombra, borda e gradiente, por causa do bug de pixels no Moto G06. No filtro, `concluido` aparece como "Lidos".

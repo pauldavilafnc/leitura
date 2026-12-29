@@ -45,7 +45,7 @@ export function Cabeca({ titulo, busca, children }: { titulo: string; busca?: { 
   return <header className="cabeca"><h1 className="titulo-pagina">{titulo}</h1>{busca && <button className="solto" aria-label={busca.rotulo} onClick={() => { foco.current = true; setAberta(true); }}><Icone n="busca" /></button>}{children}</header>;
 }
 /** Escolha em texto simples, com um traço sob o item atual. */
-export const Abas = <T extends string>({ rotulo, valor, mudar, opcoes }: { rotulo: string; valor: T; mudar: (v: T) => void; opcoes: { id: T; nome: string }[] }) => <div className="abas" role="group" aria-label={rotulo}>{opcoes.map((o) => <button key={o.id} aria-pressed={o.id === valor} onClick={() => mudar(o.id)}>{o.nome}</button>)}</div>;
+export const Abas = <T extends string>({ rotulo, valor, mudar, opcoes, className = '' }: { rotulo: string; valor: T; mudar: (v: T) => void; opcoes: { id: T; nome: string; icone?: NomeIcone }[]; className?: string }) => <div className={`abas ${className}`} role="group" aria-label={rotulo}>{opcoes.map((o) => <button key={o.id} aria-pressed={o.id === valor} onClick={() => mudar(o.id)}>{o.icone && <Icone n={o.icone} t={18} cheio={o.id === valor} />}{o.nome}</button>)}</div>;
 /** Informação secundária, guardada até alguém pedir. */
 export const Mais = ({ titulo, aberto, children }: { titulo: string; aberto?: boolean; children: ReactNode }) => <details className="mais" open={aberto}><summary>{titulo}<Icone n="abaixo" t={18} /></summary><div className="mais-corpo">{children}</div></details>;
 export function Chave({ nome, ajuda, valor, mudar }: { nome: string; ajuda?: string; valor: boolean; mudar: (v: boolean) => void }) {

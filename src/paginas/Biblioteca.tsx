@@ -7,11 +7,13 @@ import { Abas, Barra, Cabeca, Chave, Folha, Segmentos } from '../componentes/Pec
 import { Capa } from '../componentes/Capa';
 import { Selo } from '../componentes/Ornamentos';
 import { Corvo } from '../componentes/Corvo';
-import { Icone } from '../componentes/Icone';
+import { Icone, type NomeIcone } from '../componentes/Icone';
 
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const alfa = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true }).compare;
 const posStatus = (s: StatusLivro) => STATUS.findIndex((x) => x.id === s);
+
+const FILTROS: { id: StatusLivro | ''; nome: string; icone: NomeIcone }[] = [{ id: '', nome: 'Todos', icone: 'livro' }, { id: 'lendo', nome: 'Lendo', icone: 'marcador' }, { id: 'quero', nome: 'Quero ler', icone: 'relogio' }, { id: 'pausado', nome: 'Pausados', icone: 'pausa' }, { id: 'concluido', nome: 'Lidos', icone: 'ok' }, { id: 'abandonado', nome: 'Abandonados', icone: 'fechar' }];
 
 export function Biblioteca() {
   const { livros, ajustes } = useEstado(), { consulta } = useRota();
@@ -34,11 +36,11 @@ export function Biblioteca() {
   if (!livros.length) return <main className="pagina"><h1 className="titulo-pagina">Biblioteca</h1><div className="nada">{ajustes.mascote ? <Corvo tam={180} /> : <Selo />}<h2>Estantes vazias</h2><button className="botao cor" onClick={() => ir('/explorar')}>Explorar livros</button><button className="botao texto" onClick={() => ir('/adicionar')}>Adicionar livro</button></div></main>;
   return (
     <main className="pagina biblioteca"><Cabeca titulo="Biblioteca" busca={{ rotulo: 'Buscar na biblioteca', valor: q, mudar: setQ, aberta: busca }}><button className={`solto${filtros ? ' aceso' : ''}`} onClick={() => abrirFolha('filtros')} aria-label={filtros ? `Filtros, ${filtros} ativos` : 'Filtros e ordem'}><Icone n="filtro" />{filtros > 0 && <i className="bolinha">{filtros}</i>}</button><button className="solto" aria-label="Adicionar livro" onClick={() => ir('/adicionar')}><Icone n="mais" /></button></Cabeca>
-      <div className="barra-lista"><Abas rotulo="Status" valor={st} mudar={(s) => por({ s })} opcoes={[{ id: '' as const, nome: 'Todos' }, ...STATUS]} />
+      <div className="barra-lista"><Abas className="pilulas" rotulo="Status" valor={st} mudar={(s) => por({ s })} opcoes={FILTROS} />
         <div className="vistas" role="radiogroup" aria-label="Exibição">{([['grade', 'Capas'], ['lista', 'Lista'], ['prateleira', 'Estante']] as const).map(([v, n]) => <button key={v} role="radio" aria-checked={ajustes.visao === v} aria-label={n} onClick={() => ajustar({ visao: v })}><Icone n={v === 'prateleira' ? 'livros' : v} t={21} /></button>)}</div></div>
       {lista.length > 0 && lista.length < livros.length && <small className="contagem" role="status">{lista.length} de {livros.length}</small>}
       {!lista.length ? <div className="nada"><h2>Nada encontrado</h2><button className="botao vidro" onClick={() => { setQ(''); trocar('/biblioteca'); }}>Limpar filtros</button></div>
-        : ajustes.visao === 'grade' ? <div className="grade">{lista.map((l) => <button key={l.id} className="item-capa" aria-label={`${l.titulo}${l.autor ? `, ${l.autor}` : ''}`} onClick={() => abrir(l)}><span className="com-selo"><Capa livro={l} />{l.favorito && <i className="selo"><Icone n="coracao" t={12} cheio /></i>}{l.status === 'lendo' && l.paginas && <Barra livro={l} />}</span>{l.capa > 0 && <b>{l.titulo}</b>}</button>)}</div>
+        : ajustes.visao === 'grade' ? <div className="grade">{lista.map((l) => <button key={l.id} className="item-capa" aria-label={`${l.titulo}${l.autor ? `, ${l.autor}` : ''}`} onClick={() => abrir(l)}><span className="com-selo"><Capa livro={l} />{l.favorito && <i className="selo"><Icone n="coracao" t={12} cheio /></i>}{l.status === 'lendo' && l.paginas && <Barra livro={l} />}</span><span className="placa"><b>{l.titulo}</b><Icone n="seta" t={14} /></span></button>)}</div>
         : ajustes.visao === 'lista' ? <ul className="cartao lista">{lista.map((l) => <li key={l.id}><button onClick={() => abrir(l)}><Capa livro={l} /><span className="lista-texto"><b>{l.titulo}</b><small>{l.autor}</small>{l.status === 'lendo' && l.paginas && <Barra livro={l} />}</span>{l.status === 'lendo' && l.paginas && <b className="lista-fim">{textoPorcentagem(l)}</b>}{l.status === 'concluido' && <Icone n="ok" t={20} />}</button></li>)}</ul>
         : <Estante livros={lista} abrir={abrir} />}
       <Folha nome="filtros" titulo="Organizar"><div className="pilha">
