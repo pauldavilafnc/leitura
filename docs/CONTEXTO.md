@@ -224,3 +224,13 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Vitral de Bronze:** troféu de um dia, no lugar da Gota de Tinta (tipo 5 em `ferramentas/trofeus.c`). O id continua `dia`; ninguém perde o que já ganhou.
 - **Cores:** `roxo` e `grafite` ficaram; entraram `vinho`, `ouro`, `musgo` e `noite`. `COR_NOVA` leva quem usava azul, verde e vermelho. `papel` evita que o vinho clareado vire rosa.
 - **Início:** taça no topo e botão "Prêmios e conquistas" no cartão da semana, os dois para `/desafios`.
+
+## 2.23: música no leitor, índice, corvo que recita e telas com seta
+- **Leitor:** "Música" (`PainelSom.tsx`: música, volume e som ao virar) fica na barra de baixo; "Ouvir" subiu para o lado da lupa. `Sumario.tsx` é o índice: cartão "Você está em", partes que abrem e fecham (abertas de cara até 16 itens) e ponto de lido, atual ou por ler.
+- **Assistente:** `limparResposta` e `semItalico` (`ia.ts`) tiram itálico, crases e asteriscos soltos e mantêm o negrito. `limparNotasDaIA` corrige na abertura as notas "IA: " antigas. A nota guarda a página do trecho.
+- **Corvo:** um toque e `CorvoFalante` mostra uma frase de `dados/frases.ts` (só autores em domínio público, com tradução nossa; conferir a obra antes de pôr outra). Zanga com 7 toques rápidos.
+- **Jogo:** capa em pixels sem o mascote. A partida é uma entrada a mais no histórico (`corvo-jogo`), então X e Voltar perguntam antes de sair.
+- **Navegação:** Metas (`/lembretes`) e Troféus (`/desafios`) escondem a barra (`sem-barra`) e usam a seta do `Topo`. O convite para registrar o dia só aparece no Início, na Biblioteca e no livro.
+- **Explorar:** só a `.agulha` da bússola gira.
+- **Estatísticas:** Semana, Mês e Ano são os do calendário atual, mais Tudo. `servicos/calor.ts`: cinco cores fixas, iguais em todos os temas; amarelo é a meta batida.
+- **Perfil:** `dados/avatares.ts` são desenhos próprios, gravados como foto comum. Boas-vindas com quatro telas.

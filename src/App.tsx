@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { avisar, conferirConquistas, mudarMetas, novoId, pegar, useEstado, tentar, virarDia } from './estado/loja';
+import { avisar, conferirConquistas, mudarMetas, novoId, pegar, useEstado, tentar, virarDia, limparNotasDaIA } from './estado/loja';
 import { fecharFolha, ir, trocar, useRota, rotaAtual } from './nav/rota';
 import { SECOES } from './nav/secoes';
 import { encher } from './servicos/carga';
@@ -75,6 +75,7 @@ export function App() {
   const novidades = useRef<string[]>([]), lendo = a === 'ler', contar = useRef(() => undefined as void); contar.current = () => { if (lendo || !novidades.current.length) return; for (const x of novidades.current.splice(0).slice(-2)) avisar(x, 'ok', { nome: 'Ver', fazer: () => ir('/desafios?aba=conquistas') }); };
   useEffect(() => { if (!dentro) return; const t = setTimeout(() => void conferirConquistas().then((n) => { novidades.current.push(...n); contar.current(); }, (x) => console.error(x)), 250); return () => clearTimeout(t); }, [dentro, e.livros, e.sessoes, e.marcas, e.notas, e.jornada.registro, e.ajustes.corvoRecorde]);
   useEffect(() => contar.current(), [lendo]);
+  useEffect(() => { if (dentro) void limparNotasDaIA().catch((x) => console.error(x)); }, [dentro]);
   const recebendo = useRecebido(dentro), botaoIA = useBotaoIA(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
   useEffect(() => (livre ? vigiarCopias() : undefined), [livre]);
   const olha = dentro && a !== 'ler' && podeVigiar(); useEffect(() => (olha ? vigiarPasta() : undefined), [olha]);
@@ -90,7 +91,7 @@ export function App() {
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Recebendo texto={recebendo} /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
-    <Fundo><div className={`casca${rota.caminho.startsWith('/ajustes') ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
+    <Fundo><div className={`casca${['ajustes', 'desafios', 'lembretes'].includes(a) ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
       {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'explorar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
       <FaixaCronometro />{botaoIA && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'lembretes', 'desafios'].includes(a)) && <BotaoIA />}<FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaNovos /><FolhaMeta />{!rota.folha && !e.ajustes.novato && <Entrega />}{!e.ajustes.novato && <FaixaRegistro />}<Recebendo texto={recebendo} /><Avisos /></Fundo>);

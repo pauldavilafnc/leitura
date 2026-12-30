@@ -27,7 +27,7 @@ export function FaixaRegistro() {
   useEffect(() => { if (!pode || fase || jaVi()) return; const a = setTimeout(() => { if (document.querySelector('dialog[open]')) return; vi(); setFase('convite'); fechar(12_000); }, 900); return () => clearTimeout(a); }, [pode, rota.caminho, fase]);
   useEffect(() => { const f = () => { vi(); setFase('feito'); fechar(5200); }; addEventListener('dia-registrado', f); return () => { removeEventListener('dia-registrado', f); clearTimeout(t.current); }; }, []);
   useEffect(() => { if (fase === 'convite' && !r.falta.length) setFase(''); }, [r.falta.length]);
-  if (!fase) return null; const feito = fase === 'feito';
+  if (!fase || (fase === 'convite' && !pode)) return null; const feito = fase === 'feito';
   const s = contarSemanas(diasContados(sessoes, jornada.registro), jornada.semanas, r.dia), w = s.atual && ritmoDaSemana(s.atual, r.dia), p = proximo(s.semanas, s.atual, r.dia);
   const frase = !feito ? 'Registre e ganhe o vitral de hoje.' : w && w.falta > 0 && w.possivel ? `${w.falta === 1 ? 'Falta 1 dia' : `Faltam ${w.falta} dias`} para esta semana valer.` : `${p.faltam === 1 ? 'Falta 1 semana' : `Faltam ${p.faltam} semanas`} para ${p.t.artigo} ${p.t.trofeu}.`;
   return <aside className={`faixa-dia${feito ? ' acesa' : ''}`} role={feito ? 'status' : 'region'} aria-label="Registro do dia">

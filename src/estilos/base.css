@@ -75,3 +75,5 @@ button:disabled { cursor: default; } small { font-size: 13px; color: var(--tinta
 }
 /* fundo simples: só cor, sem cenário nem desfoque, para aparelhos fracos */
 :root[data-fundo=simples] { --desfoque: none; --desfoque-cartao: none; } :root[data-fundo=simples] .fundo { background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 13%, var(--fundo)), var(--fundo) 46%); }
+
+.solido .agulha { transform-box: view-box; transform-origin: 50% 50%; }

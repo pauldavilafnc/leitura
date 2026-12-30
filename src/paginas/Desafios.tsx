@@ -8,7 +8,7 @@ import { chaveDe, CONQUISTAS, medidas, nivelDe, type Conquista } from '../servic
 import { contarSemanas, diasContados, ganhoEm, PRECISA, proximo, ritmoDaSemana, TROFEUS_SEMANAS, trofeuDe, vezes, type Atual } from '../servicos/jornada';
 import type { Dia } from '../tipos/modelos';
 import { mandarTrofeu } from '../componentes/Entrega';
-import { Abas, Cabeca, Folha } from '../componentes/Pecas';
+import { Abas, Topo, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Trofeu } from '../componentes/Trofeu';
 import { BotaoRegistro, useRegistro } from '../componentes/Registro';
@@ -46,7 +46,7 @@ export function Desafios() {
   const por = (v: string) => { const n = new URLSearchParams(rotaAtual().consulta); if (v === 'conquistas') n.set('aba', v); else n.delete('aba'); const s = n.toString(); trocar('/desafios' + (s ? '?' + s : '')); };
   const m = medidas({ ...e, semanas: feitas, registro: jornada.registro }), visiveis = CONQUISTAS.filter((c) => !c.secreta || nivelDe(c, conquistas)), tenho = visiveis.filter((c) => nivelDe(c, conquistas)).length, deDia = tipo === 'dia', t = trofeuDe(deDia ? 'semana' : tipo), n = deDia ? gotas : vezes(tipo, feitas.length), quando = deDia ? jornada.registro?.dias.at(-1) : ganhoEm(tipo, feitas); const noAno = feitas.length % 52;
   const parteDe = (x: { semanas: number }) => Math.min(1, (p.parte * p.t.semanas) / x.semanas);
-  return <main className="pagina desafios"><Cabeca titulo="Troféus"><button className="solto" aria-label="Como funciona" onClick={() => abrirFolha('como')}><Icone n="info" /></button></Cabeca>
+  return <main className="pagina desafios"><Topo titulo="Troféus"><button className="solto" aria-label="Como funciona" onClick={() => abrirFolha('como')}><Icone n="info" /></button></Topo>
     <Abas rotulo="Seção" valor={aba} mudar={por} opcoes={[{ id: 'trofeus', nome: 'Troféus' }, { id: 'conquistas', nome: 'Conquistas' }]} />
     {aba === 'trofeus' ? <>
       <section className="proximo-trofeu"><span className="palco-trofeu"><Trofeu tipo={p.t.id} parte={p.parte} tam={188} brilho /></span><h2>{p.t.trofeu}</h2><p><b>{num(p.feitas)}</b> de {semanas(p.t.semanas)}</p><small>Sem pular semana, chega até {emQueDia(p.ate, dia).replace(/^(em|no|na) /, '')}</small></section>

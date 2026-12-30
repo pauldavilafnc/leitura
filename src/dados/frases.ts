@@ -1,0 +1,38 @@
+/**
+ * O que o corvo recita na tela inicial. Só obras em domínio público. As estrangeiras foram vertidas aqui mesmo a partir do original,
+ * para não usar a tradução de ninguém; as brasileiras e portuguesas estão como os autores escreveram.
+ */
+export interface Frase { t: string; a: string; o: string }
+export const FRASES: Frase[] = [
+  { t: 'Num lugar da Mancha, de cujo nome não quero lembrar-me…', a: 'Miguel de Cervantes', o: 'Dom Quixote' },
+  { t: 'A liberdade, Sancho, é um dos mais preciosos dons que aos homens deram os céus.', a: 'Miguel de Cervantes', o: 'Dom Quixote' },
+  { t: 'Eu sei quem sou.', a: 'Miguel de Cervantes', o: 'Dom Quixote' },
+  { t: 'Todas as famílias felizes se parecem; cada família infeliz é infeliz à sua maneira.', a: 'Liev Tolstói', o: 'Anna Kariênina' },
+  { t: 'Não há guerreiros mais fortes do que estes dois: a paciência e o tempo.', a: 'Liev Tolstói', o: 'Guerra e Paz' },
+  { t: 'Certa manhã, ao despertar de sonhos inquietos, Gregor Samsa viu-se transformado em um inseto monstruoso.', a: 'Franz Kafka', o: 'A Metamorfose' },
+  { t: 'Alguém devia ter caluniado Josef K., pois certa manhã, sem ter feito mal algum, ele foi preso.', a: 'Franz Kafka', o: 'O Processo' },
+  { t: 'Ser ou não ser, eis a questão.', a: 'William Shakespeare', o: 'Hamlet' },
+  { t: 'Há mais coisas no céu e na terra, Horácio, do que sonha a tua filosofia.', a: 'William Shakespeare', o: 'Hamlet' },
+  { t: 'Somos feitos da mesma matéria que os sonhos.', a: 'William Shakespeare', o: 'A Tempestade' },
+  { t: 'O inferno está vazio, e todos os demônios estão aqui.', a: 'William Shakespeare', o: 'A Tempestade' },
+  { t: 'Não tive filhos, não transmiti a nenhuma criatura o legado da nossa miséria.', a: 'Machado de Assis', o: 'Memórias Póstumas de Brás Cubas' },
+  { t: 'Marcela amou-me durante quinze meses e onze contos de réis; nada menos.', a: 'Machado de Assis', o: 'Memórias Póstumas de Brás Cubas' },
+  { t: 'Olhos de cigana oblíqua e dissimulada.', a: 'Machado de Assis', o: 'Dom Casmurro' },
+  { t: 'Ao vencedor, as batatas!', a: 'Machado de Assis', o: 'Quincas Borba' },
+  { t: 'A ciência é o meu emprego único; Itaguaí é o meu universo.', a: 'Machado de Assis', o: 'O Alienista' },
+  { t: 'Disse o corvo: “Nunca mais”.', a: 'Edgar Allan Poe', o: 'O Corvo' },
+  { t: 'Deixai toda esperança, vós que entrais.', a: 'Dante Alighieri', o: 'A Divina Comédia' },
+  { t: 'Amor é fogo que arde sem se ver.', a: 'Luís de Camões', o: 'Sonetos' },
+  { t: 'Mudam-se os tempos, mudam-se as vontades.', a: 'Luís de Camões', o: 'Sonetos' },
+  { t: 'Iracema, a virgem dos lábios de mel, que tinha os cabelos mais negros que a asa da graúna.', a: 'José de Alencar', o: 'Iracema' },
+  { t: 'Seja do que for que as almas são feitas, a dele e a minha são iguais.', a: 'Emily Brontë', o: 'O Morro dos Ventos Uivantes' },
+  { t: 'Declaro que, no fim das contas, não há prazer como a leitura!', a: 'Jane Austen', o: 'Orgulho e Preconceito' },
+  { t: 'Cuidado, pois não tenho medo e, por isso, sou poderoso.', a: 'Mary Shelley', o: 'Frankenstein' },
+  { t: 'Escute-os, os filhos da noite. Que música eles fazem!', a: 'Bram Stoker', o: 'Drácula' },
+  { t: 'O único jeito de se livrar de uma tentação é ceder a ela.', a: 'Oscar Wilde', o: 'O Retrato de Dorian Gray' },
+  { t: 'Foi o melhor dos tempos, foi o pior dos tempos.', a: 'Charles Dickens', o: 'Um Conto de Duas Cidades' },
+  { t: 'Chamem-me Ismael.', a: 'Herman Melville', o: 'Moby Dick' },
+  { t: 'Morrer não é nada; terrível é não viver.', a: 'Victor Hugo', o: 'Os Miseráveis' },
+  { t: 'Toda a sabedoria humana está nestas duas palavras: esperar e ter esperança.', a: 'Alexandre Dumas', o: 'O Conde de Monte Cristo' },
+  { t: 'Um momento inteiro de felicidade! Será pouco, ainda que para toda a vida de um homem?', a: 'Fiódor Dostoiévski', o: 'Noites Brancas' },
+];

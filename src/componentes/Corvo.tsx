@@ -10,8 +10,8 @@ import { vibrar } from '../servicos/aparelho';
  * Com `parado`, quem manda nele é a tela.
  */
 let jaChegou = false;
-export function Corvo({ tam = 160, busto = false, olhosFechados = false, reage = false, vivo = false, feliz = false, parado = false, className = '' }: { vivo?: boolean; feliz?: boolean; parado?: boolean; tam?: number; busto?: boolean; olhosFechados?: boolean; reage?: boolean; className?: string }) {
-  const cab = useRef<HTMLSpanElement>(null), pal = useRef<HTMLSpanElement>(null), todo = useRef<HTMLSpanElement>(null), asa = useRef<HTMLImageElement>(null), solto = useRef<HTMLSpanElement>(null), tocar = useRef<() => void>(() => undefined), alegre = useRef(feliz); alegre.current = feliz;
+export function Corvo({ tam = 160, busto = false, olhosFechados = false, reage = false, vivo = false, feliz = false, aoTocar, parado = false, className = '' }: { aoTocar?: () => void; vivo?: boolean; feliz?: boolean; parado?: boolean; tam?: number; busto?: boolean; olhosFechados?: boolean; reage?: boolean; className?: string }) {
+  const cab = useRef<HTMLSpanElement>(null), pal = useRef<HTMLSpanElement>(null), todo = useRef<HTMLSpanElement>(null), asa = useRef<HTMLImageElement>(null), solto = useRef<HTMLSpanElement>(null), tocar = useRef<() => void>(() => undefined), alegre = useRef(feliz); alegre.current = feliz; const ouvinte = useRef(aoTocar); ouvinte.current = aoTocar;
   useEffect(() => {
     let t = 0; const pl = pal.current!, lid = (q: number) => { pl.style.backgroundPositionY = `${(q / 3) * 100}%`; }, c = cab.current!, espera = (ms: number, f: () => void) => { t = window.setTimeout(f, ms); };
     const seq = (l: [number, number][], fim?: () => void) => { const [q, ms] = l[0]; lid(q); espera(ms, () => (l.length > 1 ? seq(l.slice(1), fim) : fim?.())); };
@@ -29,7 +29,7 @@ export function Corvo({ tam = 160, busto = false, olhosFechados = false, reage =
   }, [olhosFechados, reage, vivo, parado]);
   const cx = (p: { x: number; y: number; l: number; a: number }) => ({ left: `${p.x}%`, top: `${p.y}%`, width: `${p.l}%`, height: `${p.a}%` });
   return (
-    <span className={`corvo${busto ? ' busto' : ''}${reage ? ' reage' : ''}${vivo ? ' vivo' : ''} ${className}`} role="img" aria-label="Corvo do Ravenhall" style={{ width: tam }} onClick={vivo ? () => tocar.current() : undefined}><span className="corvo-todo" ref={todo}>
+    <span className={`corvo${busto ? ' busto' : ''}${reage ? ' reage' : ''}${vivo ? ' vivo' : ''} ${className}`} role="img" aria-label="Corvo do Ravenhall" style={{ width: tam }} onClick={vivo ? () => { tocar.current(); ouvinte.current?.(); } : undefined}><span className="corvo-todo" ref={todo}>
       <img className="corvo-corpo" src={CORVO.corpo} alt="" draggable={false} /><img ref={asa} className="corvo-asa" src={ASA.url} alt="" draggable={false} style={cx(ASA)} /><span className="corvo-cabeca" ref={cab}><img src={CORVO.cabeca} alt="" draggable={false} />{CORVO.pupilas.map((p) => <img key={p.url} className="corvo-pupila" src={p.url} alt="" style={{ ...cx(p), '--eixo': `${p.eixo}deg` } as never} />)}<span ref={pal} className="corvo-palpebras" style={{ ...cx(CORVO.palpebras), backgroundImage: `url("${CORVO.palpebras.url}")` }} /></span></span>{vivo && <span className="corvo-solto" ref={solto} aria-hidden="true" />}</span>);
 }
 const PISCAR: [number, number][] = [[1, 40], [2, 35], [3, 85], [2, 40], [1, 40], [0, 0]];
@@ -45,7 +45,7 @@ function viver(p: Partes, olhar: (x: number, g: number) => void, feliz: () => bo
     if (vez % 3 === 0) fazer(sortear(ultimo, new Date().getHours(), feliz()));
     else if (vez % 3 === 1) { const l = Math.random() < .6 ? -1 : 1; olhar(l, l * 2.2); espera(1300, () => { olhar(0, 0); rotina(); }); } else espera(piscar(), rotina);
   });
-  tocar.current = () => { const n = Date.now(); toques = [...toques.filter((x) => n - x < 2200), n]; vibrar(10); calar(); olhar(0, 0); if (toques.length >= 4) { toques = []; fazer('zanga'); } else fazer(toques.length % 2 ? 'susto' : 'asas'); };
+  tocar.current = () => { const n = Date.now(); toques = [...toques.filter((x) => n - x < 2200), n]; vibrar(10); calar(); olhar(0, 0); if (toques.length >= 7) { toques = []; fazer('zanga'); } else fazer(ultimo === 'bica' ? 'asas' : 'bica'); };
   // segue com os olhos o lugar do toque
   const mira = (e: globalThis.PointerEvent) => { if (ocupado || !vejo()) return; const r = p.todo.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width * .6) / 120)); olhar(x, x * 2.4); espera(1100, () => { if (!ocupado) olhar(0, 0); }); };
   addEventListener('pointerdown', mira, { passive: true }); if (jaChegou) rotina(); else { jaChegou = true; fazer('chegada'); }

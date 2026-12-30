@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { movimentoLigado } from '../temas/aplicar';
 import { Faisca } from './Trofeu';
 /** O tinteiro enche conforme as páginas lidas no dia. É o símbolo da meta diária. */
 export function Tinteiro({ nivel, tam = 108 }: { nivel: number; tam?: number }) {
@@ -35,8 +36,14 @@ export function TinteiroVivo({ nivel, tam = 108 }: { nivel: number; tam?: number
 }
 /** Mostrador com 60 marcas: cada marca vale 1/60 do livro. */
 export function Mostrador({ valor, texto, sub }: { valor: number; texto: string; sub: string }) {
-  const acesas = valor >= 100 ? 60 : Math.floor((valor / 100) * 60);
+  const [k, setK] = useState(() => (movimentoLigado() ? 0 : 1)), [vez, setVez] = useState(0), caixa = useRef<HTMLButtonElement>(null);
+  // conta de zero até o valor quando aparece na tela, e de novo a cada toque
+  useEffect(() => {
+    if (!movimentoLigado()) { setK(1); return; } let q = 0, ini = 0; setK(0); const f = (t: number) => { ini ||= t; const x = Math.min(1, (t - ini) / 1100); setK(1 - (1 - x) ** 3); if (x < 1) q = requestAnimationFrame(f); };
+    const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); q = requestAnimationFrame(f); } }, { threshold: .4 }); o.observe(caixa.current!); return () => { o.disconnect(); cancelAnimationFrame(q); };
+  }, [vez, valor]);
+  const cheias = valor >= 100 ? 60 : Math.floor((valor / 100) * 60), acesas = Math.round(cheias * k), casas = /,\d/.test(texto) ? 1 : 0, mostra = k >= 1 || !/%$/.test(texto) ? texto : `${(valor * k).toFixed(casas).replace('.', ',')}%`;
   return (
-    <div className="mostrador"><svg viewBox="0 0 160 160" aria-hidden="true">{Array.from({ length: 60 }, (_, i) => <line key={i} x1="80" x2="80" y1={i % 5 ? 11 : 7} y2="19" className={i < acesas ? 'acesa' : ''} style={{ transitionDelay: `${i * 8}ms` }} transform={`rotate(${i * 6} 80 80)`} />)}<circle cx="80" cy="80" r="50" /></svg><div><b>{texto}</b><small>{sub}</small></div></div>
+    <button type="button" ref={caixa} className="mostrador" data-pronto={k >= 1} aria-label={`${texto}, ${sub}`} onClick={() => setVez((n) => n + 1)}><svg viewBox="0 0 160 160" aria-hidden="true">{Array.from({ length: 60 }, (_, i) => <line key={i} x1="80" x2="80" y1={i % 5 ? 11 : 7} y2="19" className={i < acesas ? `acesa${i === cheias - 1 && k >= 1 ? ' ponta' : ''}` : ''} transform={`rotate(${i * 6} 80 80)`} />)}<circle cx="80" cy="80" r="50" /></svg><span><b>{mostra}</b><small>{sub}</small></span></button>
   );
 }

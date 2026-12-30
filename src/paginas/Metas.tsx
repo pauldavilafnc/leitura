@@ -6,7 +6,7 @@ import { arquivoAgenda, DIAS, linkAgenda, proxima, resumoDias } from '../servico
 import { paginasNaSemana, paginasPorDia } from '../servicos/calculos';
 import { hoje, num } from '../servicos/datas';
 import { salvarArquivo } from '../servicos/aparelho';
-import { Cabeca, Folha } from '../componentes/Pecas';
+import { Topo, Folha } from '../componentes/Pecas';
 import { TinteiroVivo } from '../componentes/Tinteiro';
 import { Permissao } from '../componentes/Permissao';
 import { Icone } from '../componentes/Icone';
@@ -17,7 +17,7 @@ export function Metas() {
   const abrir = (l?: Lembrete) => { setEd(l ?? { id: novoId(), titulo: 'Hora de ler', hora: '21:00', dias: [0, 1, 2, 3, 4, 5, 6], ativo: true, avisadoEm: null, criadoEm: Date.now() }); abrirFolha('lembrete'); };
   const ordem = [...lembretes].sort((a, b) => a.hora.localeCompare(b.hora));
   return (
-    <main className="pagina metas"><Cabeca titulo="Metas" />
+    <main className="pagina metas"><Topo titulo="Metas" />
       <button className="cartao metas-topo" aria-label="Mudar metas" onClick={() => abrirFolha('meta')}><TinteiroVivo nivel={dia / ajustes.metaDiaria} tam={104} /><span className="metas-num"><strong>{num(dia)}<i> de {num(ajustes.metaDiaria)} hoje</i></strong>{ajustes.metaSemanal ? <><strong>{num(semana)}<i> de {num(ajustes.metaSemanal)} na semana</i></strong><span className="barra" role="progressbar" aria-label="Meta da semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.floor((semana / ajustes.metaSemanal) * 100))}><span style={{ transform: `scaleX(${Math.min(1, semana / ajustes.metaSemanal)})` }} /></span></> : <strong>{num(semana)}<i> na semana</i></strong>}</span><Icone n="lapis" t={18} /></button>
       <section className="bloco plano-dia"><h2>Plano de leitura</h2><CartaoSemana /></section>
       <header className="titulo-linha"><h2>Lembretes</h2><button className="redondo cheio" aria-label="Novo" onClick={() => abrir()}><Icone n="mais" /></button></header>

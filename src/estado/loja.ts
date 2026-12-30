@@ -1,4 +1,4 @@
-import { esquecerIA } from '../servicos/ia';
+import { esquecerIA, semItalico } from '../servicos/ia';
 import { useSyncExternalStore } from 'react';
 import { contarSemanas, diasContados, novosTrofeus, proximo, type Jornada, semRegistro } from '../servicos/jornada';
 import { chaveDe as chaveConquista, medidas, novasConquistas, type Guardadas } from '../servicos/desafios';
@@ -189,6 +189,8 @@ async function recuperarPendente(notas: Nota[]): Promise<Nota[]> {
 export async function salvarNota(n: Nota) { await transacao(['notas'], (l) => { l('notas').put(n); }); mudar({ notas: [...estado.notas.filter((x) => x.id !== n.id), n] }); }
 /** Várias notas de uma vez: tudo entra ou nada entra. */
 export async function salvarNotas(ns: Nota[]) { const m = new Map(ns.map((n) => [n.id, n])); await transacao(['notas'], (l) => { ns.forEach((n) => l('notas').put(n)); }); mudar({ notas: [...estado.notas.filter((x) => !m.has(x.id)), ...ns] }); }
+/** Até a 2.22 a resposta da IA era guardada com asteriscos de itálico. Tira só isso, sem mexer na data nem no lugar da nota. */
+export async function limparNotasDaIA() { const l = estado.notas.flatMap((n) => { if (n.tipo !== 'nota' || !n.titulo.startsWith('IA: ') || !/[*`]/.test(n.texto + n.titulo)) return []; const texto = n.texto.split('\n').map(semItalico).join('\n'), titulo = n.titulo.replace(/\*/g, ''); return texto === n.texto && titulo === n.titulo ? [] : [{ ...n, texto, titulo }]; }); if (l.length) await salvarNotas(l); }
 export async function excluirNotas(ids: string[]) { await transacao(['notas'], (l) => { ids.forEach((id) => l('notas').delete(id)); }); mudar({ notas: estado.notas.filter((x) => !ids.includes(x.id)) }); }
 export async function excluirNota(id: string) { await transacao(['notas'], (l) => { l('notas').delete(id); }); mudar({ notas: estado.notas.filter((x) => x.id !== id) }); }
 export async function salvarLembrete(x: Lembrete) { await transacao(['lembretes'], (l) => { l('lembretes').put(x); }); mudar({ lembretes: [...estado.lembretes.filter((y) => y.id !== x.id), x] }); }

@@ -1,4 +1,5 @@
 import { COLS, CX, CY, em, LINS, lugarDe, sorteio, type Evento, type Jogo, type Traca } from './labirinto';
+import { escrever } from './letreiro';
 /** Pintura em pixels: 16 por casa, ampliada pelo CSS. Os bonecos são desenhados aqui mesmo, ponto a ponto. */
 export const P = 16, LARG = COLS * P, ALT = LINS * P;
 type G = CanvasRenderingContext2D; const tela = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
@@ -71,4 +72,17 @@ export function desenhar(g: G, j: Jogo, pin: Pincel, fx: Efeitos, agora: number)
   else if (j.fase !== 'fim') { const mexe = j.corvo.anda && j.fase === 'jogo', q = (j.medo > 0 ? 2 : 0) + (mexe && bate ? 1 : 0); dosLados((c.x + .5) * P, (x) => boneco(g, b.corvo[q], x, (c.y + .5) * P - (mexe && bate ? 1 : 0), j.corvo.lado < 0)); }
   for (const p of fx.l) { if (p.txt) { g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillStyle = '#120a1e'; g.fillText(p.txt, Math.round(p.x) + 1, Math.round(p.y) + 1); g.fillStyle = p.cor; g.fillText(p.txt, Math.round(p.x), Math.round(p.y)); } else { g.fillStyle = p.cor; g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); } }
 }
-export const retrato = () => { bonecos ??= criarBonecos(); return bonecos; };
+/** Capa do jogo: título em pontos e a perseguição correndo embaixo, como nas máquinas antigas. */
+export const CAPA_L = 180, CAPA_A = 128;
+export function desenharCapa(g: G, agora: number) {
+  bonecos ??= criarBonecos(); const b = bonecos; g.imageSmoothingEnabled = false; g.clearRect(0, 0, CAPA_L, CAPA_A);
+  escrever(g, 'A NOITE', 90, 6, 3, '#ffd97a', '#7a3d10'); escrever(g, 'DAS TRAÇAS', 90, 34, 2, '#c9a8ff', '#3a1a78');
+  const y = 92, caca = Math.floor(agora / 6) % 2 === 1, p = (agora % 6) / 6, x = caca ? CAPA_L + 40 - p * (CAPA_L + 150) : -30 + p * (CAPA_L + 150), q = Math.floor(agora * 9) % 2;
+  g.fillStyle = '#6d4bb3'; g.fillRect(0, y - 13, CAPA_L, 2); g.fillRect(0, y + 13, CAPA_L, 2); g.fillStyle = '#c9a8ff'; for (let i = 8; i < CAPA_L; i += 14) if (caca || i > x + 6) g.fillRect(i - 1, y - 1, 3, 3);
+  boneco(g, b.corvo[(caca ? 2 : 0) + q], x, y, caca); for (let i = 0; i < 4; i++) boneco(g, (caca ? b.medo[0] : b.tracas[i])[(q + i) % 2], x - 34 - i * 20, y, false);
+}
+/** Figuras paradas para a lista de pontos. */
+export function desenharItem(g: G, q: 'gota' | 'lua' | 'traca' | 'livro') {
+  bonecos ??= criarBonecos(); g.clearRect(0, 0, 18, 18); if (q === 'gota') { g.fillStyle = '#c9a8ff'; g.fillRect(6, 7, 5, 5); g.fillRect(8, 4, 1, 3); g.fillRect(7, 6, 3, 1); g.fillStyle = '#fff'; g.fillRect(7, 9, 1, 2); } else if (q === 'lua') g.drawImage(bonecos.lua, 2, 2); else if (q === 'traca') g.drawImage(bonecos.medo[0][0], 0, 0);
+  else { g.fillStyle = '#6d28d9'; g.fillRect(4, 3, 10, 12); g.fillStyle = '#ffd257'; g.fillRect(4, 3, 1, 12); g.fillRect(7, 7, 5, 1); g.fillRect(9, 5, 1, 5); g.fillStyle = '#fff'; g.fillRect(5, 14, 9, 1); }
+}

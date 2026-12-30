@@ -1,3 +1,4 @@
+import { calor } from '../servicos/calor';
 import { useEffect, useRef, useState, type PointerEvent as PE } from 'react';
 import type { Ponto } from '../servicos/calculos';
 import { nPaginas, num } from '../servicos/datas';
@@ -30,10 +31,10 @@ export function Barras({ titulo, itens, unidade }: { titulo: string; itens: { no
   const max = Math.max(1, ...itens.map((x) => x.valor));
   return <section className="cartao grafico"><header><h2>{titulo}</h2></header><ul className="barras-h">{itens.map((x) => <li key={x.nome}><span>{x.nome}</span><b>{num(x.valor)} {unidade[x.valor === 1 ? 0 : 1]}</b><i><em style={{ width: `${(x.valor / max) * 100}%` }} /></i></li>)}</ul></section>;
 }
-/** Calendário das últimas semanas: quanto mais tinta, mais páginas. */
+/** Calendário das últimas semanas. As cores são sempre as mesmas, para não mudar de sentido com o tema. */
 export function Calendario({ pontos, meta }: { pontos: Ponto[]; meta: (dia: string) => number }) {
-  const [v, setV] = useState<Ponto | null>(null), rolo = useRef<HTMLDivElement>(null); useEffect(() => { rolo.current!.scrollLeft = 1e6; }, []);
+  const [v, setV] = useState<Ponto | null>(null), rolo = useRef<HTMLDivElement>(null), recorde = Math.max(0, ...pontos.map((p) => p.valor)); useEffect(() => { rolo.current!.scrollLeft = 1e6; }, []);
   return <section className="cartao grafico"><header><h2>Dias de leitura</h2><p aria-live="polite">{v ? <><b>{num(v.valor)}</b> {v.valor === 1 ? 'página' : 'páginas'} em {v.nome}</> : null}</p></header>
-    <div className="calendario" ref={rolo}><div>{pontos.map((p) => { const k = !p.valor ? 0 : p.valor >= meta(p.chave) ? 4 : Math.min(3, Math.ceil((p.valor / meta(p.chave)) * 3)); return <button key={p.chave} data-n={k} aria-label={`${p.nome}: ${nPaginas(p.valor)}`} aria-pressed={v?.chave === p.chave} onClick={() => setV(p)} />; })}</div></div>
-    <p className="legenda-cal" aria-hidden="true">Menos {[0, 1, 2, 3, 4].map((n) => <i key={n} data-n={n} />)} Mais</p></section>;
+    <div className="calendario" ref={rolo}><div>{pontos.map((p) => { const k = calor(p.valor, Math.max(1, meta(p.chave)), recorde); return <button key={p.chave} data-n={k} aria-label={`${p.nome}: ${nPaginas(p.valor)}`} aria-pressed={v?.chave === p.chave} onClick={() => setV(p)} />; })}</div></div>
+    <p className="legenda-cal" aria-hidden="true">Menos {[0, 1, 2, 3, 4, 5].map((n) => <i key={n} data-n={n} />)} Mais<span>Amarelo é a meta do dia batida.</span></p></section>;
 }
