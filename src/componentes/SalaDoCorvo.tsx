@@ -11,12 +11,13 @@ import { Icone, type NomeIcone } from './Icone';
 
 /** Uma janelinha escura no fim dos Ajustes. Três batidas e um silêncio abrem a sala; quem bate demais é ignorado. */
 export function JanelaDoCorvo() {
-  const { ajustes } = useEstado(), aberta = useRota().folha === 'corvo', [olho, setOlho] = useState(false), [fala, setFala] = useState(''), n = useRef(0), t = useRef(0), t2 = useRef(0), vidro = useRef<HTMLButtonElement>(null);
+  const { ajustes } = useEstado(), aberta = useRota().folha === 'corvo', [olho, setOlho] = useState(false), [fala, setFala] = useState(''), n = useRef(0), t = useRef(0), t2 = useRef(0), vindo = useRef(false), vidro = useRef<HTMLButtonElement>(null);
   useEffect(() => () => { clearTimeout(t.current); clearTimeout(t2.current); }, []);
   if (!ajustes.mascote) return null;
   const bater = () => {
+    if (vindo.current) return; // os olhos já abriram: um toque a mais não o manda embora
     n.current++; vibrar(18); setOlho(false); setFala(''); clearTimeout(t.current); clearTimeout(t2.current); if (movimentoLigado()) vidro.current?.animate([{ transform: 'none' }, { transform: 'scale(.94)' }, { transform: 'none' }], 150);
-    t.current = window.setTimeout(() => { const b = n.current; n.current = 0; if (b === 3) { setOlho(true); vibrar(40); t.current = window.setTimeout(() => { setOlho(false); abrirFolha('corvo'); }, 750); return; } setOlho(b < 3); setFala(b < 3 ? 'Três batidas. Depois, silêncio.' : 'Quem tem pressa não entra.'); t2.current = window.setTimeout(() => { setOlho(false); setFala(''); }, 3600); }, 900);
+    t.current = window.setTimeout(() => { const b = n.current; n.current = 0; if (b === 3) { vindo.current = true; setOlho(true); vibrar(40); t.current = window.setTimeout(() => { vindo.current = false; setOlho(false); abrirFolha('corvo'); }, 750); return; } setOlho(b < 3); setFala(b < 3 ? 'Três batidas. Depois, silêncio.' : 'Só três. Depois, silêncio.'); t2.current = window.setTimeout(() => { setOlho(false); setFala(''); }, 3600); }, n.current < 3 ? 1700 : 800); // sem pressa entre as batidas
   };
   return <div className="janela-corvo"><button ref={vidro} aria-label="Janela escura" onClick={bater}><Olhos tam={44} aberto={olho} /></button><p role="status">{fala}</p>{aberta && <Sala />}</div>;
 }
