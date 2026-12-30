@@ -50,7 +50,7 @@ export function arrumarPrefs(v: unknown, base: PrefsLeitor = PREFS_PADRAO): Pref
     else if (k === 'fundo' || k === 'tinta') { if (/^#[0-9a-f]{6}$/i.test(x as string)) r[k] = x; }
     else if (typeof x === 'boolean') r[k] = x;
     else if (k === 'voz') r[k] = (x as string).slice(0, 160);
-    else if (({ fonte: FONTES.map((f) => f.id), alinhar: ['esquerda', 'justificado'], papel: [...Object.keys(PAPEIS), 'proprio'], virada: ['rolagem', 'simples', 'deslizar', 'folhear'], orientacao: ['auto', 'vertical', 'horizontal'], musica: MUSICAS.map((m) => m.id) } as Record<string, string[]>)[k]?.includes(x as string)) r[k] = x;
+    else if (({ fonte: FONTES.map((f) => f.id), alinhar: ['esquerda', 'justificado'], papel: [...Object.keys(PAPEIS), 'proprio'], virada: ['rolagem', 'simples', 'deslizar', 'folhear'], orientacao: ['auto', 'vertical', 'horizontal'], musica: [...MUSICAS.map((m) => m.id), 'arquivo', 'link'] } as Record<string, string[]>)[k]?.includes(x as string)) r[k] = x;
   }
   // antes da 2.5 a hifenização vinha junto com o texto justificado
   if (typeof o.hifen !== 'boolean') r.hifen = r.alinhar === 'justificado' && typeof o.alinhar === 'string';

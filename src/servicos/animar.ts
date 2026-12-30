@@ -25,7 +25,7 @@ function tocar(e: Element, g: Gesto, espera = 0) {
   const a = e.animate(g.q, { duration: g.ms, easing: 'linear', delay: espera, fill: 'backwards' }); a.id = 'gesto'; if (g.curva ?? (g.q.length < 4 && MOLA)) (a.effect as KeyframeEffect).updateTiming({ easing: g.curva ?? 'ease-in-out' }); a.onfinish = a.oncancel = () => { if (g.eixo) s.transformOrigin = antes; };
 }
 const cresce: Gesto = { q: [{ scale: '1 .25' }, { scale: '1 1.12', offset: .65 }, { scale: '1 1' }], ms: 420 };
-/** Só a agulha gira: passa do ponto, volta e assenta, como numa bússola de verdade. O aro fica parado. */
+/** Só a agulha gira: passa do ponto, volta e assenta, como numa bússola de verdade. O disco em volta é redondo e parece parado. */
 const agulha: Gesto = { q: [{ rotate: '0deg' }, { rotate: '232deg', offset: .42 }, { rotate: '152deg', offset: .62 }, { rotate: '196deg', offset: .8 }, { rotate: '174deg', offset: .92 }, { rotate: '180deg' }], ms: 900 };
 export function animarToque(alvo: Element) {
   const b = alvo.closest('button, a, [role=button]'); if (!b || (b as HTMLButtonElement).disabled || !movimentoLigado()) return;

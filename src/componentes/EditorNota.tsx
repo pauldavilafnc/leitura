@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { atributos, comandoLivro, continuarLista, endereco, escreverElo, lerTexto, virarTarefa, type CorTexto, type Linha, type Tam } from '../servicos/textoNota';
+import { desenhoIcone } from '../dados/iconesNota';
 import { MiniLivro } from './TextoNota';
 /**
  * Editor da nota: mostra tamanhos, cores, listas e miniaturas enquanto a pessoa escreve. O que vale é sempre o texto guardado
@@ -19,7 +20,7 @@ function desenhar(raiz: HTMLElement, s: string, vivos: Root[]) {
     l.partes.forEach((p, i) => {
       const cru = s.slice(p.ini, p.fim);
       if (p.t === 'forte') { const b = document.createElement('b'); b.textContent = p.s; d.append(b); if (i === l.partes.length - 1) d.append(NADA); }
-      else if (p.t === 'livro' || (p.t === 'elo' && p.s)) { const e = document.createElement('span'); e.contentEditable = 'false'; e.dataset.cru = cru; if (p.t === 'elo') { e.className = 'elo-cru'; e.textContent = p.s; } else { e.className = 'livro-cru'; const r = createRoot(e) as Root; r.render(<MiniLivro id={p.livro!} titulo={p.s} />); vivos.push(r); } if (!i) d.append(NADA); d.append(e, NADA); }
+      else if (p.t === 'livro' || p.t === 'icone' || (p.t === 'elo' && p.s)) { const e = document.createElement('span'); e.contentEditable = 'false'; e.dataset.cru = cru; if (p.t === 'icone') { e.className = 'icone-nota'; e.innerHTML = desenhoIcone(p.icone!); } else if (p.t === 'elo') { e.className = 'elo-cru'; e.textContent = p.s; } else { e.className = 'livro-cru'; const r = createRoot(e) as Root; r.render(<MiniLivro id={p.livro!} titulo={p.s} />); vivos.push(r); } if (!i) d.append(NADA); d.append(e, NADA); }
       else d.append(cru);
     });
     if (!d.childNodes.length) d.append(document.createElement('br')); return d;
@@ -55,7 +56,7 @@ function achar(raiz: HTMLElement, alvo: number): [Node, number] {
 }
 const daTela = (d: Element) => [...d.childNodes].flatMap((n) => (n instanceof HTMLElement ? (n.dataset.cru !== undefined ? [n.dataset.cru] : /^(B|STRONG)$/.test(n.tagName) && limpo(n.textContent ?? '') ? [`b:${limpo(n.textContent ?? '')}`] : n.tagName === 'BR' || !limpo(n.textContent ?? '') ? [] : ['?']) : [])).join('\u0001');
 /** A pessoa digitou "- " ou fechou um **negrito**: a linha na tela já não é a que o texto pede. */
-function mudouEstrutura(raiz: HTMLElement, s: string) { const ls = lerTexto(s), ds = raiz.children; return ds.length !== raiz.childNodes.length || ls.length !== ds.length || ls.some((l, i) => (ds[i] as HTMLElement).dataset.t !== l.t || daTela(ds[i]) !== l.partes.flatMap((p) => (p.t === 'forte' ? [`b:${p.s}`] : p.t === 'livro' || (p.t === 'elo' && p.s) ? [s.slice(p.ini, p.fim)] : [])).join('\u0001')); }
+function mudouEstrutura(raiz: HTMLElement, s: string) { const ls = lerTexto(s), ds = raiz.children; return ds.length !== raiz.childNodes.length || ls.length !== ds.length || ls.some((l, i) => (ds[i] as HTMLElement).dataset.t !== l.t || daTela(ds[i]) !== l.partes.flatMap((p) => (p.t === 'forte' ? [`b:${p.s}`] : p.t === 'livro' || p.t === 'icone' || (p.t === 'elo' && p.s) ? [s.slice(p.ini, p.fim)] : [])).join('\u0001')); }
 
 interface Entrada { controle: { current: Editor | null }; texto: string; dica: string; mudar: (s: string) => void; /** Tamanho e cor da linha do cursor. */ naLinha: (l: Linha) => void; comando: (c: Comando | null) => void; onFocus: () => void; onBlur: () => void }
 export function EditorNota(p: Entrada) {
@@ -75,7 +76,7 @@ export function EditorNota(p: Entrada) {
       if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { if (!e.cancelable) return; e.preventDefault(); const [a, b] = onde(), s = ler(r).s, sem = s.slice(0, a) + s.slice(b), n = `${s.slice(0, a)}\n${s.slice(b)}`, c = continuarLista(sem, n, a + 1); aplicar(c ? c[0] : n, c ? c[1] : a + 1); return; }
       if (e.inputType === 'insertText' && e.data?.includes('\n') && e.cancelable) { e.preventDefault(); inserir(e.data); return; }
       if (/^deleteContent|^deleteByCut/.test(e.inputType) && e.cancelable) { const [a, b] = onde(); if (a !== b) { const s = ler(r).s, ls = lerTexto(s); if (s.slice(a, b).includes('\n') || (a <= ls[0].corpo && b === s.length)) { e.preventDefault(); if (a <= ls[0].corpo && b === s.length) aplicar('', 0); else aplicar(s.slice(0, a) + s.slice(b), a); return; } } }
-      if (e.inputType === 'deleteContentBackward' && e.cancelable) { const [a, b] = onde(), s = ler(r).s, l = lerTexto(s).find((x) => a >= x.ini && a <= x.fim), peca = a === b && l?.partes.find((x) => x.fim === a && (x.t === 'livro' || (x.t === 'elo' && x.s))); if (peca) { e.preventDefault(); aplicar(s.slice(0, peca.ini) + s.slice(a), peca.ini); return; } if (a === b && l && a === l.corpo && l.t !== 'texto') { e.preventDefault(); const k = l.corpo - MARCAS[l.t].length; aplicar(s.slice(0, k) + s.slice(l.corpo), k); } return; }
+      if (e.inputType === 'deleteContentBackward' && e.cancelable) { const [a, b] = onde(), s = ler(r).s, l = lerTexto(s).find((x) => a >= x.ini && a <= x.fim), peca = a === b && l?.partes.find((x) => x.fim === a && (x.t === 'livro' || x.t === 'icone' || (x.t === 'elo' && x.s))); if (peca) { e.preventDefault(); aplicar(s.slice(0, peca.ini) + s.slice(a), peca.ini); return; } if (a === b && l && a === l.corpo && l.t !== 'texto') { e.preventDefault(); const k = l.corpo - MARCAS[l.t].length; aplicar(s.slice(0, k) + s.slice(l.corpo), k); } return; }
       if (/^format(Italic|Underline|StrikeThrough)/.test(e.inputType)) e.preventDefault();
     };
     const depois = () => { const [a, b] = onde(), s = ler(r).s; vazio(s); q.current.mudar(s); avisar(s, a, b); if (!compondo.current) conferir(); };

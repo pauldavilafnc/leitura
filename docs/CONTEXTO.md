@@ -234,3 +234,12 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Explorar:** só a `.agulha` da bússola gira.
 - **Estatísticas:** Semana, Mês e Ano são os do calendário atual, mais Tudo. `servicos/calor.ts`: cinco cores fixas, iguais em todos os temas; amarelo é a meta batida.
 - **Perfil:** `dados/avatares.ts` são desenhos próprios, gravados como foto comum. Boas-vindas com quatro telas.
+
+## 2.24: música da pessoa, barra do trecho móvel, ícones nas notas e modo estudo
+- **Música:** nove opções. "Sombria" é nova (CC0). "Adicionar" (vira "Minhas") guarda até 30 áudios do celular ou um link (`minhasMusicas.ts`, `chaves/minhasMusicas`); não vai para o backup, pelo peso. `Fundo` toca as faixas em ordem e pula a que o aparelho não abre.
+- **YouTube:** `VideoFundo.tsx` usa o tocador oficial, sempre à vista e com 200 px no mínimo, como as regras do YouTube pedem: não esconder nem tocar só o som. **Spotify:** só abre o aplicativo dele; o tocador embutido do Spotify dá trechos de 30 segundos para quem não entrou na conta.
+- **Trecho escolhido:** some o menu do leitor (`menu && !sel`) e `BarraMovel` pode ser arrastada; o lugar fica em `localStorage/barra-trecho`.
+- **Corvo:** só `.corvo-toque`, recortado na silhueta, recebe o toque. Um toque mostra a frase, o seguinte esconde, e tocar fora também.
+- **Bússola:** disco cheio com a agulha em vão; gira inteiro, mas só se vê a agulha andar.
+- **Ícones nas notas:** `dados/iconesNota.ts` (72, desenho próprio), guardados como `[[icone:nome]]`. Nunca renomear um que já saiu. Ao copiar ou enviar, viram emoji.
+- **Modo estudo:** `useEstudo` em `EditarNota.tsx`. Liga ao deitar o celular ou pelo botão, que também deita a tela. A nota esconde a barra inferior.

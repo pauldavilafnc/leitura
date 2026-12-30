@@ -195,6 +195,7 @@ public class Principal extends Activity {
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (CASA.equals(r.getUrl().getHost())) return false;
+            String h = r.getUrl().getHost(); if (!r.isForMainFrame() && h != null && (h.endsWith(".youtube.com") || h.endsWith(".youtube-nocookie.com"))) return false; // o vídeo dentro do leitor
             fora(r.getUrl()); return true;
         }
         @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) { margens(); }
@@ -232,9 +233,9 @@ public class Principal extends Activity {
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
             if (escolha != null) escolha.onReceiveValue(null);
             escolha = r;
-            boolean imagem = true;
-            for (String a : p.getAcceptTypes()) imagem &= a.startsWith("image/");
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(imagem && p.getAcceptTypes().length > 0 ? "image/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            boolean imagem = true, audio = p.getAcceptTypes().length > 0;
+            for (String a : p.getAcceptTypes()) { imagem &= a.startsWith("image/"); audio &= a.startsWith("audio/"); }
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(imagem && p.getAcceptTypes().length > 0 ? "image/*" : audio ? "audio/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
             try { startActivityForResult(i, ESCOLHER); return true; } catch (Exception e) { escolha = null; return false; }
         }
     }

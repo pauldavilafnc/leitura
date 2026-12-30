@@ -4,6 +4,7 @@ medieval    Medieval: The Old Tower Inn, de RandomMind (opengameart.org)
 classica    The Celebrated Minuet for Piano, de Boccherini, por Rafael Krux (freepd.com)
 piano       Nostalgic Piano, de Rafael Krux (freepd.com)
 relaxante   Kalimba Relaxation Music, de Kevin MacLeod (freepd.com), encurtada
+sombria     Burt's Requiem, de Alexander Nakarada (freepd.com), encurtada
 pagina1 a 3 RPG Audio, de Kenney (kenney.nl)
 
 chuva e lareira foram sintetizadas para o Ravenhall (ferramentas/ambiente.py).

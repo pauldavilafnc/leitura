@@ -1,6 +1,7 @@
-/** O texto da nota é guardado como texto simples: "- [ ] tarefa", "- item", "**negrito**", "[nome](endereço)" e "[[livro:id|título]]".
+import { ICONES_NOTA } from '../dados/iconesNota';
+/** O texto da nota é guardado como texto simples: "- [ ] tarefa", "- item", "**negrito**", "[nome](endereço)" "[[livro:id|título]]" e "[[icone:nome]]".
  * Tamanho e cor da linha são um caractere invisível cada, no começo dela. Aqui o texto vira partes para desenhar. */
-export interface Parte { t: 'texto' | 'forte' | 'elo' | 'livro'; s: string; url?: string; livro?: string; ini: number; fim: number }
+export interface Parte { t: 'texto' | 'forte' | 'elo' | 'livro' | 'icone'; /** O que se lê. Num ícone, o sinal que vai no lugar dele fora do aplicativo. */ s: string; icone?: string; url?: string; livro?: string; ini: number; fim: number }
 export interface Linha { t: 'texto' | 'tarefa' | 'feita' | 'item'; partes: Parte[]; ini: number; fim: number; /** Onde começa o que se lê, depois das marcas. */ corpo: number; tam: Tam; cor: CorTexto }
 export type Tam = '' | 'media' | 'grande';
 export const CORES_TEXTO = ['vermelho', 'laranja', 'verde', 'azul', 'violeta'] as const;
@@ -8,7 +9,7 @@ export type CorTexto = '' | (typeof CORES_TEXTO)[number];
 const ATRIBUTOS = /^([\u2061\u2062]?)([\uFE00-\uFE04]?)/, TAMS: Record<string, Tam> = { '\u2061': 'grande', '\u2062': 'media' };
 const tirar = (l: string): [string, string] => { const a = ATRIBUTOS.exec(l)![0]; return [a, l.slice(a.length)]; };
 export const atributos = (tam: Tam, cor: CorTexto) => (tam === 'grande' ? '\u2061' : tam === 'media' ? '\u2062' : '') + (cor ? String.fromCharCode(0xfe00 + CORES_TEXTO.indexOf(cor)) : '');
-const PEDACO = /\[\[livro:([^\]|\n]+)\|([^\]\n]*)\]\]|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"“”]+)|\*\*([^*\n]+)\*\*/gi;
+const PEDACO = /\[\[livro:([^\]|\n]+)\|([^\]\n]*)\]\]|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"“”]+)|\*\*([^*\n]+)\*\*|\[\[icone:([a-z]+)\]\]/gi;
 /** Ponto ou parêntese no fim da frase não faz parte do endereço. */
 function aparar(u: string) { for (;;) { const f = u[u.length - 1]; if (/[.,;:!?'…]/.test(f) || (f === ')' && !u.includes('(')) || (f === ']' && !u.includes('['))) u = u.slice(0, -1); else return u; } }
 export function endereco(s: string): string | null {
@@ -20,6 +21,7 @@ export function lerPartes(s: string, base = 0): Parte[] {
   for (const m of s.matchAll(PEDACO)) {
     const i = m.index!; if (i < fim) continue; let n = m[0].length, p: Omit<Parte, 'ini' | 'fim'> | null = null;
     if (m[1]) p = { t: 'livro', s: m[2], livro: m[1] };
+    else if (m[7]) { const k = ICONES_NOTA[m[7]]; if (k) p = { t: 'icone', s: k.e, icone: m[7] }; }
     else if (m[6] !== undefined) p = { t: 'forte', s: m[6] };
     else if (m[4]) p = { t: 'elo', s: m[3], url: m[4] };
     else { const u = aparar(m[5]), url = endereco(u); if (url) { n = u.length; p = { t: 'elo', s: '', url }; } }
@@ -52,6 +54,7 @@ export function formatarLinhas(s: string, a: number, b: number, p: { tam?: Tam; 
   const novas = velhas.map((l, k) => atributos(p.tam ?? ls[k].tam, p.cor ?? ls[k].cor) + tirar(l)[1]), n = novas.join('\n'); return [s.slice(0, i) + n + s.slice(f), Math.max(i, a + novas[0].length - velhas[0].length), i + n.length - (f - b)];
 }
 export const escreverLivro = (id: string, titulo: string) => `[[livro:${id}|${titulo.replace(/[[\]|\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)}]]`;
+export const escreverIcone = (n: string) => `[[icone:${n}]]`;
 /** "#" seguido do que a pessoa digitou até o cursor, na mesma linha. */
 export function comandoLivro(s: string, cursor: number): { ini: number; fim: number; termo: string } | null { const i = s.lastIndexOf('\n', cursor - 1) + 1, m = /(?:^|[\s\]\u2061\u2062\uFE00-\uFE04])#([^#\n]{0,28})$/.exec(s.slice(i, cursor)); return m && !/^\s/.test(m[1]) ? { ini: cursor - m[1].length - 1, fim: cursor, termo: m[1].trim() } : null; }
 /** Para copiar e enviar: sem as marcas internas. */
