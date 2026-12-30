@@ -6,7 +6,7 @@ import type { Ajustes, Capa, Desafio, Lembrete, Livro, Nota, Perfil, Seguranca, 
 import { AJUSTES_PADRAO } from '../tipos/modelos';
 import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
 import { aplicarTema } from '../temas/aplicar';
-import { CORES } from '../temas/cores';
+import { CORES, COR_NOVA } from '../temas/cores';
 import { encher } from '../servicos/carga';
 import { hoje, nPaginas } from '../servicos/datas';
 import { encerrar } from '../servicos/cronometro';
@@ -57,7 +57,7 @@ export async function iniciar() {
       conta(ler<Perfil>('chaves', 'perfil')), conta(ler<Ajustes>('chaves', 'ajustes')), conta(ler<Seguranca>('chaves', 'seguranca')), conta(lerTodos<Livro>('livros')), conta(lerTodos<Sessao>('sessoes')), conta(lerTodos<Marca>('marcas')), conta(lerTodos<Nota>('notas')), conta(lerTodos<Lembrete>('lembretes')), conta(ler<Desafio[]>('chaves', 'desafios')), conta(ler<Guardadas>('chaves', 'conquistas')), conta(ler<Jornada>('chaves', 'jornada')),
     ]);
     const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
-    if (!CORES.some((c) => c.id === aj.cor)) aj.cor = AJUSTES_PADRAO.cor; // cor que saiu do aplicativo
+    if (!CORES.some((c) => c.id === aj.cor)) aj.cor = COR_NOVA.get(aj.cor) ?? AJUSTES_PADRAO.cor; // cor que saiu do aplicativo
     aplicarTema(aj);
     mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes, desafios: desafios ?? [], conquistas: conquistas ?? {}, jornada: jornada ?? { semanas: [], visto: 0 } });
     setTimeout(() => void varrerFotos(() => estado.notas).catch(() => 0), 8000);

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ajustar, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, useRota } from '../nav/rota';
 import { vibrar } from '../servicos/aparelho';
-import { hoje } from '../servicos/datas';
-import { ENIGMAS, segredos, SINAIS, sinaisDe } from '../servicos/enigmas';
-import { pena } from '../servicos/corvoVivo';
+import { num } from '../servicos/datas';
+import { guiar, novoJogo, passo, type Jogo } from '../jogo/labirinto';
+import { ALT, desenhar, Efeitos, LARG, pintarFundo, type Pincel } from '../jogo/desenho';
+import { acordar, calar, dormir, mudo, tocar } from '../jogo/sons';
 import { movimentoLigado } from '../temas/aplicar';
 import { Corvo, Olhos } from './Corvo';
-import { Icone, type NomeIcone } from './Icone';
+import { Icone } from './Icone';
 
 /** Uma janelinha escura no fim dos Ajustes. Três batidas e um silêncio abrem a sala; quem bate demais é ignorado. */
 export function JanelaDoCorvo() {
@@ -21,31 +22,36 @@ export function JanelaDoCorvo() {
   };
   return <div className="janela-corvo"><button ref={vidro} aria-label="Janela escura" onClick={bater}><Olhos tam={44} aberto={olho} /></button><p role="status">{fala}</p>{aberta && <Sala />}</div>;
 }
-const LUGARES = [[17, 21], [83, 27], [12, 47], [88, 52], [50, 13]];
+const TECLAS: Record<string, number> = { ArrowUp: 0, w: 0, ArrowLeft: 1, a: 1, ArrowDown: 2, s: 2, ArrowRight: 3, d: 3 };
+/** A sala acende, o corvo aparece e o labirinto começa. Deslizar o dedo em qualquer lugar da tela guia o corvo. */
 function Sala() {
-  const { ajustes, livros, sessoes } = useEstado(), feitos = ajustes.enigmas ?? [], [vez] = useState(feitos.length), jaHoje = feitos.includes(hoje()), [veio] = useState(jaHoje), i = (veio ? Math.max(0, vez - 1) : vez) % ENIGMAS.length;
-  const [aceso, setAceso] = useState(veio), [olho, setOlho] = useState(false), [fala, setFala] = useState(''), dlg = useRef<HTMLDialogElement>(null), breu = useRef<HTMLSpanElement>(null), palco = useRef<HTMLDivElement>(null), olhos = useRef<HTMLDivElement>(null), ts = useRef<number[]>([]), calado = useRef(false);
-  const depois = (ms: number, f: () => void) => { ts.current.push(window.setTimeout(f, ms)); };
-  const [segredo] = useState(() => { const l = segredos(livros, sessoes); return l[(veio ? Math.max(0, vez - 1) : vez) % l.length]; });
-  const luz = (x: number, y: number) => { breu.current!.style.transform = `translate(${x}px, ${y}px)`; const r = palco.current!.getBoundingClientRect(), v = Math.max(-1, Math.min(1, (x - r.left - r.width * .62) / (r.width * .5))); dlg.current!.style.setProperty('--olhar', v.toFixed(2)); };
+  const { ajustes } = useEstado(), recorde = ajustes.corvoRecorde ?? 0, [aceso, setAceso] = useState(false), [olho, setOlho] = useState(false), [tela, setTela] = useState<'capa' | 'jogo' | 'pausa' | 'fim'>('capa'), [placar, setPlacar] = useState({ pontos: 0, penas: 3, noite: 1 }), [novo, setNovo] = useState(false), [quieto, setQuieto] = useState(mudo());
+  const dlg = useRef<HTMLDialogElement>(null), cv = useRef<HTMLCanvasElement>(null), jogo = useRef<Jogo | null>(null), pin = useRef<Pincel | null>(null), fx = useRef(new Efeitos()), dedo = useRef<{ x: number; y: number } | null>(null), melhor = useRef(recorde), telaRef = useRef(tela); telaRef.current = tela;
+  const guardar = () => { const p = jogo.current?.pontos ?? 0; if (p > melhor.current) { melhor.current = p; void ajustar({ corvoRecorde: p }); return true; } return false; };
   useEffect(() => {
-    const d = dlg.current!; if (!d.open) d.showModal(); luz(innerWidth / 2, innerHeight * 1.15); depois(veio ? 100 : 700, () => setOlho(true)); depois(veio ? 500 : 1700, () => setFala(veio ? segredo : ENIGMAS[i].frase));
-    if (!veio) depois(1900, () => { const b = breu.current; if (b && !calado.current) { b.classList.add('chega'); luz(innerWidth / 2, innerHeight * .78); depois(1000, () => b.classList.remove('chega')); } });
-    let p = 0; const piscar = () => { p = window.setTimeout(() => { setOlho(false); p = window.setTimeout(() => { setOlho(true); piscar(); }, 150); }, 2600 + Math.random() * 3000); }; if (movimentoLigado()) depois(2600, piscar);
-    return () => { ts.current.forEach(clearTimeout); clearTimeout(p); d.close(); };
+    const d = dlg.current!, t = [window.setTimeout(() => setOlho(true), 350), window.setTimeout(() => setAceso(true), 1250)]; if (!d.open) d.showModal();
+    const some = () => { if (document.hidden && telaRef.current === 'jogo') setTela('pausa'); }; document.addEventListener('visibilitychange', some);
+    return () => { t.forEach(clearTimeout); document.removeEventListener('visibilitychange', some); guardar(); dormir(); d.close(); };
   }, []);
-  const mexer = (e: PointerEvent) => { if (aceso) return; calado.current = true; breu.current!.classList.remove('chega'); luz(e.clientX, e.clientY - 20); };
-  const gesto = (q: Keyframe[], ms: number) => { if (movimentoLigado()) for (const e of [palco.current!, olhos.current!]) e.animate(q, { duration: ms, easing: 'ease-in-out' }); };
-  const responder = (s: NomeIcone) => {
-    if (aceso) return; if (s !== ENIGMAS[i].certo) { vibrar(60); gesto([0, -3, 3, -2.5, 2, 0].map((x) => ({ translate: `${x}% 0` })), 520); breu.current!.animate([{ opacity: 1 }, { opacity: .9 }, { opacity: 1 }], 300); setFala('Não.'); depois(1300, () => setFala(ENIGMAS[i].frase)); return; }
-    vibrar(35); setAceso(true); setFala(''); void ajustar({ enigmas: [...feitos, hoje()] }); gesto([{ translate: '0 0', scale: '1 1' }, { translate: '0 2%', scale: '1.03 .95', offset: .35 }, { translate: '0 2%', scale: '1.03 .95', offset: .6 }, { translate: '0 0', scale: '1 1' }], 1300); if (movimentoLigado()) [0, 350, 800, 1300].forEach((ms, k) => depois(ms, () => palco.current && pena(palco.current, 12 + k * 22, 6 + (k % 2) * 22)));
-    depois(1500, () => setFala(segredo));
-  };
-  return <dialog ref={dlg} className="sala" data-aceso={aceso} aria-label="Sala do corvo" onCancel={(e) => { e.preventDefault(); fecharFolha(); }} onPointerDown={mexer} onPointerMove={mexer}>
-    <svg className="sala-parede" viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="sala-luz"><stop stopColor="#e2a868" stopOpacity=".55" /><stop offset=".55" stopColor="#8a4f9a" stopOpacity=".28" /><stop offset="1" stopColor="#2a1b4a" stopOpacity="0" /></radialGradient></defs><rect width="360" height="780" fill="#2a1b4a" /><ellipse cx="180" cy="420" rx="230" ry="300" fill="url(#sala-luz)" /><g fill="none" stroke="#6b50a8" strokeWidth="2"><path d="M50 640V300C50 190 110 110 180 60c70 50 130 130 130 240v340" /><path d="M66 640V304C66 200 120 128 180 82c60 46 114 118 114 222v336" opacity=".6" /><path d="M0 640h360" /></g><g stroke="#4a3580" strokeWidth="1.500">{[90, 150, 210, 270, 330, 390, 450, 510, 570].map((y, k) => <path key={y} d={`M0 ${y}h${k % 2 ? 40 : 28}M360 ${y}h-${k % 2 ? 28 : 40}`} />)}</g><path d="M0 640h360v140H0z" fill="#1a1032" /><ellipse cx="180" cy="655" rx="120" ry="14" fill="#0b0518" opacity=".6" /></svg>
-    {sinaisDe(i).map((s, k) => <button key={s} className="sinal" style={{ left: `${LUGARES[k][0]}%`, top: `${LUGARES[k][1]}%` }} data-certo={aceso && s === ENIGMAS[i].certo} disabled={aceso} aria-label={SINAIS[s]} onClick={() => responder(s)}><Icone n={s} t={34} /></button>)}
-    <div ref={palco} className="sala-corvo"><Corvo tam={100} parado={!aceso} /></div>
-    <span ref={breu} className="breu" aria-hidden="true" /><div ref={olhos} className="sala-corvo so-olhos" aria-hidden="true"><Olhos tam={0} aberto={olho} /></div>
-    <p className="sala-fala" role="status" key={fala}>{fala}</p>{aceso && fala && <small className="sala-volta">{!veio && vez + 1 === ENIGMAS.length ? 'Você respondeu a todos. Agora ele sabe quem você é.' : 'Amanhã ele pergunta outra coisa.'}</small>}
+  useEffect(() => {
+    if (tela !== 'jogo') return; const g = cv.current!.getContext('2d')!; let q = 0, antes = performance.now();
+    const quadro = (agora: number) => {
+      const j = jogo.current!, dt = Math.min(.05, (agora - antes) / 1000); antes = agora; if (pin.current?.noite !== j.noite) pin.current = pintarFundo(j);
+      for (const e of passo(j, dt)) { fx.current.de(e); tocar(e.q); if (e.q === 'pega') vibrar(90); else if (e.q === 'traca' || e.q === 'lua') vibrar(18); if (e.q === 'fim') { setNovo(guardar()); setTela('fim'); } }
+      fx.current.andar(dt); desenhar(g, j, pin.current!, fx.current, agora / 1000); setPlacar((a) => (a.pontos === j.pontos && a.penas === j.penas && a.noite === j.noite ? a : { pontos: j.pontos, penas: j.penas, noite: j.noite })); q = requestAnimationFrame(quadro);
+    };
+    q = requestAnimationFrame(quadro); const f = (e: KeyboardEvent) => { const d = TECLAS[e.key]; if (d !== undefined) { e.preventDefault(); guiar(jogo.current!, d); } }; addEventListener('keydown', f); return () => { cancelAnimationFrame(q); removeEventListener('keydown', f); };
+  }, [tela]);
+  const comecar = () => { acordar(); tocar('inicio'); jogo.current = novoJogo(); pin.current = null; fx.current = new Efeitos(); setNovo(false); setTela('jogo'); };
+  const descer = (e: PointerEvent) => { dedo.current = { x: e.clientX, y: e.clientY }; };
+  const mexer = (e: PointerEvent) => { const o = dedo.current; if (!o || tela !== 'jogo') return; const x = e.clientX - o.x, y = e.clientY - o.y; if (Math.max(Math.abs(x), Math.abs(y)) < 14) return; guiar(jogo.current!, Math.abs(x) > Math.abs(y) ? (x > 0 ? 3 : 1) : y > 0 ? 2 : 0); dedo.current = { x: e.clientX, y: e.clientY }; };
+  const capa = tela === 'capa';
+  return <dialog ref={dlg} className="sala" data-aceso={aceso} data-tela={tela} aria-label="Sala do corvo" onCancel={(e) => { e.preventDefault(); fecharFolha(); }} onPointerDown={descer} onPointerMove={mexer} onPointerUp={() => { dedo.current = null; }} onPointerCancel={() => { dedo.current = null; }}>
+    {capa ? <><svg className="sala-parede" viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="sala-luz"><stop stopColor="#e2a868" stopOpacity=".55" /><stop offset=".55" stopColor="#8a4f9a" stopOpacity=".28" /><stop offset="1" stopColor="#2a1b4a" stopOpacity="0" /></radialGradient></defs><rect width="360" height="780" fill="#2a1b4a" /><ellipse cx="180" cy="420" rx="230" ry="300" fill="url(#sala-luz)" /><g fill="none" stroke="#6b50a8" strokeWidth="2"><path d="M50 780V300C50 190 110 110 180 60c70 50 130 130 130 240v480" /><path d="M66 780V304C66 200 120 128 180 82c60 46 114 118 114 222v476" opacity=".6" /></g><g stroke="#4a3580" strokeWidth="1.500">{[90, 150, 210, 270, 330, 390, 450, 510, 570].map((y, k) => <path key={y} d={`M0 ${y}h${k % 2 ? 40 : 28}M360 ${y}h-${k % 2 ? 28 : 40}`} />)}</g></svg>
+      <div className="sala-corvo"><Corvo tam={100} parado={!aceso} /></div><span className="breu" aria-hidden="true" /><div className="sala-corvo so-olhos" aria-hidden="true"><Olhos tam={0} aberto={olho} /></div>
+      {aceso && <div className="sala-capa"><h2>A Noite das Traças</h2><p>Junte a tinta derramada e fuja das traças. Com uma lua, é o corvo quem caça.</p><button className="botao cor" onClick={comecar}>Jogar</button><small>{recorde ? `Recorde: ${num(recorde)}` : 'Deslize o dedo para guiar o corvo'}</small></div>}</>
+      : <><header className="jogo-topo"><span><small>Pontos</small><b role="status">{num(placar.pontos)}</b></span><span><small>Noite</small><b>{placar.noite}</b></span><span className="jogo-penas" role="img" aria-label={`${placar.penas} ${placar.penas === 1 ? 'pena' : 'penas'}`}>{Array.from({ length: placar.penas }, (_, i) => <svg key={i} viewBox="0 0 12 30" width="10" height="25"><path d="M6 1c4 5 5 13 1.500 21L6.500 29h-1L5 22C.8 14 2 6 6 1z" fill="#b89bff" /><path d="M6 4v23" stroke="#3a1a78" /></svg>)}</span>
+        <button aria-label={quieto ? 'Ligar o som' : 'Desligar o som'} onClick={() => { calar(!quieto); setQuieto(!quieto); }}><Icone n={quieto ? 'mudo' : 'som'} t={21} /></button><button aria-label="Pausar" disabled={tela !== 'jogo'} onClick={() => setTela('pausa')}><Icone n="pausa" t={20} /></button></header>
+        <div className="jogo-area"><canvas ref={cv} width={LARG} height={ALT} role="img" aria-label="Labirinto da biblioteca" />{tela !== 'jogo' && <div className="jogo-quadro"><h2>{tela === 'pausa' ? 'Pausa' : novo ? 'Novo recorde!' : 'As traças venceram'}</h2>{tela === 'fim' && <p><b>{num(placar.pontos)}</b> {placar.pontos === 1 ? 'ponto' : 'pontos'}, noite {placar.noite}{!novo && melhor.current > 0 && <small>Recorde: {num(melhor.current)}</small>}</p>}{tela === 'pausa' ? <button className="botao cor" onClick={() => { acordar(); setTela('jogo'); }}>Continuar</button> : <button className="botao cor" onClick={comecar}>Jogar de novo</button>}</div>}</div></>}
     <button className="sala-sair" aria-label="Sair" onClick={fecharFolha}><Icone n="fechar" t={22} /></button></dialog>;
 }

@@ -73,7 +73,7 @@ export function App() {
   useEffect(() => { if (android && dentro && !avisou.current && (avisou.current = true)) void apkPublicado().then((a) => { if (temNova(a)) avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: () => { if (android!.atualizar(a.versao)) avisar('Baixando a versão nova'); } }, 12_000); }); }, [dentro]);
   // desafios e conquistas: confere a cada leitura e conta a novidade só fora do leitor
   const novidades = useRef<string[]>([]), lendo = a === 'ler', contar = useRef(() => undefined as void); contar.current = () => { if (lendo || !novidades.current.length) return; for (const x of novidades.current.splice(0).slice(-2)) avisar(x, 'ok', { nome: 'Ver', fazer: () => ir('/desafios?aba=conquistas') }); };
-  useEffect(() => { if (!dentro) return; const t = setTimeout(() => void conferirConquistas().then((n) => { novidades.current.push(...n); contar.current(); }, (x) => console.error(x)), 250); return () => clearTimeout(t); }, [dentro, e.livros, e.sessoes, e.marcas, e.notas, e.jornada.registro, e.ajustes.enigmas]);
+  useEffect(() => { if (!dentro) return; const t = setTimeout(() => void conferirConquistas().then((n) => { novidades.current.push(...n); contar.current(); }, (x) => console.error(x)), 250); return () => clearTimeout(t); }, [dentro, e.livros, e.sessoes, e.marcas, e.notas, e.jornada.registro, e.ajustes.corvoRecorde]);
   useEffect(() => contar.current(), [lendo]);
   const recebendo = useRecebido(dentro), botaoIA = useBotaoIA(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
   useEffect(() => (livre ? vigiarCopias() : undefined), [livre]);

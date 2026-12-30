@@ -44,7 +44,7 @@ export const SEMANA: { decide: Recado[]; decideTrofeu: Recado[]; perto: Recado[]
   ],
 };
 /** Leu hoje e ainda não registrou o dia. */
-export const REGISTRO: Recado[] = [['Falta só registrar o dia, {n} 💧', 'Você já leu hoje. Um toque e a gota de tinta é sua.'], ['O corvo guardou sua gota de tinta', 'A leitura de hoje já conta. É só registrar o dia.']];
+export const REGISTRO: Recado[] = [['Falta só registrar o dia, {n} 💧', 'Você já leu hoje. Um toque e o vitral é seu.'], ['O corvo guardou seu vitral de hoje', 'A leitura de hoje já conta. É só registrar o dia.']];
 export const QUASE: Recado[] = [
   ['Faltam só {f} para terminar!', '“{l}” está na reta final. Vai deixar o final esperando?'],
   ['{n}, o final está logo ali', 'Só mais {f} de “{l}”.'],

@@ -47,7 +47,7 @@ export interface Sessao {
 export interface Capa { id: string; cheia: Blob; mini: Blob; original: Blob }
 
 export type Tema = 'claro' | 'escuro' | 'sistema';
-export type NomeCor = 'roxo' | 'azul' | 'verde' | 'vermelho' | 'grafite';
+export type NomeCor = 'roxo' | 'grafite' | 'vinho' | 'ouro' | 'musgo' | 'noite';
 export type Vidro = 'leve' | 'equilibrado' | 'intenso';
 export type FundoTela = 'cenario' | 'simples';
 export type Visao = 'grade' | 'lista' | 'prateleira';
@@ -116,7 +116,8 @@ export interface Ajustes {
   movimento: boolean;
   /** Corvo e nome ao abrir o aplicativo. */
   intro: boolean;
-  /** Dias em que um enigma do corvo foi resolvido. */ enigmas?: Dia[];
+  /** Da 2.21, quando o corvo fazia enigmas. Fica guardado, sem uso. */ enigmas?: Dia[];
+  /** Melhor pontuação no jogo do corvo. */ corvoRecorde?: number;
   mascote: boolean;
   /** Botão redondo da IA por cima das telas. Só aparece com o assistente ligado. */
   botaoIA: boolean;

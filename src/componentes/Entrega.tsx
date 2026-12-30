@@ -10,7 +10,7 @@ import type { TipoTrofeu } from '../temas/trofeus';
 import { Trofeu } from './Trofeu';
 
 const resumo = (t: Dados) => (t.semanas === 1 ? '1 semana de leitura' : `${t.semanas} semanas de leitura`);
-export async function mandarTrofeu(tipo: TipoTrofeu, nome: string, dias = 0) { const t = tipo === 'dia' ? { id: tipo, trofeu: 'Gota de Tinta', artigo: 'a' as const, frase: 'Um dia de leitura' } : trofeuDe(tipo), b = await desenharTrofeu(t, nome, 'semanas' in t ? resumo(t) : dias === 1 ? '1 dia registrado' : `${dias} dias registrados`), arq = `trofeu-${tipo}.jpg`; if (podeEnviarImagem()) await enviarImagem(arq, b); else if (await salvarArquivo(arq, b)) avisar('Imagem salva'); }
+export async function mandarTrofeu(tipo: TipoTrofeu, nome: string, dias = 0) { const t = tipo === 'dia' ? { id: tipo, trofeu: 'Vitral de Bronze', artigo: 'o' as const, frase: 'Um dia de leitura' } : trofeuDe(tipo), b = await desenharTrofeu(t, nome, 'semanas' in t ? resumo(t) : dias === 1 ? '1 dia registrado' : `${dias} dias registrados`), arq = `trofeu-${tipo}.jpg`; if (podeEnviarImagem()) await enviarImagem(arq, b); else if (await salvarArquivo(arq, b)) avisar('Imagem salva'); }
 /** A hora do troféu: a pedra racha em luz e vira metal. Aparece uma vez por troféu, fora do leitor; se vierem vários juntos, mostra o maior. */
 export function Entrega() {
   const { jornada, perfil } = useEstado(), novos = novosTrofeus(jornada.visto, jornada.semanas.length), t = novos[novos.length - 1];

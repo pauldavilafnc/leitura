@@ -29,7 +29,7 @@ export function FaixaRegistro() {
   useEffect(() => { if (fase === 'convite' && !r.falta.length) setFase(''); }, [r.falta.length]);
   if (!fase) return null; const feito = fase === 'feito';
   const s = contarSemanas(diasContados(sessoes, jornada.registro), jornada.semanas, r.dia), w = s.atual && ritmoDaSemana(s.atual, r.dia), p = proximo(s.semanas, s.atual, r.dia);
-  const frase = !feito ? 'Registre e ganhe a gota de tinta de hoje.' : w && w.falta > 0 && w.possivel ? `${w.falta === 1 ? 'Falta 1 dia' : `Faltam ${w.falta} dias`} para esta semana valer.` : `${p.faltam === 1 ? 'Falta 1 semana' : `Faltam ${p.faltam} semanas`} para ${p.t.artigo} ${p.t.trofeu}.`;
+  const frase = !feito ? 'Registre e ganhe o vitral de hoje.' : w && w.falta > 0 && w.possivel ? `${w.falta === 1 ? 'Falta 1 dia' : `Faltam ${w.falta} dias`} para esta semana valer.` : `${p.faltam === 1 ? 'Falta 1 semana' : `Faltam ${p.faltam} semanas`} para ${p.t.artigo} ${p.t.trofeu}.`;
   return <aside className={`faixa-dia${feito ? ' acesa' : ''}`} role={feito ? 'status' : 'region'} aria-label="Registro do dia">
     <span className="faixa-trofeu"><Trofeu tipo="dia" parte={feito ? 1 : 0} tam={54} brilho />{feito && Array.from({ length: 10 }, (_, i) => <i key={i} className="confete" style={{ '--a': `${i * 36 + (i % 3) * 7}deg`, '--d': `${46 + (i * 37) % 34}px`, '--c': ['#ffd66b', '#fff', '#c58bff', '#8ad0ff'][i % 4], animationDelay: `${.25 + (i % 4) * .05}s` } as never} />)}</span>
     <span className="faixa-texto"><b>{!feito ? 'Você leu hoje!' : r.seguidos > 1 ? `${num(r.seguidos)} dias seguidos!` : 'Dia registrado!'}</b><small>{frase}</small>{!feito && <button className="botao cor" onClick={registrar}>Registrar o dia</button>}</span>

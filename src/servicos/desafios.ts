@@ -1,7 +1,7 @@
 import type { Dia, Livro, Sessao, TipoDesafio } from '../tipos/modelos';
 import { corrida, diasContados, perfeitas, vezes, TROFEUS_SEMANAS, type Registro, type Semana } from './jornada';
 import { paginasPorDia } from './calculos';
-import { somarDias } from './datas';
+import { num, somarDias } from './datas';
 /**
  * Conquistas. Os planos com prazo e livros, que existiram até a 2.19, continuam guardados no banco e no backup (`desafios`), mas não aparecem mais:
  * o registro do dia, em jornada.ts, tomou o lugar deles.
@@ -28,17 +28,17 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'maratona', nome: 'Maratonista', niveis: [100], diz: (n) => `Ler ${n} páginas em um dia` },
   { id: 'coruja', nome: 'Coruja', niveis: [1], diz: () => 'Ler entre meia-noite e 4h' },
   { id: 'madrugador', nome: 'Primeira luz', niveis: [1], diz: () => 'Ler entre 5h e 7h' },
-  { id: 'segredo', secreta: true, nome: 'O corvo sabe', niveis: [1, 7], diz: (n) => `Responder a ${um(n, 'enigma', 'enigmas')}` },
+  { id: 'segredo', secreta: true, nome: 'Amigo do corvo', niveis: [1000, 5000, 15000], diz: (n) => `Fazer ${num(n)} pontos no jogo do corvo` },
   { id: 'palavras', nome: 'Com suas palavras', niveis: [10], diz: (n) => `Escrever ${n} notas` },
 ];
-interface Fonte { livros: Livro[]; sessoes: Sessao[]; marcas: { tipo: string }[]; notas: unknown[]; ajustes?: { enigmas?: Dia[] }; semanas: Semana[]; registro?: Registro }
+interface Fonte { livros: Livro[]; sessoes: Sessao[]; marcas: { tipo: string }[]; notas: unknown[]; ajustes?: { corvoRecorde?: number }; semanas: Semana[]; registro?: Registro }
 /** Quanto a pessoa já tem de cada uma, sempre a partir dos registros reais. */
 export function medidas(e: Fonte): Record<IdConquista, number> {
   const dias = paginasPorDia(e.sessoes), fins = e.livros.filter((l) => l.status === 'concluido'); let maior = 0, n = 0, ant = ''; for (const d of [...dias.keys()].sort()) { n = ant && somarDias(ant, 1) === d ? n + 1 : 1; maior = Math.max(maior, n); ant = d; }
   const naHora = (a: number, b: number) => Number(e.sessoes.some((s) => { if (s.ate <= s.de) return false; const h = new Date(s.quando).getHours(); return h >= a && h < b; }));
   return { paginas: [...dias.values()].reduce((t, x) => t + x, 0), livros: fins.length, sequencia: maior, horas: Math.floor(e.sessoes.reduce((t, s) => t + s.minutos, 0) / 60), trechos: e.marcas.filter((m) => m.tipo === 'destaque').length,
     generos: new Set(fins.map((l) => l.genero.trim().toLowerCase()).filter(Boolean)).size, trofeus: TROFEUS_SEMANAS.reduce((t, x) => t + vezes(x.id, e.semanas.length), 0), perfeita: perfeitas(e.semanas, diasContados(e.sessoes, e.registro)), constante: corrida(e.semanas), presenca: e.registro?.dias.length ?? 0,
-    maratona: Math.max(0, ...dias.values()), coruja: naHora(0, 4), madrugador: naHora(5, 7), palavras: e.notas.length, segredo: e.ajustes?.enigmas?.length ?? 0 };
+    maratona: Math.max(0, ...dias.values()), coruja: naHora(0, 4), madrugador: naHora(5, 7), palavras: e.notas.length, segredo: e.ajustes?.corvoRecorde ?? 0 };
 }
 export const chaveDe = (id: IdConquista, nivel: number) => `${id}-${nivel}`;
 export type Guardadas = Record<string, Dia>;

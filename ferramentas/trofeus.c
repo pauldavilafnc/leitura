@@ -27,7 +27,7 @@ static void base(H*h,V p,int metal,float k){ // k: imponência
  float r=.86f+.16f*k; V q=p;q.y-=.17f;float d=cyl(q,r,.17f,.035f);u(h,d,PEDRA);
  float pl=mx(fabsf(l2(p.x,p.z)-r)-.022f,box(v(p.x,p.y-.17f,p.z-r),.36f+.06f*k,.095f,.5f,.04f));u(h,pl,metal);
  q=p;q.y-=.365f;u(h,torus(q,r-.09f,.034f),metal);q.y-=.115f;u(h,cyl(q,r-.17f,.11f,.03f),PEDRA);q.y-=.125f;u(h,torus(q,r-.26f,.03f),metal);}
-static H map(V p){H h={1e9f,0};int M=T==0||T==5?BRONZE:T==1?PRATA:OURO;base(&h,p,M,T==5?-.55f:T*.25f);
+static H map(V p){H h={1e9f,0};int M=T==0||T==5?BRONZE:T==1?PRATA:OURO;base(&h,p,M,T==5?-.25f:T*.25f);
  float R=l2(p.x,p.z),A=atan2f(p.x,p.z);
  if(T==0){
   V q=p;q.y-=.98f;float b=(len(v(q.x,q.y*1.28f,q.z))-.50f)*.8f;b-=.012f*cosf(10*A)*ss(.42f,.0f,fabsf(q.y));q=p;q.y-=1.36f;b=smin(b,cyl(q,.19f,.10f,.02f),.12f);u(&h,b,BRONZE);q.y-=.10f;u(&h,torus(q,.20f,.045f),BRONZE);
@@ -76,14 +76,20 @@ static H map(V p){H h={1e9f,0};int M=T==0||T==5?BRONZE:T==1?PRATA:OURO;base(&h,p
   // cristais
   static const float c[7][6]={{0,0,1.05f,0,0,.23f},{.32f,.10f,.72f,.30f,.05f,.17f},{-.33f,.06f,.80f,-.28f,.06f,.18f},{.12f,.36f,.55f,.10f,.34f,.15f},{-.18f,.34f,.48f,-.20f,.36f,.14f},{.20f,-.34f,.66f,.16f,-.25f,.15f},{-.20f,-.32f,.60f,-.18f,-.26f,.15f}};
   for(int i=0;i<7;i++){V a=v(c[i][0],2.12f,c[i][1]),D=nrm(v(c[i][3],1,c[i][4])),z=sub(p,a),X=nrm(v(1,-D.x,0)),Z=v(X.y*D.z-X.z*D.y,X.z*D.x-X.x*D.z,X.x*D.y-X.y*D.x);float H0=dot(z,D),x1=dot(z,X),z1=dot(z,Z),rr=c[i][5],hx=0,sp=0;for(int j=0;j<3;j++){float an=j*PI/3+i;float e=fabsf(x1*cosf(an)+z1*sinf(an));hx=mx(hx,e);}float Lc=c[i][2]+.12f;sp=(hx+(H0-Lc)*.62f)*.85f;u(&h,mx(mx(hx-rr,sp),-H0)*.9f,AMET);}
- } else if(T==5){ // a gota de um dia: tinta em cristal, presa por três garras
-  V q=p;float y=p.y;float s=mx(R-(.075f+.34f*expf(-9*mx(y-.62f,0))),fabsf(y-.92f)-.34f)*.7f;u(&h,s,BRONZE);q.y-=.98f;u(&h,(len(v(q.x,q.y*1.4f,q.z))-.155f)*.72f+.008f*cosf(8*A),OURO);
-  q=p;q.y-=1.30f;u(&h,torus(q,.17f,.040f),OURO);
-  // gota: bojo redondo que afina até a ponta, com a ponta levemente virada
-  float t=cl((y-1.32f)/1.75f,0,1),px=.10f*powf(cl((t-.55f)/.45f,0,1),2),pr=.62f*powf(sinf(PI*powf(t,.70f)),.80f)*(1-.42f*ss(.45f,1,t));q=v(p.x-px,p.y,p.z);
-  float g=l2(q.x,q.z)-pr;u(&h,mx(g*.55f,fabsf(y-2.195f)-.875f),AMET);
-  for(int i=0;i<3;i++){float an=i*2*PI/3+.52f,cx=sinf(an),cz=cosf(an);V a=v(cx*.15f,1.30f,cz*.15f),b=v(cx*.52f,1.52f,cz*.52f),c=v(cx*.63f,1.86f,cz*.63f);u(&h,caps(p,a,b,.040f,.036f),OURO);u(&h,caps(p,b,c,.036f,.024f),OURO);u(&h,len(sub(p,c))-.042f,OURO);}
-  q=p;q.y-=2.92f;q.x-=.52f;float e=star2(q.x,q.y,.17f,.06f,4);u(&h,mx(e,fabsf(q.z)-.01f-.6f*mx(-e,0))*.6f,OURO);u(&h,caps(p,v(.30f,2.50f,0),v(.50f,2.80f,0),.010f,.008f),OURO);
+ } else if(T==5){ // o vitral de um dia: rosácea de catedral, chata e larga, com vidro em pétalas
+  V q=p;float y=p.y;float sx=mx(R-(.11f+.42f*expf(-8*mx(y-.62f,0))),fabsf(y-.84f)-.26f)*.65f;u(&h,sx,BRONZE);q.y-=1.02f;u(&h,torus(q,.15f,.045f),OURO);
+  const float C=2.16f;V g0=p;rot(&g0.x,&g0.z,.30f);float X=g0.x,Y=p.y-C,Z=g0.z,r=l2(X,Y),a=atan2f(X,Y),st=PI/4,t=a-floorf(a/st+.5f)*st,fx=fabsf(r*sinf(t)),fy=r*cosf(t);
+  // pétala: gota arredondada que abre para fora
+  float k=cl((fy-.36f)/.36f,0,1),pt=l2(fx,fy-(.36f+.36f*k))-(.055f+.125f*k);
+  float th=a-(floorf(a/st)+.5f)*st,hx=r*sinf(th),hy=r*cosf(th),pq=l2(hx,hy-.80f)-.075f;
+  float furo=mn(mn(pt,pq),r-.20f),placa=mx(mx(r-1.0f,-furo),fabsf(Z)-.075f);u(&h,placa*.8f,PEDRA);
+  u(&h,mx(pt-.01f,fabsf(Z)-.035f-.16f*mx(-pt,0))*.7f,AMET);u(&h,mx(pq-.01f,fabsf(Z)-.03f-.3f*mx(-pq,0))*.7f,SAFIRA);
+  u(&h,l2(pt,fabsf(Z)-.075f)-.022f,OURO);u(&h,l2(pq,fabsf(Z)-.075f)-.015f,OURO);
+  u(&h,l2(r-1.02f,Z)-.095f,BRONZE);u(&h,l2(r-1.02f,fabsf(Z)-.085f)-.026f,OURO);
+  u(&h,gema(v(X,Y,(fabsf(Z)-.02f)*1.2f),.205f)*.8f,AMET);u(&h,l2(r-.215f,fabsf(Z)-.07f)-.032f,OURO);
+  // braços que seguram a roda e flor no alto
+  {float ax=fabsf(X);V b1=v(ax,y,Z);u(&h,caps(b1,v(.10f,.98f,0),v(.40f,1.02f,0),.040f,.036f),OURO);u(&h,caps(b1,v(.40f,1.02f,0),v(.62f,1.24f,0),.036f,.030f),OURO);u(&h,len(v(ax-.42f,y-.98f,Z))-.062f,OURO);}
+  {float e=star2(X,y-3.36f,.21f,.075f,4);u(&h,mx(e,fabsf(Z)-.016f-.5f*mx(-e,0))*.6f,OURO);}
  } else {
   V q=p;q.y-=.78f; // almofada
   float cx=fabsf(q.x),cz=fabsf(q.z);rot(&q.x,&q.z,.30f);cx=fabsf(q.x);cz=fabsf(q.z);float e=powf(powf(cx/.86f,4)+powf(cz/.80f,4),.25f),th=.21f*sqrtf(cl(1.02f-e*e,0,1));u(&h,mx((e-1)*.8f,fabsf(q.y)-th-.012f*cosf(cx*9)*cosf(cz*9))*.5f,VELUDO);

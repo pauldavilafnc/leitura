@@ -218,3 +218,9 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Corvo:** `ferramentas/corvo-camadas.py` recorta da arte original a asa e o branco dos olhos; nada é redesenhado. Com `vivo` (só no Início), `servicos/corvoVivo.ts` sorteia atos curtos; parado entre eles, com a tela apagada ou fora da vista. À noite ele cochila mais; com a meta cumprida, pula mais.
 - **Segredo:** `SalaDoCorvo.tsx`. A janela no fim dos Ajustes abre com três batidas e um silêncio. Um enigma por dia (`ajustes.enigmas` guarda os dias, vai no backup); a resposta certa conta algo tirado dos registros reais (`servicos/enigmas.ts`). Conquista `segredo`, que só aparece depois de ganha. O escuro é um elemento só, movido por `transform`.
 - **Barra do celular (2.21.2):** o nome aparece só no item ativo, dentro do arco, fora do fluxo (`position: absolute`), para os vizinhos não se mexerem. Todos os inativos têm a mesma cor; o destaque do Explorar ficou só no menu lateral do PC.
+
+## 2.22: jogo do corvo, vitral, cores góticas
+- **Jogo (`src/jogo/`):** entrou no lugar dos enigmas, pela mesma janela dos Ajustes. `labirinto.ts` são as regras, sem tela (labirinto sorteado pelo número da noite, espelhado, sem beco); `desenho.ts` pinta em 240 x 368 pixels e o CSS amplia, então pesa pouco; `sons.ts` gera os bipes na hora. Bonecos e nomes são próprios. Recorde em `ajustes.corvoRecorde` (vai no backup); `ajustes.enigmas` da 2.21 fica guardado, sem uso. A conquista `segredo` agora é por pontos.
+- **Vitral de Bronze:** troféu de um dia, no lugar da Gota de Tinta (tipo 5 em `ferramentas/trofeus.c`). O id continua `dia`; ninguém perde o que já ganhou.
+- **Cores:** `roxo` e `grafite` ficaram; entraram `vinho`, `ouro`, `musgo` e `noite`. `COR_NOVA` leva quem usava azul, verde e vermelho. `papel` evita que o vinho clareado vire rosa.
+- **Início:** taça no topo e botão "Prêmios e conquistas" no cartão da semana, os dois para `/desafios`.

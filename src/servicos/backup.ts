@@ -1,6 +1,6 @@
 import type { Ajustes, Capa, Desafio, Foto, FotoNota, ItemDesafio, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
 import { AJUSTES_PADRAO, SECOES_INICIO, FUNDOS_NOTA, STATUS, TIPOS_AVISO, TIPOS_NOTA } from '../tipos/modelos';
-import { CORES } from '../temas/cores';
+import { CORES, COR_NOVA } from '../temas/cores';
 import { CONFIG } from '../config';
 import { ler, lerTodos } from '../db/banco';
 import { juntarJornadas, semSobrar, type Jornada, type Semana } from './jornada';
@@ -132,8 +132,8 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
   const a = obj(d.ajustes) ? d.ajustes : {}, P = AJUSTES_PADRAO;
   const ajustes: Ajustes = {
     ...P,
-    tema: um(a.tema, ['claro', 'escuro', 'sistema'] as const, P.tema), cor: um(a.cor, CORES.map((c) => c.id), P.cor),
-    vidro: um(a.vidro, ['leve', 'equilibrado', 'intenso'] as const, P.vidro), fundo: um(a.fundo, ['cenario', 'simples'] as const, P.fundo), movimento: a.movimento !== false, intro: a.intro !== false, ...(Array.isArray(a.enigmas) ? { enigmas: [...new Set(a.enigmas.flatMap((x: unknown) => diaOk(x) ?? []))].slice(0, 4000) } : {}), mascote: a.mascote !== false, botaoIA: a.botaoIA !== false,
+    tema: um(a.tema, ['claro', 'escuro', 'sistema'] as const, P.tema), cor: COR_NOVA.get(a.cor) ?? um(a.cor, CORES.map((c) => c.id), P.cor),
+    vidro: um(a.vidro, ['leve', 'equilibrado', 'intenso'] as const, P.vidro), fundo: um(a.fundo, ['cenario', 'simples'] as const, P.fundo), movimento: a.movimento !== false, intro: a.intro !== false, ...(int(a.corvoRecorde, 0, 99999999, 0) ? { corvoRecorde: int(a.corvoRecorde, 0, 99999999, 0) } : {}), ...(Array.isArray(a.enigmas) ? { enigmas: [...new Set(a.enigmas.flatMap((x: unknown) => diaOk(x) ?? []))].slice(0, 4000) } : {}), mascote: a.mascote !== false, botaoIA: a.botaoIA !== false,
     metaDiaria: int(a.metaDiaria, 1, 1000, P.metaDiaria), metaSemanal: int(a.metaSemanal, 0, 9999, 0),
     historicoMetas: lista(a.historicoMetas).flatMap((h) => { const desde = diaOk(h.desde); return desde ? [{ desde, diaria: int(h.diaria, 1, 1000, P.metaDiaria), semanal: int(h.semanal, 0, 9999, 0) }] : []; }),
     secoesInicio: secoes(a.secoesInicio), secoesOcultas: secoes(a.secoesOcultas), visao: um(a.visao, ['grade', 'lista', 'prateleira'] as const, P.visao),
