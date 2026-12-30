@@ -50,8 +50,15 @@ button:disabled { cursor: default; } small { font-size: 13px; color: var(--tinta
 .nav-icone::before { content: ''; position: absolute; inset: -9px 0 0; clip-path: path('M0 51V26C1 13 13 6 29 0C45 6 57 13 58 26V51z'); background: linear-gradient(165deg, var(--cor), var(--cor2)); opacity: 0; transform: translateY(14px) scaleY(.6); transform-origin: 50% 100%; transition: transform .32s cubic-bezier(.2, .9, .3, 1), opacity .2s; }
 .solido path { transform-box: fill-box; transform-origin: 50% 100%; } .solido { position: relative; flex: none; display: block; transition: transform .3s cubic-bezier(.3, 1.4, .4, 1); } .nav button:active .solido { transform: scale(.86); }
 .nav button[aria-current=page] { color: var(--tinta); font-weight: 650; } .nav button[aria-current=page] .nav-icone { color: var(--sobre); } .nav button[aria-current=page] .nav-icone::before { opacity: 1; transform: none; } .nav button[aria-current=page] .solido { top: -3px; }
-@media (max-width: 759px) { .nav-nome { display: none; } .nav button { align-content: end; padding-bottom: 11px; } }
-.nav-mais:not([aria-current=page]) .nav-icone { color: var(--cor-texto); }
+/* no celular, só o item ativo mostra o nome, dentro do arco. O nome fica fora do fluxo, então nada ao redor se mexe */
+@media (max-width: 759px) {
+  .nav button { align-content: end; padding-bottom: 11px; } .nav-icone, .nav-icone::before, .nav-nome, .nav .solido { transition: opacity .2s ease-out, transform .2s ease-out; }
+  .nav-icone::before { inset: -13px auto auto 50%; width: 72px; height: 62px; margin-left: -36px; clip-path: path('M10 62Q0 62 0 52V29C1 15 16 7 36 0C56 7 71 15 72 29V52Q72 62 62 62z'); transform: translateY(10px) scaleY(.8); }
+  .nav-nome { position: absolute; left: 50%; bottom: 7px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; color: var(--sobre); opacity: 0; transform: translate(-50%, 6px); pointer-events: none; }
+  .nav button[aria-current=page] .nav-nome { opacity: 1; transform: translate(-50%, 0); } .nav button[aria-current=page] .solido { top: 0; transform: translateY(-8px); }
+}
+@media (max-width: 759px) and (prefers-reduced-motion: reduce) { .nav-icone, .nav-icone::before, .nav-nome, .nav .solido { transition: none; } }
+@media (min-width: 760px) { .nav-mais:not([aria-current=page]) .nav-icone { color: var(--cor-texto); } }
 
 @media (min-width: 760px) {
   :root { --lado: 28px; }
