@@ -7,7 +7,7 @@ import { CORES_DESTAQUE, FONTES, lugarDaPagina, paginaDe, PAPEIS, type ArquivoLi
 import { abrirLivro, preparar } from '../leitor/formatos';
 import { Motor, temRealce, type Situacao } from '../leitor/motor';
 import { buscar, type Resultado } from '../leitor/buscar';
-import { alternarTelaCheia, manterAcesa, sairTelaCheia, temTelaCheia, travarOrientacao } from '../servicos/tela';
+import { acesaLendo, alternarTelaCheia, manterAcesa, sairTelaCheia, temTelaCheia, travarOrientacao } from '../servicos/tela';
 import { Fundo, prepararPagina, somDePagina } from '../servicos/som';
 import { android } from '../servicos/nativo';
 import { hoje, num } from '../servicos/datas';
@@ -130,7 +130,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   useEffect(() => { const f = fundo.current = new Fundo((dela) => avisar(dela ? 'Este aparelho não abre esse áudio' : 'A música não carregou. Confira a internet.', 'erro')); return () => { f.fechar(); fundo.current = null; }; }, []);
   useEffect(() => { fundo.current?.volume(prefs.volume); void fundo.current?.tocar(prefs.musica, minhas?.faixas); }, [prefs.musica, prefs.volume, minhas]);
   useEffect(() => { if (prefs.somPagina) void prepararPagina().catch(() => 0); }, [prefs.somPagina]);
-  const acesa = prefs.telaAcesa || !!voz.current?.tocando; useEffect(() => (acesa ? manterAcesa() : undefined), [acesa]);
+  const ouvindo = !!voz.current?.tocando || comVideo; useEffect(() => (ouvindo ? manterAcesa() : prefs.telaAcesa ? acesaLendo() : undefined), [ouvindo, prefs.telaAcesa]);
   useEffect(() => { voz.current?.ajustar(prefs.vozRitmo, prefs.voz); setBatida((x) => x + 1); }, [prefs.vozRitmo, prefs.voz]);
   useEffect(() => { void travarOrientacao(prefs.orientacao); }, [prefs.orientacao]);
   useEffect(() => { if (!volta) return; const t = setTimeout(() => setVolta(null), 4000); return () => clearTimeout(t); }, [volta]);

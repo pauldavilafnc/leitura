@@ -18,7 +18,7 @@ export function aplicarTema(a: Ajustes) {
   for (const [k, v] of Object.entries(variaveis(p))) raiz.style.setProperty(k, v);
   raiz.dataset.tema = escuro ? 'escuro' : 'claro';
   raiz.dataset.vidro = a.vidro; raiz.dataset.fundo = a.fundo;
-  raiz.dataset.movimento = a.movimento && !menosMovimento.matches ? 'sim' : 'nao';
+  raiz.dataset.movimento = a.movimento && !menosMovimento.matches && !android?.economia?.() ? 'sim' : 'nao';
   raiz.style.colorScheme = escuro ? 'dark' : 'light';
   if (android) { raiz.dataset.app = ''; sombrasNitidas(); }
   android?.tema(p.fundo[0], p.fundo[1], p.fundo[2], escuro);
@@ -46,5 +46,5 @@ export function aplicarTema(a: Ajustes) {
 }
 const reaplicar = () => atual && aplicarTema(atual);
 sistemaEscuro.addEventListener('change', reaplicar);
-menosMovimento.addEventListener('change', reaplicar);
+menosMovimento.addEventListener('change', reaplicar); addEventListener('android-economia', reaplicar);
 matchMedia('(orientation: landscape)').addEventListener('change', () => setTimeout(reaplicar, 200));

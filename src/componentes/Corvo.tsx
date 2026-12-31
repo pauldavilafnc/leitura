@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { movimentoLigado } from '../temas/aplicar';
 import { ASA, CORVO, OLHOS } from '../temas/sprites';
 import { agir, parar, sortear, type Ato, type Partes } from '../servicos/corvoVivo';
+import { descansando } from '../servicos/descanso';
 import { vibrar } from '../servicos/aparelho';
 /**
  * O mascote, em camadas: corpo que respira, cabeça que inclina, pupilas que passeiam e pálpebras em quatro quadros.
@@ -38,7 +39,7 @@ function viver(p: Partes, olhar: (x: number, g: number) => void, feliz: () => bo
   const ts = new Set<number>(), espera = (ms: number, f: () => void) => { const t = window.setTimeout(() => { ts.delete(t); f(); }, ms); ts.add(t); }, calar = () => { ts.forEach(clearTimeout); ts.clear(); parar(p); p.palpebra(0); };
   const piscar = () => { let t = 0; for (const [q, ms] of PISCAR) { espera(t, () => p.palpebra(q)); t += ms; } return t + 40; };
   let ultimo: Ato | '' = '', vez = 0, toques: number[] = [], ocupado = false;
-  const vejo = () => { if (document.hidden || document.querySelector('dialog[open]')) return false; const r = p.todo.getBoundingClientRect(); return r.bottom > 40 && r.top < innerHeight; };
+  const vejo = () => { if (document.hidden || descansando() || document.querySelector('dialog[open]')) return false; const r = p.todo.getBoundingClientRect(); return r.bottom > 40 && r.top < innerHeight; };
   const fazer = (a: Ato) => { ultimo = a; ocupado = true; espera(agir(p, a, espera), () => { ocupado = false; rotina(); }); };
   const rotina = () => espera(1500 + Math.random() * 1700, () => {
     if (!vejo()) { rotina(); return; } vez++;

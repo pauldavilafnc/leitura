@@ -29,7 +29,7 @@ export function Capa({ livro, tam = 'mini', className = '' }: { livro: Dados; ta
       {livro.capa ? (url && <img src={url} alt={`Capa de ${livro.titulo}`} draggable={false} />) : (
         <span className="capa-gerada" role="img" aria-label={`Capa ilustrada: ${livro.titulo}`}>
           <svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Desenho n={(k >>> 5) % 6} k={k >>> 9} /></svg>
-          <b style={{ fontSize: `${tamanhoTitulo(livro.titulo)}cqw` }}>{livro.titulo}</b><i>{livro.autor}</i>
+          <b style={{ fontSize: `calc(${tamanhoTitulo(livro.titulo)}cqw / var(--escala, 1))` }}>{livro.titulo}</b><i>{livro.autor}</i>
         </span>
       )}
     </span>

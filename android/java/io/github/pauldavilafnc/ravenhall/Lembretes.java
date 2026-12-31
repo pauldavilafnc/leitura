@@ -17,12 +17,13 @@ import org.json.JSONObject;
 
 /** Lembretes de leitura pelo despertador do Android: tocam na hora mesmo com o aplicativo fechado. */
 public class Lembretes extends BroadcastReceiver {
-    static final String TOCAR = "io.github.pauldavilafnc.ravenhall.TOCAR", CANAL = "leitura";
+    static final String TOCAR = "io.github.pauldavilafnc.ravenhall.TOCAR", CANAL = "leitura", VIRAR = "io.github.pauldavilafnc.ravenhall.VIRAR";
 
     static SharedPreferences guardado(Context c) { return c.getSharedPreferences("lembretes", Context.MODE_PRIVATE); }
 
     @Override public void onReceive(Context c, Intent i) {
-        if (TOCAR.equals(i.getAction())) { tocar(c, i.getLongExtra("hora", 0)); automaticos(c); }
+        if (VIRAR.equals(i.getAction())) { Widgets.todos(c); return; }
+        if (TOCAR.equals(i.getAction())) { tocar(c, i.getLongExtra("hora", 0)); automaticos(c); } else Widgets.todos(c); // ligou o aparelho, atualizou ou mudou a hora
         agendar(c);
     }
 

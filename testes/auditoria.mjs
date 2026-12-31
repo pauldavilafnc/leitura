@@ -64,5 +64,14 @@ await t('limpar a biblioteca e apagar tudo não deixam restos', async () => {
   await ir(q, '#/livro/a'); await bt(q, 'Cronometrar').click(); await ir(q, '#/ajustes/dados'); await bt(q, 'Limpar biblioteca').click(); await q.getByRole('dialog').getByRole('button', { name: 'Limpar biblioteca' }).click(); await q.waitForTimeout(500); assert.equal(await vistos(), null); assert.equal(await q.evaluate(() => localStorage.getItem('cronometro')), null);
   await q.evaluate(() => localStorage.setItem('botao-ia', '{}')); await bt(q, 'Excluir todos os dados').click(); await cx(q, 'Digite APAGAR para confirmar').fill('apagar'); await bt(q, 'Excluir tudo').click(); await bt(q, 'Começar').waitFor(); assert.equal(await q.evaluate(() => localStorage.getItem('botao-ia')), null); await q.context().close();
 });
+await t('parado por meio minuto, os enfeites param; um toque traz de volta', async () => {
+  const q = await nova(); await ir(q, '#/'); await q.waitForTimeout(500); assert.ok(await q.evaluate(() => document.getAnimations().some((a) => a.playState === 'running'))); await q.waitForTimeout(31000); assert.deepEqual(await q.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => a.animationName ?? a.id)), []); await q.touchscreen.tap(180, 60); await q.waitForTimeout(300); assert.ok(await q.evaluate(() => document.getAnimations().some((a) => a.playState === 'running'))); await q.context().close();
+});
+await t('celular deitado alcança as cinco abas; computador continua com o menu inteiro', async () => {
+  const q = await nova(); for (const [w, h, n] of [[800, 336, 5], [760, 360, 5], [1280, 800, 7]]) { await q.setViewportSize({ width: w, height: h }); await ir(q, '#/notas'); await q.waitForTimeout(300); const v = await q.locator('.nav button').evaluateAll((l) => l.filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.top >= 0 && r.bottom <= innerHeight && r.height >= 40; }).map((e) => e.getAttribute('aria-label'))); assert.ok(v.length >= n && v.includes('Notas') && v.includes('Estatísticas'), `${w}x${h}: ${v}`); } await q.context().close();
+});
+await t('título comprido da nota quebra a linha; Enter leva ao texto; a aba escolhida aparece', async () => {
+  const q = await nova(); await ir(q, '#/nota/tit'); const c = cx(q, 'Título'); await c.fill('Resumo do capítulo três com todas as personagens da história'); assert.ok((await c.boundingBox()).height > 60); await c.press('Enter'); await q.keyboard.type('oi'); await q.waitForTimeout(700); await ir(q, '#/notas?aba=trechos'); await q.waitForTimeout(300); const r = await q.getByRole('button', { name: 'Trechos', exact: true }).boundingBox(); assert.ok(r.x >= 0 && r.x + r.width <= 361, JSON.stringify(r)); await q.context().close();
+});
 await t('nenhum erro de JavaScript', async () => assert.deepEqual(erros, []));
 console.log(`\n${n} passaram, ${falhas} falharam`); await b.close(); srv.kill(); process.exit(falhas ? 1 : 0);

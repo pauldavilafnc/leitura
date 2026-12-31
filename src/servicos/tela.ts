@@ -11,6 +11,12 @@ export async function travarOrientacao(o: Orientacao): Promise<boolean> {
   const t = screen.orientation as unknown as Trava | undefined;
   try { if (o === 'auto') { t?.unlock?.(); return true; } if (!t?.lock) return false; await t.lock(o === 'vertical' ? 'portrait' : 'landscape'); return true; } catch { return false; }
 }
+/** Enquanto a pessoa lê, a tela fica acesa; dez minutos sem um toque e ela volta a obedecer ao celular. Quem dorme lendo não acorda com o aparelho a zero. */
+export function acesaLendo(limite = 10 * 60_000): () => void {
+  let soltar: (() => void) | null = null, t = 0; const mexeu = () => { soltar ??= manterAcesa(); clearTimeout(t); t = window.setTimeout(() => { soltar?.(); soltar = null; }, limite); };
+  const quais = ['pointerdown', 'keydown', 'android-volume', 'visibilitychange'] as const; quais.forEach((n) => addEventListener(n, mexeu, { passive: true, capture: true })); mexeu();
+  return () => { clearTimeout(t); quais.forEach((n) => removeEventListener(n, mexeu, { capture: true })); soltar?.(); };
+}
 /** Mantém a tela acesa e pede de novo quando a pessoa volta ao aplicativo. Devolve a função que solta. */
 export function manterAcesa(): () => void {
   if (android) { const p = android; p.telaAcesa(true); return () => p.telaAcesa(false); }

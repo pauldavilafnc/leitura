@@ -46,7 +46,12 @@ export function Cabeca({ titulo, busca, antes, troca, children }: { titulo: stri
   return <header className="cabeca"><h1 className="titulo-pagina">{titulo}</h1>{troca || <>{antes}{busca && <button className="solto" aria-label={busca.rotulo} onClick={() => { foco.current = true; setAberta(true); }}><Icone n="busca" /></button>}{children}</>}</header>;
 }
 /** Escolha em texto simples, com um traço sob o item atual. */
-export const Abas = <T extends string>({ rotulo, valor, mudar, opcoes, className = '' }: { rotulo: string; valor: T; mudar: (v: T) => void; opcoes: { id: T; nome: string; icone?: NomeIcone }[]; className?: string }) => <div className={`abas ${className}`} role="group" aria-label={rotulo}>{opcoes.map((o) => <button key={o.id} aria-pressed={o.id === valor} onClick={() => mudar(o.id)}>{o.icone && <Icone n={o.icone} t={18} cheio={o.id === valor} />}{o.nome}</button>)}</div>;
+export function Abas<T extends string>({ rotulo, valor, mudar, opcoes, className = '' }: { rotulo: string; valor: T; mudar: (v: T) => void; opcoes: { id: T; nome: string; icone?: NomeIcone }[]; className?: string }) {
+  const e = useRef<HTMLDivElement>(null);
+  // a aba atual pode estar fora da tela, à direita
+  useEffect(() => { const f = e.current!, b = f.querySelector<HTMLElement>('[aria-pressed=true]'); if (!b) return; const x = b.getBoundingClientRect(), y = f.getBoundingClientRect(); if (x.right > y.right || x.left < y.left) f.scrollLeft += x.left - y.left - (y.width - x.width) / 2; }, [valor]);
+  return <div className={`abas ${className}`} role="group" aria-label={rotulo} ref={e}>{opcoes.map((o) => <button key={o.id} aria-pressed={o.id === valor} onClick={() => mudar(o.id)}>{o.icone && <Icone n={o.icone} t={18} cheio={o.id === valor} />}{o.nome}</button>)}</div>;
+}
 /** Informação secundária, guardada até alguém pedir. */
 export const Mais = ({ titulo, aberto, children }: { titulo: string; aberto?: boolean; children: ReactNode }) => <details className="mais" open={aberto}><summary>{titulo}<Icone n="abaixo" t={18} /></summary><div className="mais-corpo">{children}</div></details>;
 export function Chave({ nome, ajuda, valor, mudar }: { nome: string; ajuda?: string; valor: boolean; mudar: (v: boolean) => void }) {

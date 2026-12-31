@@ -20,6 +20,8 @@ interface Ponte {
   pastaCopia?(): string; escolherPasta?(): boolean; arquivoNaPasta?(nome: string, tipo: string): boolean; esquecerCopias?(): void;
   /** Do APK 2.13 em diante: pasta vigiada. */
   pastaLivros?(): string; escolherPastaLivros?(): boolean; largarPastaLivros?(): void; procurarLivros?(): void;
+  /** Do APK 2.25 em diante: economia de bateria do celular. */
+  economia?(): boolean;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;

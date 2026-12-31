@@ -4,6 +4,7 @@ import { abrirFolha } from '../nav/rota';
 import { conversar, PEDIR_INDICACAO, useIA, type Lendo } from '../servicos/ia';
 import { guardarResposta } from './Assistente';
 import { Conversa } from './Conversa';
+import { movimentoLigado } from '../temas/aplicar';
 import { Icone } from './Icone';
 import { Folha } from './Pecas';
 
@@ -18,7 +19,7 @@ export function BotaoIA({ fixo }: { fixo?: boolean }) {
     const m = mao.current, el = e.currentTarget; mao.current = null; if (!m?.anda) return; const de = el.getBoundingClientRect(); el.style.transform = '';
     const vao = innerHeight - 260, base = innerHeight - m.r.bottom - lugar.y * vao, novo: Lugar = { lado: de.left + de.width / 2 < innerWidth / 2 ? 'e' : 'd', y: Math.max(0, Math.min(1, (innerHeight - de.bottom - base) / vao)) };
     setLugar(novo); try { localStorage.setItem(GUARDADO, JSON.stringify(novo)); } catch { /* volta ao canto na próxima vez */ }
-    requestAnimationFrame(() => { const p = el.getBoundingClientRect(); if (!document.documentElement.hasAttribute('data-sem-movimento')) el.animate([{ transform: `translate(${de.left - p.left}px, ${de.top - p.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .3, 1)' }); });
+    requestAnimationFrame(() => { const p = el.getBoundingClientRect(); if (movimentoLigado()) el.animate([{ transform: `translate(${de.left - p.left}px, ${de.top - p.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .3, 1)' }); });
   };
   const mexer = fixo ? {} : { onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { arrastou.current = false; mao.current = { x: e.clientX, y: e.clientY, r: e.currentTarget.getBoundingClientRect(), anda: false }; e.currentTarget.setPointerCapture(e.pointerId); }, onPointerMove: mover, onPointerUp: (e: PointerEvent<HTMLButtonElement>) => { mover(e); soltar(e); }, onPointerCancel: soltar };
   return <button className={`ia-botao${fixo ? ' fixo' : lugar.lado === 'e' ? ' esquerda' : ''}`} style={fixo ? undefined : { ['--y' as string]: lugar.y }} aria-label="Conversar com a IA" {...mexer} onClick={() => { if (arrastou.current) { arrastou.current = false; return; } abrirFolha('conversa'); }}><Icone n="faisca" t={25} /></button>;

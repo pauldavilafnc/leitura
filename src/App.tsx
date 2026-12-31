@@ -36,6 +36,7 @@ import { sincronizarWidgets } from './servicos/widgets';
 import { FolhaNovos, vigiarPasta } from './componentes/LivrosNovos';
 import { podeVigiar } from './servicos/estante';
 import { vigiarCopias } from './servicos/copias';
+import { vigiarDescanso } from './servicos/descanso';
 import { vigiarLembretes } from './servicos/lembretes';
 
 /** Livro aberto no gerenciador de arquivos: entra na estante, se ainda não está, e já abre na página certa. */
@@ -63,7 +64,7 @@ const rolagens = new Map<string, number>();
 export function App() {
   const e = useEstado(), rota = useRota(), [a = '', b] = rota.partes;
   useEffect(() => registrarSW((aplicar) => avisar('Versão nova pronta', 'ok', { nome: 'Atualizar', fazer: aplicar })), []);
-  useEffect(vigiarLembretes, []);
+  useEffect(vigiarLembretes, []); useEffect(vigiarDescanso, []);
   useEffect(() => { let dia = hoje(); const ver = () => { if (!document.hidden && dia !== hoje()) { dia = hoje(); virarDia(); } }, t = setInterval(ver, 30_000); document.addEventListener('visibilitychange', ver); return () => { clearInterval(t); document.removeEventListener('visibilitychange', ver); }; }, []);
   useEffect(() => { if (e.fase !== 'carregando') encher(1); }, [e.fase]);
   useEffect(() => { if (e.fase !== 'pronto' || !android) return; const t = setTimeout(() => sincronizarLembretes(pegar()), 300); return () => clearTimeout(t); }, [e.fase, e.lembretes, e.sessoes, e.ajustes, e.livros, e.marcas, e.notas, e.perfil, e.jornada]);
@@ -91,7 +92,7 @@ export function App() {
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Recebendo texto={recebendo} /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
-    <Fundo><div className={`casca${['ajustes', 'desafios', 'lembretes', 'nota'].includes(a) ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
+    <Fundo><div className={`casca${['ajustes', 'desafios', 'lembretes', 'nota', 'editar', 'adicionar'].includes(a) ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
       {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'explorar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
       <FaixaCronometro />{botaoIA && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'lembretes', 'desafios'].includes(a)) && <BotaoIA />}<FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaNovos /><FolhaMeta />{!rota.folha && !e.ajustes.novato && <Entrega />}{!e.ajustes.novato && <FaixaRegistro />}<Recebendo texto={recebendo} /><Avisos /></Fundo>);

@@ -5,13 +5,15 @@ export const MUSICAS: { id: Musica; nome: string }[] = [{ id: 'nenhuma', nome: '
 const baixar = async (n: string) => { const r = await fetch(`./sons/${n}.webm`); if (!r.ok) throw new Error('Som indisponível'); return new Blob([await r.arrayBuffer()], { type: 'audio/webm' }); };
 
 /* ---------- virar a página ---------- */
-let ctx: AudioContext | null = null, folhas: Promise<AudioBuffer[]> | null = null, ultima = -1;
+let ctx: AudioContext | null = null, folhas: Promise<AudioBuffer[]> | null = null, ultima = -1, silencio = 0;
 export function prepararPagina() { ctx ??= new AudioContext(); folhas ??= Promise.all([1, 2, 3].map(async (n) => ctx!.decodeAudioData(await (await baixar(`pagina${n}`)).arrayBuffer()))); folhas.catch(() => { folhas = null; }); return folhas; }
 export async function somDePagina() {
   try {
     const b = await prepararPagina(); if (ctx!.state === 'suspended') await ctx!.resume();
     let n = Math.floor(Math.random() * b.length); if (n === ultima) n = (n + 1) % b.length; ultima = n;
     const s = ctx!.createBufferSource(), g = ctx!.createGain(); s.buffer = b[n]; s.playbackRate.value = .94 + Math.random() * .12; g.gain.value = .38; s.connect(g).connect(ctx!.destination); s.start();
+    // com o som ligado à toa, o Android mantém a saída de áudio acordada durante a leitura toda
+    clearTimeout(silencio); silencio = window.setTimeout(() => void ctx?.suspend().catch(() => 0), 2500);
   } catch { /* sem som, a leitura segue */ }
 }
 /* ---------- música de fundo: dois tocadores se revezam, para emendar uma faixa na outra ---------- */

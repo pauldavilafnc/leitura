@@ -1,5 +1,6 @@
 package io.github.pauldavilafnc.ravenhall;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -63,11 +64,22 @@ public abstract class Widgets extends AppWidgetProvider {
             for (int i = 0; i < l.length(); i++) usados.add(limpo(l.getJSONObject(i).getString("id")) + ".jpg");
             File[] fs = new File(c.getFilesDir(), "widgets").listFiles(); if (fs != null) for (File f : fs) if (!usados.contains(f.getName())) f.delete();
         } catch (Exception e) { /* fica para a próxima */ }
-        AppWidgetManager m = c.getSystemService(AppWidgetManager.class); if (m == null) return;
-        for (int i = 0; i < TODOS.length; i++) for (int id : m.getAppWidgetIds(new ComponentName(c, TODOS[i]))) mostrar(c, m, id, NOMES[i]);
+        todos(c);
+    }
+    /** Redesenha os que estão na tela inicial e marca a próxima virada do dia. */
+    static void todos(Context c) {
+        AppWidgetManager m = c.getSystemService(AppWidgetManager.class); if (m == null) return; boolean ha = false;
+        for (int i = 0; i < TODOS.length; i++) for (int id : m.getAppWidgetIds(new ComponentName(c, TODOS[i]))) { mostrar(c, m, id, NOMES[i]); ha = true; }
+        virada(c, ha);
+    }
+    /** Os widgets só mudam quando a pessoa lê ou quando o dia vira. O alarme é do tipo que não acorda o aparelho: espera a tela acender. */
+    private static void virada(Context c, boolean ha) {
+        AlarmManager am = c.getSystemService(AlarmManager.class); PendingIntent p = PendingIntent.getBroadcast(c, 4, new Intent(c, Lembretes.class).setAction(Lembretes.VIRAR), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (!ha) { am.cancel(p); return; }
+        Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_MONTH, 1); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 1); k.set(Calendar.SECOND, 0); am.set(AlarmManager.RTC, k.getTimeInMillis(), p);
     }
 
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) mostrar(c, m, id, nome()); }
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) mostrar(c, m, id, nome()); virada(c, true); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle b) { mostrar(c, m, id, nome()); }
 
     private static PendingIntent abrir(Context c, String rota) {

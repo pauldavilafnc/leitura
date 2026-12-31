@@ -249,3 +249,10 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - A lista fica em `chaves/lixeira`; o que sai com o livro (sessões, marcas, lugar da leitura, notas ligadas), em `chaves/lixo:<chave>`. **Arquivo, capa e fotos não se mexem** até o item vencer: nada de copiar arquivos grandes. Por isso quem limpa esses depósitos precisa poupar o que está na lixeira (`limparMenos`, `comLixeira`).
 - `jogarFora`, `tirarDoLixo` e `apagarDoLixo` andam em fila (`naVez`). Os botões Desfazer usam `tirarDoLixo`. Restaurar nunca troca o que já existe.
 - "Limpar biblioteca" também passa pela lixeira; "Excluir todos os dados" apaga a lixeira junto. A lixeira não vai no backup. Nota que a pessoa esvaziou, com mais de 15 letras, também é guardada.
+
+### Auditoria da 2.25
+- **Bateria:** `servicos/descanso.ts` para os enfeites depois de 30 s sem toque (`data-descanso`); `acesaLendo` solta a tela acesa após 10 min parada no leitor; o som da página suspende o áudio depois de tocar; widgets sem `updatePeriodMillis`, redesenhados ao ler e na virada do dia com alarme que não acorda o aparelho (`Lembretes.VIRAR`).
+- **Ajustes do celular:** letra do sistema (`textZoom`, de 0,85 a 1,3, exposta em `--escala`), economia de bateria (`economia()`, desliga animações), vibração ao toque, tema e "remover animações". Peça de medida fixa divide a fonte por `--escala`; a letra do livro também, porque ela tem controle próprio.
+- **Celular deitado:** menu só com as cinco abas em ícones (`max-height: 520px`); o do computador não muda.
+- **Lixeira:** o vencimento precisa ser visto duas vezes, com uma hora de intervalo, para um relógio errado não apagar nada.
+- Telas de editar e adicionar livro sem a barra inferior, com a seta.

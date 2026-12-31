@@ -308,11 +308,17 @@ export const apagarDoLixo = (chaves: string[]) => naVez(async () => {
 });
 const PRAZO = DIAS_LIXEIRA * 864e5;
 export const diasNoLixo = (x: Lixo) => Math.max(1, Math.ceil((x.quando + PRAZO - Date.now()) / 864e5));
-const vencerLixeira = () => apagarDoLixo(estado.lixeira.filter((x) => Date.now() - x.quando >= PRAZO).map((x) => x.chave)).catch((e) => console.error(e));
+/** Celular que ligou com a data errada não pode esvaziar a lixeira: o vencimento só vale se continuar de pé uma hora depois. */
+async function vencerLixeira() {
+  try {
+    const agora = Date.now(), fora = (x: Lixo) => agora - x.quando >= PRAZO; await apagarDoLixo(estado.lixeira.filter((x) => fora(x) && x.venceu && agora - x.venceu >= 3_600_000).map((x) => x.chave));
+    if (estado.lixeira.some((x) => fora(x) !== !!x.venceu || (x.venceu ?? 0) > agora)) await naVez(async () => { const lixeira = estado.lixeira.map((x) => (fora(x) ? { ...x, venceu: x.venceu && x.venceu <= agora ? x.venceu : agora } : { ...x, venceu: undefined })); await gravarChave('lixeira', lixeira); mudar({ lixeira }); });
+  } catch (e) { console.error(e); }
+}
 
 export async function apagarTudo() {
   android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
-  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas', 'ainda-nao', 'convite-dia'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
+  esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'barra-trecho', 'tentativas', 'widget-capas', 'ainda-nao', 'convite-dia'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
   aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, lixeira: [], conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

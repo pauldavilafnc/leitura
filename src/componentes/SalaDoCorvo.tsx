@@ -5,6 +5,7 @@ import { vibrar } from '../servicos/aparelho';
 import { num } from '../servicos/datas';
 import { guiar, novoJogo, passo, type Jogo } from '../jogo/labirinto';
 import { ALT, CAPA_A, CAPA_L, desenhar, desenharCapa, desenharItem, Efeitos, LARG, pintarFundo, type Pincel } from '../jogo/desenho';
+import { descansando } from '../servicos/descanso';
 import { acordar, calar, dormir, mudo, tocar } from '../jogo/sons';
 import { movimentoLigado } from '../temas/aplicar';
 import { Olhos } from './Corvo';
@@ -64,7 +65,7 @@ const VALE: ['gota' | 'lua' | 'traca' | 'livro', string, string][] = [['gota', '
 const Item = ({ q }: { q: 'gota' | 'lua' | 'traca' | 'livro' }) => { const r = useRef<HTMLCanvasElement>(null); useEffect(() => { desenharItem(r.current!.getContext('2d')!, q); }, []); return <canvas ref={r} width={18} height={18} aria-hidden="true" />; };
 function CapaDoJogo({ recorde, comecar }: { recorde: number; comecar: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { const g = cv.current!.getContext('2d')!; let q = 0; if (!movimentoLigado()) { desenharCapa(g, 2.6); return; } const f = (t: number) => { desenharCapa(g, t / 1000); q = requestAnimationFrame(f); }; q = requestAnimationFrame(f); return () => cancelAnimationFrame(q); }, []);
+  useEffect(() => { const g = cv.current!.getContext('2d')!; let q = 0; if (!movimentoLigado()) { desenharCapa(g, 2.6); return; } let u = 0; const f = (t: number) => { if (t - u > 40 && !descansando()) { u = t; desenharCapa(g, t / 1000); } q = requestAnimationFrame(f); }; q = requestAnimationFrame(f); return () => cancelAnimationFrame(q); }, []);
   return <div className="jogo-capa"><h2 className="so-leitor">A Noite das Traças</h2><canvas ref={cv} width={CAPA_L} height={CAPA_A} aria-hidden="true" />
     <ul>{VALE.map(([q, nome, v]) => <li key={q}><Item q={q} /><span>{nome}</span><b>{v}</b></li>)}</ul><p>Deslize o dedo para guiar o corvo.</p><button className="jogo-comecar" onClick={comecar}>Começar</button><small>{recorde ? `Recorde: ${num(recorde)}` : 'Três penas, três vidas'}</small></div>;
 }

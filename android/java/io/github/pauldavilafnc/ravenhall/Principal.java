@@ -94,6 +94,7 @@ public class Principal extends Activity {
         if (teste()) WebView.setWebContentsDebuggingEnabled(true);
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(baixou, f, Context.RECEIVER_EXPORTED); else registerReceiver(baixou, f);
+        registerReceiver(energia, new IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
         // reaberto pela lista de recentes, o Android repete o pedido antigo: aí o livro não é aberto de novo
         boolean livro = b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && receber(getIntent());
         abrir(livro ? "#/abrindo" : b == null ? rotaDe(getIntent()) : b.getString("rota", ""));
@@ -151,13 +152,18 @@ public class Principal extends Activity {
         tela.setBackgroundColor(getColor(R.color.noite));
         tela.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = tela.getSettings();
-        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100);
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(letra());
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setSupportMultipleWindows(false); s.setGeolocationEnabled(false); s.setMediaPlaybackRequiresUserGesture(false);
         tela.setWebViewClient(new Cliente()); tela.setWebChromeClient(new Janelas());
         tela.addJavascriptInterface(new Ponte(), "RavenhallAndroid");
         raiz.addView(tela, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         tela.loadUrl(ENTRADA + rota);
     }
+
+    /** Tamanho de letra escolhido nos ajustes do celular. Acima de 1,3 as telas deixariam de caber. */
+    private int letra() { return Math.round(Math.max(.85f, Math.min(1.3f, getResources().getConfiguration().fontScale)) * 100); }
+    @Override public void onConfigurationChanged(android.content.res.Configuration n) { super.onConfigurationChanged(n); if (tela != null) { tela.getSettings().setTextZoom(letra()); margens(); } }
+    private final BroadcastReceiver energia = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { avisar("economia", "{}"); } };
 
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
@@ -167,14 +173,14 @@ public class Principal extends Activity {
     @Override protected void onPause() { visivel = false; super.onPause(); tela.onPause(); }
     @Override protected void onResume() { visivel = true; super.onResume(); tela.onResume(); avisar("volta", "{}"); }
     private volatile Voz voz;
-    @Override protected void onDestroy() { if (voz != null) voz.fechar(); copias.shutdown(); buscas.shutdown(); unregisterReceiver(baixou); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (voz != null) voz.fechar(); copias.shutdown(); buscas.shutdown(); unregisterReceiver(baixou); unregisterReceiver(energia); raiz.removeAllViews(); tela.destroy(); super.onDestroy(); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (tela.canGoBack()) tela.goBack(); else super.onBackPressed(); }
 
     /** Espaço da barra de status e da barra de gestos, em pontos da página. */
     private void margens() {
-        if (tela == null || Build.VERSION.SDK_INT < 30) return;
+        if (tela == null) return;
         float d = getResources().getDisplayMetrics().density;
-        tela.evaluateJavascript(String.format(Locale.ROOT, "(function(e){if(!e)return;e.style.setProperty('--cima','%.1fpx');e.style.setProperty('--baixo','%.1fpx')})(document.documentElement)", cima / d, baixo / d), null);
+        tela.evaluateJavascript(String.format(Locale.ROOT, "(function(e){if(!e)return;e.style.setProperty('--cima','%.1fpx');e.style.setProperty('--baixo','%.1fpx');e.style.setProperty('--escala','%.2f')})(document.documentElement)", cima / d, baixo / d, letra() / 100f), null);
     }
     private void avisar(String nome, String json) { if (tela != null) tela.evaluateJavascript("window.dispatchEvent(new CustomEvent('android-" + nome + "',{detail:" + json + "}))", null); }
 
@@ -306,6 +312,8 @@ public class Principal extends Activity {
         /** Só nas montagens de teste: desenha pelo processador, para comparar com a placa gráfica. */
         @JavascriptInterface public void desenhoDeTeste(boolean v) { if (teste()) runOnUiThread(() -> tela.setLayerType(v ? View.LAYER_TYPE_SOFTWARE : View.LAYER_TYPE_NONE, null)); }
         @JavascriptInterface public boolean emTelaCheia() { return cheia; }
+        /** Economia de bateria do Android ligada. */
+        @JavascriptInterface public boolean economia() { return getSystemService(android.os.PowerManager.class).isPowerSaveMode(); }
         @JavascriptInterface public void telaCheia(boolean v) {
             cheia = v;
             runOnUiThread(() -> {
@@ -319,7 +327,7 @@ public class Principal extends Activity {
         }
         @JavascriptInterface public void telaAcesa(boolean v) { runOnUiThread(() -> { if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
         @JavascriptInterface public void orientacao(String o) { runOnUiThread(() -> setRequestedOrientation("vertical".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : "horizontal".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)); }
-        @JavascriptInterface public void vibrar(int ms) { Vibrator v = getSystemService(Vibrator.class); if (v != null && ms > 0) v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 200), VibrationEffect.DEFAULT_AMPLITUDE)); }
+        @SuppressWarnings("deprecation") @JavascriptInterface public void vibrar(int ms) { if (Settings.System.getInt(getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return; Vibrator v = getSystemService(Vibrator.class); if (v != null && ms > 0) v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 200), VibrationEffect.DEFAULT_AMPLITUDE)); }
 
         // salvar arquivo: chega em pedaços, vai para um rascunho e a pessoa escolhe a pasta
         @JavascriptInterface public synchronized boolean arquivoInicio() {
