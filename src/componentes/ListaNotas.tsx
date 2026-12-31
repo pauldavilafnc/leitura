@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { avisar, excluirNotas, pegar, salvarNotas, tentar } from '../estado/loja';
+import { avisar, excluirNotas, pegar, salvarNotas, tentar, tirarDoLixo } from '../estado/loja';
 import { abrirFolha, fecharFolha, ir, useRota } from '../nav/rota';
 import { vibrar } from '../servicos/aparelho';
 import { movimentoLigado } from '../temas/aplicar';
@@ -67,7 +67,7 @@ export function ListaNotas({ notas, mover, children }: { notas: Nota[]; /** Com 
   const ACOES: [NomeIcone, string, () => void][] = [
     ['fixar', fixas ? 'Desafixar' : 'Fixar', () => mudar((n) => ({ ...n, fixada: !fixas || undefined, arquivada: undefined }), fixas ? plural('Nota desafixada', 'notas desafixadas') : plural('Nota fixada no topo', 'notas fixadas no topo'))],
     ['caixa', guardadas ? 'Desarquivar' : 'Arquivar', () => mudar((n) => ({ ...n, arquivada: !guardadas || undefined, fixada: guardadas ? n.fixada : undefined }), guardadas ? plural('Nota de volta à lista', 'notas de volta à lista') : plural('Nota arquivada', 'notas arquivadas'))],
-    ['lixo', 'Excluir', () => { const a = marcadas; marcar([]); void tentar(async () => { await excluirNotas(a.map((n) => n.id)); avisar(plural('Nota excluída', 'notas excluídas'), 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => salvarNotas(a)) }); }); }],
+    ['lixo', 'Excluir', () => { const a = marcadas; marcar([]); void tentar(async () => { const x = await excluirNotas(a.map((n) => n.id)); avisar(plural('Nota na lixeira', 'notas na lixeira'), 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => tirarDoLixo(x)) }); }); }],
   ];
   return <><div className="notas-lista" ref={lista} data-selecao={sel.length ? '' : undefined}>{vistas.map((n) => <button key={n.id} data-id={n.id} className={`cartao nota${sel.includes(n.id) ? ' marcada' : ''}${naMao === n.id ? ' na-mao' : ''}`} data-tipo={n.tipo} data-papel={n.fundo} aria-pressed={sel.length ? sel.includes(n.id) : undefined} onClick={() => tocar(n.id)} onKeyDown={(e) => tecla(e, n)}>{children(n)}{sel.includes(n.id) && <i className="nota-ok"><Icone n="ok" t={14} /></i>}</button>)}</div>
     {marcadas.length > 0 && <div className="barra-selecao" role="toolbar" aria-label="Notas selecionadas"><button aria-label="Cancelar seleção" onClick={() => marcar([])}><Icone n="fechar" t={21} /></button><span role="status"><b>{marcadas.length}</b>{mover && marcadas.length === 1 && notas.length > 1 && <small>Arraste para mover</small>}</span>{ACOES.map(([i, nome, f]) => <button key={i} aria-label={nome} onClick={f}><Icone n={i} t={21} cheio={i === 'fixar' && fixas} /></button>)}</div>}</>;

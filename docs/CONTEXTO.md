@@ -243,3 +243,9 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Bússola:** disco cheio com a agulha em vão; gira inteiro, mas só se vê a agulha andar.
 - **Ícones nas notas:** `dados/iconesNota.ts` (72, desenho próprio), guardados como `[[icone:nome]]`. Nunca renomear um que já saiu. Ao copiar ou enviar, viram emoji.
 - **Modo estudo:** `useEstudo` em `EditarNota.tsx`. Liga ao deitar o celular ou pelo botão, que também deita a tela. A nota esconde a barra inferior.
+
+## 2.25: lixeira
+- Livros e notas apagados vão para `/ajustes/lixeira` e somem sozinhos depois de `DIAS_LIXEIRA` (30). A conta é feita ao abrir o aplicativo e na virada do dia (`vencerLixeira`).
+- A lista fica em `chaves/lixeira`; o que sai com o livro (sessões, marcas, lugar da leitura, notas ligadas), em `chaves/lixo:<chave>`. **Arquivo, capa e fotos não se mexem** até o item vencer: nada de copiar arquivos grandes. Por isso quem limpa esses depósitos precisa poupar o que está na lixeira (`limparMenos`, `comLixeira`).
+- `jogarFora`, `tirarDoLixo` e `apagarDoLixo` andam em fila (`naVez`). Os botões Desfazer usam `tirarDoLixo`. Restaurar nunca troca o que já existe.
+- "Limpar biblioteca" também passa pela lixeira; "Excluir todos os dados" apaga a lixeira junto. A lixeira não vai no backup. Nota que a pessoa esvaziou, com mais de 15 letras, também é guardada.

@@ -7,7 +7,7 @@
     "dev": "node build.mjs --servir",
     "build": "node build.mjs",
     "tipos": "tsc --noEmit",
-    "teste": "node testes/unidade.mjs && node testes/navegador.mjs && node testes/leitor.mjs && node testes/pessoal.mjs && node testes/explorar.mjs && node testes/ia.mjs && node testes/voz.mjs && node testes/copia.mjs && node testes/avisos.mjs && node testes/auditoria.mjs && node testes/desafios.mjs && node testes/sinopse.mjs && node testes/gestos.mjs && node testes/notas.mjs && node testes/corvo.mjs && node testes/minhas.mjs"
+    "teste": "node testes/unidade.mjs && node testes/navegador.mjs && node testes/leitor.mjs && node testes/pessoal.mjs && node testes/explorar.mjs && node testes/ia.mjs && node testes/voz.mjs && node testes/copia.mjs && node testes/avisos.mjs && node testes/auditoria.mjs && node testes/desafios.mjs && node testes/sinopse.mjs && node testes/gestos.mjs && node testes/notas.mjs && node testes/corvo.mjs && node testes/minhas.mjs && node testes/lixeira.mjs"
   },
   "dependencies": { "pdfjs-dist": "6.2.108", "react": "19.2.8", "react-dom": "19.2.8" },
   "devDependencies": {

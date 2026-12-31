@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CONFIG } from '../config';
-import { ajustar, apagarTudo, avisar, bloquear, limparBiblioteca, pegar, salvarPerfil, salvarSeguranca, tentar, useEstado } from '../estado/loja';
+import { ajustar, apagarTudo, avisar, bloquear, limparBiblioteca, pegar, salvarPerfil, salvarSeguranca, tentar, tirarDoLixo, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, ir, trocar } from '../nav/rota';
 import { ordemInicio, SECOES_INICIO } from '../tipos/modelos';
 import { Avatar, Chave, Confirmar, Folha, Linha, Mais, Segmentos, Topo } from '../componentes/Pecas';
@@ -24,6 +24,7 @@ import { gerarBackup, gerarPacote } from '../servicos/backup';
 import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
+import { Lixeira } from '../componentes/Lixeira';
 import { Notificacoes } from '../componentes/Notificacoes';
 import { PastaDeLivros } from '../componentes/LivrosNovos';
 import { CopiaAutomatica } from '../componentes/CopiaAutomatica';
@@ -37,20 +38,20 @@ import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREV
 type Area = { id: string; nome: string; icone: NomeIcone };
 const GRUPOS: { titulo: string; areas: Area[] }[] = [
   { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'avisos', nome: 'Notificações', icone: 'sino' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }, { id: 'ia', nome: 'Assistente de IA', icone: 'faisca' }] },
-  { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
+  { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'lixeira', nome: 'Lixeira', icone: 'lixo' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
   { titulo: 'Ravenhall', areas: [{ id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' }, { id: 'apps', nome: 'Nossos outros apps', icone: 'apps' }, { id: 'sobre', nome: 'Sobre', icone: 'info' }] },
 ];
-const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, avisos: Notificacoes, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
+const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, avisos: Notificacoes, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, lixeira: Lixeira, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
 export function Ajustes({ area }: { area?: string }) {
   const a = GRUPOS.flatMap((g) => g.areas).find((x) => x.id === area); if (!a) return <Indice />;
   const Tela = TELAS[a.id];
   return <main className="pagina ajustes-area"><Topo titulo={a.nome} reserva="/ajustes" /><Tela /></main>;
 }
 function Indice() {
-  const { perfil, ajustes, livros, seguranca } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), ultimo = Math.max(ajustes.ultimoBackup, ajustes.ultimaCopia ?? 0), dias = ultimo ? diasEntre(diaDe(new Date(ultimo)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
+  const { perfil, ajustes, livros, seguranca, lixeira } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), ultimo = Math.max(ajustes.ultimoBackup, ajustes.ultimaCopia ?? 0), dias = ultimo ? diasEntre(diaDe(new Date(ultimo)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
   const atrasado = livros.length > 0 && (dias < 0 || dias > 14), ia = useIA(), valores: Record<string, string> = { ia: ia === undefined ? '' : ia ? 'Ligado' : 'Desligado',
     aparencia: { sistema: 'Automática', claro: 'Clara', escuro: 'Escura' }[ajustes.tema], leitura: `${ajustes.metaDiaria} páginas por dia`, dados: dias < 0 ? 'Nunca feito' : dias === 0 ? 'Feito hoje' : dias === 1 ? 'Feito ontem' : `Há ${dias} dias`,
-    seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
+    lixeira: !lixeira.length ? 'Vazia' : lixeira.length === 1 ? '1 item' : `${lixeira.length} itens`, seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
   };
   return (
     <main className="pagina ajustes"><Topo titulo="Ajustes"><BotaoTema /></Topo>
@@ -126,7 +127,7 @@ function Dados() {
     <Quadro><Linha icone="livros" nome="Limpar biblioteca" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Quadro>
     <Folha nome="senha-backup" titulo="Senha do backup"><SenhaBackup indo={indo} pronto={(x) => void exportar(completo_, x)} /></Folha>
     <Folha nome="restaurar" titulo="Restaurar backup"><Restaurar pronto={fecharFolha} /></Folha>
-    <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length} livro(s), arquivos, marcas e histórico serão apagados. Perfil, notas e ajustes ficam. Não dá para desfazer.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { await limparBiblioteca(); fecharFolha(); avisar('Biblioteca limpa'); })} />
+    <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length === 1 ? "O livro vai" : `Os ${livros.length} livros vão`} para a lixeira, com arquivos, marcas e histórico. Depois de 30 dias, some tudo de vez. Perfil, notas e ajustes ficam.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { const x = await limparBiblioteca(); fecharFolha(); avisar('Livros na lixeira', 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => tirarDoLixo(x)) }); })} />
     <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, notas, lembretes, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta.</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha></>;
 }
 /** Quem já tem senha usa a mesma; quem não tem cria uma só para o arquivo. */

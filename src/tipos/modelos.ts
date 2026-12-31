@@ -75,6 +75,10 @@ export const TIPOS_NOTA: { id: TipoNota; nome: string; plural: string }[] = [
   { id: 'nota', nome: 'Nota', plural: 'Notas' }, { id: 'resumo', nome: 'Resumo', plural: 'Resumos' }, { id: 'frase', nome: 'Frase', plural: 'Frases' }, { id: 'opiniao', nome: 'Opinião', plural: 'Opiniões' },
 ];
 
+/** O que foi apagado espera aqui antes de sumir. O arquivo e a capa de um livro continuam no lugar deles até lá. */
+export const DIAS_LIXEIRA = 30;
+export interface Lixo { chave: string; quando: number; livro?: Livro; /** Destaques e páginas marcadas que foram junto. */ marcas?: number; nota?: Nota }
+
 export interface Lembrete {
   id: string; titulo: string; hora: string; /** 0 = domingo */ dias: number[]; ativo: boolean;
   /** Último dia em que já avisou, para não repetir. */

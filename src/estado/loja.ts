@@ -2,6 +2,8 @@ import { esquecerIA, semItalico } from '../servicos/ia';
 import { useSyncExternalStore } from 'react';
 import { contarSemanas, diasContados, novosTrofeus, proximo, type Jornada, semRegistro } from '../servicos/jornada';
 import { chaveDe as chaveConquista, medidas, novasConquistas, type Guardadas } from '../servicos/desafios';
+import { DIAS_LIXEIRA } from '../tipos/modelos';
+import type { Lixo } from '../tipos/modelos';
 import type { Ajustes, Capa, Desafio, Lembrete, Livro, Nota, Perfil, Seguranca, Sessao, StatusLivro } from '../tipos/modelos';
 import { AJUSTES_PADRAO } from '../tipos/modelos';
 import { gravarChave, ler, lerTodos, LOJAS, transacao, type Loja } from '../db/banco';
@@ -20,11 +22,11 @@ import { arrumarPrefs, type ArquivoLivro, type Leitura, type Marca } from '../le
 export interface Estado {
   fase: 'carregando' | 'pronto' | 'erro'; erro: string;
   perfil: Perfil | null; ajustes: Ajustes; seguranca: Seguranca | null; bloqueado: boolean;
-  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; jornada: Jornada; /** Nível alcançado e o dia. */ conquistas: Guardadas; avisos: Aviso[];
+  livros: Livro[]; sessoes: Sessao[]; marcas: Marca[]; notas: Nota[]; lembretes: Lembrete[]; desafios: Desafio[]; jornada: Jornada; lixeira: Lixo[]; /** Nível alcançado e o dia. */ conquistas: Guardadas; avisos: Aviso[];
 }
 export interface Aviso { id: number; texto: string; tipo: 'ok' | 'erro'; acao?: { nome: string; fazer: () => void } }
 
-let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, conquistas: {}, avisos: [] };
+let estado: Estado = { fase: 'carregando', erro: '', perfil: null, ajustes: AJUSTES_PADRAO, seguranca: null, bloqueado: false, livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, lixeira: [], conquistas: {}, avisos: [] };
 const ouvintes = new Set<() => void>();
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach((f) => f()); };
 export const pegar = () => estado;
@@ -52,15 +54,15 @@ export async function tentar(fazer: () => Promise<unknown>): Promise<boolean> {
 /* ---------- início ---------- */
 export async function iniciar() {
   try {
-    let feitos = 0; const conta = <T,>(p: Promise<T>) => p.then((x) => { encher(.5 + .4 * (++feitos / 11)); return x; }); encher(.5);
-    const [perfil, ajustes, seguranca, livros, sessoes, marcas, notas, lembretes, desafios, conquistas, jornada] = await Promise.all([
-      conta(ler<Perfil>('chaves', 'perfil')), conta(ler<Ajustes>('chaves', 'ajustes')), conta(ler<Seguranca>('chaves', 'seguranca')), conta(lerTodos<Livro>('livros')), conta(lerTodos<Sessao>('sessoes')), conta(lerTodos<Marca>('marcas')), conta(lerTodos<Nota>('notas')), conta(lerTodos<Lembrete>('lembretes')), conta(ler<Desafio[]>('chaves', 'desafios')), conta(ler<Guardadas>('chaves', 'conquistas')), conta(ler<Jornada>('chaves', 'jornada')),
+    let feitos = 0; const conta = <T,>(p: Promise<T>) => p.then((x) => { encher(.5 + .4 * (++feitos / 12)); return x; }); encher(.5);
+    const [perfil, ajustes, seguranca, livros, sessoes, marcas, notas, lembretes, desafios, conquistas, jornada, lixeira] = await Promise.all([
+      conta(ler<Perfil>('chaves', 'perfil')), conta(ler<Ajustes>('chaves', 'ajustes')), conta(ler<Seguranca>('chaves', 'seguranca')), conta(lerTodos<Livro>('livros')), conta(lerTodos<Sessao>('sessoes')), conta(lerTodos<Marca>('marcas')), conta(lerTodos<Nota>('notas')), conta(lerTodos<Lembrete>('lembretes')), conta(ler<Desafio[]>('chaves', 'desafios')), conta(ler<Guardadas>('chaves', 'conquistas')), conta(ler<Jornada>('chaves', 'jornada')), conta(ler<Lixo[]>('chaves', 'lixeira')),
     ]);
     const aj = { ...AJUSTES_PADRAO, ...ajustes, leitor: arrumarPrefs(ajustes?.leitor) };
     if (!CORES.some((c) => c.id === aj.cor)) aj.cor = COR_NOVA.get(aj.cor) ?? AJUSTES_PADRAO.cor; // cor que saiu do aplicativo
     aplicarTema(aj);
-    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes, desafios: desafios ?? [], conquistas: conquistas ?? {}, jornada: jornada ?? { semanas: [], visto: 0 } });
-    setTimeout(() => void varrerFotos(() => estado.notas).catch(() => 0), 8000);
+    mudar({ fase: 'pronto', perfil: perfil ?? null, ajustes: aj, seguranca: seguranca ?? null, bloqueado: !!seguranca && !liberadoNestaAba(), livros, sessoes, marcas, notas: await recuperarPendente(notas), lembretes, desafios: desafios ?? [], conquistas: conquistas ?? {}, jornada: jornada ?? { semanas: [], visto: 0 }, lixeira: lixeira ?? [] });
+    void vencerLixeira(); setTimeout(() => void varrerFotos(comLixeira).catch(() => 0), 8000);
   } catch (e) {
     console.error(e); aplicarTema(AJUSTES_PADRAO);
     mudar({ fase: 'erro', erro: 'O navegador não liberou o armazenamento local. Isso acontece em abas anônimas ou com o armazenamento cheio.' });
@@ -112,18 +114,7 @@ export async function salvarLivro(livro: Livro, capa?: Omit<Capa, 'id'> | null) 
 }
 export async function mudarLivro(id: string, p: Partial<Livro>) { const l = porId(id); if (l) await salvarLivro({ ...l, ...p }); }
 
-export async function excluirLivro(id: string) {
-  const minhas = estado.sessoes.filter((s) => s.livroId === id), marcas = estado.marcas.filter((m) => m.livroId === id);
-  // as anotações são da pessoa, não do livro: ficam, só perdem o vínculo
-  const notas = estado.notas.map((n) => (n.livroId === id ? { ...n, livroId: null, pagina: null } : n));
-  await transacao(['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas', 'notas'], (loja) => {
-    notas.forEach((n, i) => { if (n !== estado.notas[i]) loja('notas').put(n); });
-    for (const n of ['livros', 'capas', 'arquivos', 'leituras'] as const) loja(n).delete(id);
-    minhas.forEach((s) => loja('sessoes').delete(s.id)); marcas.forEach((m) => loja('marcas').delete(m.id));
-  });
-  esquecerCapas(id); encerrar(id);
-  mudar({ livros: estado.livros.filter((l) => l.id !== id), sessoes: estado.sessoes.filter((s) => s.livroId !== id), marcas: estado.marcas.filter((m) => m.livroId !== id), notas });
-}
+export const excluirLivro = (id: string) => jogarFora([id], []);
 /** Datas e página coerentes quando só o status muda. */
 export function aoMudarStatus(l: Livro, status: StatusLivro): Partial<Livro> {
   const p: Partial<Livro> = { status };
@@ -191,8 +182,9 @@ export async function salvarNota(n: Nota) { await transacao(['notas'], (l) => { 
 export async function salvarNotas(ns: Nota[]) { const m = new Map(ns.map((n) => [n.id, n])); await transacao(['notas'], (l) => { ns.forEach((n) => l('notas').put(n)); }); mudar({ notas: [...estado.notas.filter((x) => !m.has(x.id)), ...ns] }); }
 /** Até a 2.22 a resposta da IA era guardada com asteriscos de itálico. Tira só isso, sem mexer na data nem no lugar da nota. */
 export async function limparNotasDaIA() { const l = estado.notas.flatMap((n) => { if (n.tipo !== 'nota' || !n.titulo.startsWith('IA: ') || !/[*`]/.test(n.texto + n.titulo)) return []; const texto = n.texto.split('\n').map(semItalico).join('\n'), titulo = n.titulo.replace(/\*/g, ''); return texto === n.texto && titulo === n.titulo ? [] : [{ ...n, texto, titulo }]; }); if (l.length) await salvarNotas(l); }
-export async function excluirNotas(ids: string[]) { await transacao(['notas'], (l) => { ids.forEach((id) => l('notas').delete(id)); }); mudar({ notas: estado.notas.filter((x) => !ids.includes(x.id)) }); }
-export async function excluirNota(id: string) { await transacao(['notas'], (l) => { l('notas').delete(id); }); mudar({ notas: estado.notas.filter((x) => x.id !== id) }); }
+export const excluirNotas = (ids: string[]) => jogarFora([], ids);
+/** Nota que ficou vazia sai sem passar pela lixeira. */
+export async function descartarNota(id: string) { await transacao(['notas'], (l) => { l('notas').delete(id); }); mudar({ notas: estado.notas.filter((x) => x.id !== id) }); }
 export async function salvarLembrete(x: Lembrete) { await transacao(['lembretes'], (l) => { l('lembretes').put(x); }); mudar({ lembretes: [...estado.lembretes.filter((y) => y.id !== x.id), x] }); }
 export async function excluirLembrete(id: string) { await transacao(['lembretes'], (l) => { l('lembretes').delete(id); }); mudar({ lembretes: estado.lembretes.filter((x) => x.id !== id) }); }
 export function mudarMetas(diaria: number, semanal: number) {
@@ -230,7 +222,7 @@ export function conferirConquistas(): Promise<string[]> {
 }
 
 /** Virou o dia com o aplicativo aberto: tudo que depende de "hoje" (tinteiro, semana, estatísticas, widgets) é refeito. */
-export const virarDia = () => mudar({ sessoes: [...estado.sessoes] });
+export const virarDia = () => { mudar({ sessoes: [...estado.sessoes] }); void vencerLixeira(); };
 
 /* ---------- dados ---------- */
 const DE_LIVROS = ['livros', 'capas', 'sessoes', 'arquivos', 'leituras', 'marcas'] as const satisfies readonly Loja[];
@@ -242,7 +234,8 @@ export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
   const perfil = comPerfil ? b.perfil ?? estado.perfil : estado.perfil, ajustes = comPerfil ? { ...b.ajustes, copiaCada: estado.ajustes.copiaCada, copiaLivros: estado.ajustes.copiaLivros, ultimaCopia: estado.ajustes.ultimaCopia } : estado.ajustes;
   if (modo === 'substituir') android?.esquecerCopias?.(); // as cópias do que está saindo não podem ser trocadas pelas novas
   await transacao(LOJAS, (loja) => {
-    if (modo === 'substituir') { for (const n of DE_LIVROS) loja(n).clear(); loja('notas').clear(); loja('fotos').clear(); loja('lembretes').clear(); loja('chaves').delete('arquivosVistos'); }
+    // a lixeira não faz parte do backup: arquivos, capas e fotos do que está nela ficam
+    if (modo === 'substituir') { const l = new Set(estado.lixeira.flatMap((x) => x.livro?.id ?? [])), f = new Set(estado.lixeira.flatMap((x) => x.nota?.fotos?.map((y) => y.id) ?? [])); for (const n of DE_LIVROS) if (n === 'capas' || n === 'arquivos') limparMenos(loja(n), l); else loja(n).clear(); loja('notas').clear(); limparMenos(loja('fotos'), f); loja('lembretes').clear(); loja('chaves').delete('arquivosVistos'); }
     { const levo = new Set(usar.notas.flatMap((n) => n.fotos?.map((f) => f.id) ?? [])); b.fotos.forEach((f) => { if (levo.has(f.id)) loja('fotos').put(f); }); }
     usar.notas.forEach((n) => loja('notas').put(n)); usar.lembretes.forEach((x) => loja('lembretes').put(x));
     usar.livros.forEach((l) => { loja('livros').put(l); if (!l.capa) loja('capas').delete(l.id); });
@@ -256,15 +249,70 @@ export async function restaurar(b: BackupLido, modo: 'juntar' | 'substituir') {
   return { novos: usar.novos, atualizados: usar.atualizados };
 }
 export async function limparBiblioteca() {
-  android?.esquecerCopias?.();
+  android?.esquecerCopias?.(); const x = await jogarFora(estado.livros.map((l) => l.id), []);
   // troféus e conquistas ficam; os planos em andamento perderam os livros
-  const notas = estado.notas.map((n) => ({ ...n, livroId: null, pagina: null })), desafios = estado.desafios.filter((d) => d.ganhoEm);
-  await transacao([...DE_LIVROS, 'notas', 'chaves'], (loja) => { DE_LIVROS.forEach((n) => loja(n).clear()); loja('chaves').delete('arquivosVistos'); loja('chaves').put(desafios, 'desafios'); notas.forEach((n) => loja('notas').put(n)); });
-  esquecerCapas(); encerrar(); mudar({ livros: [], sessoes: [], marcas: [], notas, desafios });
+  const desafios = estado.desafios.filter((d) => d.ganhoEm); await transacao(['chaves'], (loja) => { loja('chaves').delete('arquivosVistos'); loja('chaves').put(desafios, 'desafios'); }); mudar({ desafios }); return x;
 }
+
+/* ---------- lixeira ---------- */
+/** O que sai junto com um livro. Fica fora da lista, em `chaves/lixo:…`, para ela abrir depressa. */
+interface PesoLivro { leitura?: Leitura; sessoes: Sessao[]; marcas: Marca[]; notas: { id: string; pagina: number | null }[] }
+const peso = (chave: string) => `lixo:${chave}`, comLixeira = () => [...estado.notas, ...estado.lixeira.flatMap((x) => x.nota ?? [])];
+/** Uma operação de cada vez: duas ao mesmo tempo gravariam uma lista por cima da outra. */
+let vezLixo: Promise<unknown> = Promise.resolve();
+const naVez = <T,>(f: () => Promise<T>): Promise<T> => { const p = vezLixo.then(f, f); vezLixo = p.catch(() => 0); return p; };
+function limparMenos(loja: IDBObjectStore, menos: Set<string>) { if (!menos.size) { loja.clear(); return; } const r = loja.getAllKeys(); r.onsuccess = () => { for (const k of r.result) if (!menos.has(String(k))) loja.delete(k); }; }
+/** Tira livros e notas das listas e guarda por 30 dias. Devolve o que é preciso para desfazer. */
+export const jogarFora = (livros: string[], notas: string[]) => naVez(async (): Promise<string[]> => {
+  const quando = Date.now(), dl = new Set(livros), dn = new Set(notas), novos: Lixo[] = [], pesos: [string, PesoLivro][] = [];
+  for (const l of estado.livros) if (dl.has(l.id)) {
+    const chave = novoId(), marcas = estado.marcas.filter((m) => m.livroId === l.id);
+    pesos.push([chave, { leitura: await ler<Leitura>('leituras', l.id), sessoes: estado.sessoes.filter((s) => s.livroId === l.id), marcas, notas: estado.notas.filter((n) => n.livroId === l.id).map((n) => ({ id: n.id, pagina: n.pagina })) }]);
+    novos.push({ chave, quando, livro: l, marcas: marcas.length });
+  }
+  for (const n of estado.notas) if (dn.has(n.id)) novos.push({ chave: novoId(), quando, nota: n });
+  if (!novos.length) return []; const lixeira = [...novos, ...estado.lixeira], soltas: Nota[] = [];
+  // as anotações são da pessoa, não do livro: ficam, só perdem o vínculo
+  const restam = estado.notas.filter((n) => !dn.has(n.id)).map((n) => { if (!n.livroId || !dl.has(n.livroId)) return n; const x = { ...n, livroId: null, pagina: null }; soltas.push(x); return x; });
+  await transacao(['livros', 'sessoes', 'leituras', 'marcas', 'notas', 'chaves'], (loja) => {
+    loja('chaves').put(lixeira, 'lixeira'); pesos.forEach(([k, p]) => { loja('chaves').put(p, peso(k)); p.sessoes.forEach((s) => loja('sessoes').delete(s.id)); p.marcas.forEach((m) => loja('marcas').delete(m.id)); });
+    dl.forEach((id) => { loja('livros').delete(id); loja('leituras').delete(id); }); dn.forEach((id) => loja('notas').delete(id)); soltas.forEach((n) => loja('notas').put(n));
+  });
+  dl.forEach((id) => encerrar(id)); mudar({ lixeira, livros: estado.livros.filter((l) => !dl.has(l.id)), sessoes: estado.sessoes.filter((s) => !dl.has(s.livroId)), marcas: estado.marcas.filter((m) => !dl.has(m.livroId)), notas: restam });
+  return novos.map((x) => x.chave);
+});
+/** Devolve tudo ao lugar. O que já voltou por outro caminho, como um backup, não é trocado pelo da lixeira. */
+export const tirarDoLixo = (chaves: string[]) => naVez(async () => {
+  const itens = estado.lixeira.filter((x) => chaves.includes(x.chave)); if (!itens.length) return; const lixeira = estado.lixeira.filter((x) => !chaves.includes(x.chave));
+  let { livros, sessoes, marcas, notas } = estado; const de = { livros, sessoes, marcas, notas }, leituras: Leitura[] = [];
+  const falta = <T extends { id: string }>(l: T[], x: T[]) => { const ja = new Set(l.map((y) => y.id)), n = x.filter((y) => !ja.has(y.id)); return n.length ? [...l, ...n] : l; };
+  for (const x of itens) if (x.livro) {
+    const p = await ler<PesoLivro>('chaves', peso(x.chave)), id = x.livro.id, pag = new Map(p?.notas.map((n) => [n.id, n.pagina])); livros = falta(livros, [x.livro]);
+    if (p) { sessoes = falta(sessoes, p.sessoes); marcas = falta(marcas, p.marcas); if (p.leitura && !(await ler('leituras', id))) leituras.push(p.leitura); notas = notas.map((n) => (!n.livroId && pag.has(n.id) ? { ...n, livroId: id, pagina: pag.get(n.id)! } : n)); }
+  }
+  for (const { nota: n } of itens) if (n) { const existe = !n.livroId || livros.some((l) => l.id === n.livroId); notas = [...notas, { ...n, id: notas.some((y) => y.id === n.id) ? novoId() : n.id, ...(existe ? {} : { livroId: null, pagina: null }) }]; }
+  const novos = <T,>(a: T[], b: T[]) => { const s = new Set(a); return b.filter((x) => !s.has(x)); };
+  await transacao(['livros', 'sessoes', 'leituras', 'marcas', 'notas', 'chaves'], (loja) => {
+    novos(de.livros, livros).forEach((x) => loja('livros').put(x)); novos(de.sessoes, sessoes).forEach((x) => loja('sessoes').put(x)); novos(de.marcas, marcas).forEach((x) => loja('marcas').put(x)); novos(de.notas, notas).forEach((x) => loja('notas').put(x)); leituras.forEach((x) => loja('leituras').put(x));
+    loja('chaves').put(lixeira, 'lixeira'); itens.forEach((x) => loja('chaves').delete(peso(x.chave)));
+  });
+  mudar({ lixeira, livros, sessoes, marcas, notas });
+});
+/** Apaga de vez, com arquivo, capa e fotos. */
+export const apagarDoLixo = (chaves: string[]) => naVez(async () => {
+  const itens = estado.lixeira.filter((x) => chaves.includes(x.chave)); if (!itens.length) return; const lixeira = estado.lixeira.filter((x) => !chaves.includes(x.chave));
+  // o mesmo livro pode ter voltado por um backup: aí o arquivo é dele
+  const livres = itens.flatMap((x) => (x.livro && !porId(x.livro.id) && !lixeira.some((y) => y.livro?.id === x.livro!.id) ? [x.livro.id] : []));
+  await transacao(['capas', 'arquivos', 'chaves'], (loja) => { loja('chaves').put(lixeira, 'lixeira'); itens.forEach((x) => loja('chaves').delete(peso(x.chave))); livres.forEach((id) => { loja('capas').delete(id); loja('arquivos').delete(id); }); });
+  livres.forEach((id) => esquecerCapas(id)); mudar({ lixeira }); if (itens.some((x) => x.nota?.fotos?.length)) await varrerFotos(comLixeira).catch(() => 0);
+});
+const PRAZO = DIAS_LIXEIRA * 864e5;
+export const diasNoLixo = (x: Lixo) => Math.max(1, Math.ceil((x.quando + PRAZO - Date.now()) / 864e5));
+const vencerLixeira = () => apagarDoLixo(estado.lixeira.filter((x) => Date.now() - x.quando >= PRAZO).map((x) => x.chave)).catch((e) => console.error(e));
+
 export async function apagarTudo() {
   android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
   esquecerCapas(); esquecerIA(); guardarPendente(null); encerrar(); try { ['botao-ia', 'tentativas', 'widget-capas', 'ainda-nao', 'convite-dia'].forEach((k) => localStorage.removeItem(k)); } catch { /* nada a limpar */ } marcar(false); try { sessionStorage.clear(); } catch { /* nada a limpar */ }
-  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
+  aplicarTema(AJUSTES_PADRAO); mudar({ livros: [], sessoes: [], marcas: [], notas: [], lembretes: [], desafios: [], jornada: { semanas: [], visto: 0 }, lixeira: [], conquistas: {}, perfil: null, seguranca: null, bloqueado: false, ajustes: AJUSTES_PADRAO });
 }

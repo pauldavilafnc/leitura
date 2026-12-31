@@ -1,4 +1,4 @@
-import { useEstado, aoMudarStatus, avisar, desfazerUltima, excluirLivro, mudarLivro, novoId, tentar } from '../estado/loja';
+import { useEstado, aoMudarStatus, avisar, desfazerUltima, excluirLivro, mudarLivro, novoId, tentar, tirarDoLixo } from '../estado/loja';
 import { abrirFolha, fecharFolha, ir, trocar } from '../nav/rota';
 import { STATUS, nomeStatus } from '../tipos/modelos';
 import { paginasRestantes, porcentagem, ritmoDoLivro, textoPorcentagem } from '../servicos/calculos';
@@ -42,6 +42,6 @@ export function DetalheLivro({ id }: { id: string }) {
       <button className="botao texto perigosa" onClick={() => abrirFolha('excluir')}><Icone n="lixo" t={18} />Excluir livro</button>
       <Folha nome="status" titulo="Status de leitura"><div className="pilha escolha">{STATUS.map((s) => <button key={s.id} className="linha" aria-pressed={l.status === s.id} onClick={() => void tentar(async () => { if (s.id === 'concluido' && l.status !== 'concluido' && l.paginas && l.paginaAtual < l.paginas) { trocar(`/livro/${id}?f=progresso&livro=${id}`); avisar('Toque em “Terminei o livro” para concluir'); return; } await mudarLivro(id, aoMudarStatus(l, s.id)); fecharFolha(); })}><span className="linha-texto"><b>{s.nome}</b></span>{l.status === s.id && <Icone n="ok" />}</button>)}</div></Folha>
       <Confirmar nome="desfazer" titulo="Desfazer a última atualização?" texto={minhas[0] ? `O livro volta para a página ${minhas[0].de}.` : ''} botao="Desfazer" fazer={() => void tentar(async () => { await desfazerUltima(id); fecharFolha(); })} />
-      <Confirmar nome="excluir" titulo="Excluir este livro?" texto={<>“{l.titulo}” sai da biblioteca com arquivo, marcas e histórico. Suas notas ficam. Não dá para desfazer.</>} botao="Excluir" fazer={() => void tentar(async () => { await excluirLivro(id); trocar('/biblioteca'); avisar('Livro excluído'); })} />
+      <Confirmar nome="excluir" titulo="Excluir este livro?" texto={<>“{l.titulo}” vai para a lixeira com arquivo, marcas e histórico, e some de vez em 30 dias. Suas notas ficam.</>} botao="Excluir" fazer={() => void tentar(async () => { const x = await excluirLivro(id); trocar('/biblioteca'); avisar('Livro na lixeira', 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => tirarDoLixo(x)) }); })} />
     </main>);
 }

@@ -28,7 +28,8 @@ export interface BackupLido { perfil: Perfil | null; ajustes: Ajustes; livros: L
 
 export async function gerarBackup(perfil: Perfil | null, ajustes: Ajustes, livros: Livro[], sessoes: Sessao[], marcas: Marca[]): Promise<Blob> {
   const capas: Backup['capas'] = {};
-  for (const c of await lerTodos<Capa>('capas'))
+  const daEstante = new Set(livros.map((l) => l.id)); // sem as capas do que está na lixeira
+  for (const c of await lerTodos<Capa>('capas')) if (daEstante.has(c.id))
     capas[c.id] = { cheia: await paraDataUrl(c.cheia), mini: await paraDataUrl(c.mini), original: await paraDataUrl(c.original) };
   const fotos: NonNullable<Backup['fotos']> = {}, usadas = new Set((await lerTodos<Nota>('notas')).flatMap((n) => n.fotos?.map((f) => f.id) ?? []));
   for (const f of await lerTodos<Foto>('fotos')) if (usadas.has(f.id)) fotos[f.id] = { cheia: await paraDataUrl(f.cheia), mini: await paraDataUrl(f.mini) };
