@@ -47,3 +47,12 @@ export function registrarSW(aoAtualizar: (aplicar: () => void) => void) {
   let recarregou = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
 }
+/** Troca a cópia guardada do site pela publicada e recarrega. Os dados da pessoa não moram nessa cópia. */
+export async function atualizarSite() {
+  try {
+    const r = await navigator.serviceWorker?.getRegistration(); if (!r) { location.reload(); return; } await r.update();
+    const w = r.waiting ?? r.installing; if (!w) { location.reload(); return; }
+    if (w.state === 'installing') await new Promise<void>((ok) => { const t = setTimeout(ok, 30_000); w.addEventListener('statechange', () => { clearTimeout(t); ok(); }); });
+    w.postMessage('atualizar'); setTimeout(() => location.reload(), 2500);
+  } catch { location.reload(); }
+}

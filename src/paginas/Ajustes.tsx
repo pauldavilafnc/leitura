@@ -32,8 +32,8 @@ import { TutorialBackup } from '../componentes/Tutorial';
 import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
 import { padraoDeLivros, type Padrao } from '../servicos/recebido';
 import { WIDGETS } from '../servicos/widgets';
-import { android, apkPublicado, instalada, temNova, type Apk } from '../servicos/nativo';
-import { assinarInstalacao, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
+import { android, apkPublicado, siteVelho, temNova, versaoAtual, versaoCurta, type Apk } from '../servicos/nativo';
+import { assinarInstalacao, atualizarSite, espacoUsado, instalado, instalar, podeInstalar, PREVIA, salvarArquivo } from '../servicos/aparelho';
 
 type Area = { id: string; nome: string; icone: NomeIcone };
 const GRUPOS: { titulo: string; areas: Area[] }[] = [
@@ -51,7 +51,7 @@ function Indice() {
   const { perfil, ajustes, livros, seguranca, lixeira } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), ultimo = Math.max(ajustes.ultimoBackup, ajustes.ultimaCopia ?? 0), dias = ultimo ? diasEntre(diaDe(new Date(ultimo)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
   const atrasado = livros.length > 0 && (dias < 0 || dias > 14), ia = useIA(), valores: Record<string, string> = { ia: ia === undefined ? '' : ia ? 'Ligado' : 'Desligado',
     aparencia: { sistema: 'Automática', claro: 'Clara', escuro: 'Escura' }[ajustes.tema], leitura: `${ajustes.metaDiaria} páginas por dia`, dados: dias < 0 ? 'Nunca feito' : dias === 0 ? 'Feito hoje' : dias === 1 ? 'Feito ontem' : `Há ${dias} dias`,
-    lixeira: !lixeira.length ? 'Vazia' : lixeira.length === 1 ? '1 item' : `${lixeira.length} itens`, seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${instalada?.nome ?? CONFIG.versao}`,
+    lixeira: !lixeira.length ? 'Vazia' : lixeira.length === 1 ? '1 item' : `${lixeira.length} itens`, seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${versaoAtual}`,
   };
   return (
     <main className="pagina ajustes"><Topo titulo="Ajustes"><BotaoTema /></Topo>
@@ -148,13 +148,14 @@ function Aplicativo() {
   const { livros } = useEstado(), pode = useSyncExternalStore(assinarInstalacao, podeInstalar), [espaco, setEspaco] = useState<number | null>(null), [apk, setApk] = useState<Apk | null>(null), [baixando, setBaixando] = useState(false), mb = apk ? `${Math.max(1, Math.round(apk.bytes / 1e6))} MB` : '';
   useEffect(() => { void espacoUsado().then(setEspaco); }, [livros]);
   useEffect(() => { void apkPublicado().then(setApk); const f = () => setBaixando(false); addEventListener('android-atualizacao', f); return () => removeEventListener('android-atualizacao', f); }, []);
-  return <><Quadro>{android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${apk.versao}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
-      : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`APK ${apk.versao}, ${mb}`} fazer={() => abrirFolha('apk')} />
+  return <><Quadro>{siteVelho(apk) && <Linha icone="desfazer" nome={baixando ? 'Atualizando…' : 'Atualizar'} ajuda={`Versão ${versaoCurta(apk.versao)}`} fazer={() => { if (!baixando) { setBaixando(true); void atualizarSite(); } }} />}
+      {android ? temNova(apk) && <Linha icone="baixar" nome={baixando ? 'Baixando…' : 'Atualizar'} ajuda={`Versão ${versaoCurta(apk.versao)}, ${mb}`} fazer={() => { if (!baixando) setBaixando(android!.atualizar(apk.versao)); }} />
+      : apk ? <Linha icone="baixar" nome="Baixar para Android" ajuda={`Versão ${versaoCurta(apk.versao)}, ${mb}`} fazer={() => abrirFolha('apk')} />
       : !instalado() && !PREVIA && <Linha icone="celular" nome="Instalar no celular" fazer={() => { if (pode) void instalar(); else abrirFolha('instalar'); }} />}
       {android?.porWidget && <Linha icone="grade" nome="Widgets" ajuda="Para a tela inicial do celular" fazer={() => abrirFolha('widgets')} />}
       {padrao && <Linha icone="livro" nome="Abrir livros do celular" ajuda={padrao.nosso ? 'Abrem no Ravenhall' : padrao.nome ? `Hoje abrem no ${padrao.nome}` : 'O Android pergunta toda vez'} fazer={() => abrirFolha('padrao')} />}
       <Linha icone="play" nome="Ver o tutorial de novo" fazer={() => void tentar(async () => { await ajustar({ novato: true, viuBackup: false }); trocar('/'); })} />
-      <dl className="linha-bloco"><div><dt>Versão</dt><dd>{instalada?.nome ?? CONFIG.versao}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
+      <dl className="linha-bloco"><div><dt>Versão</dt><dd>{versaoAtual}{apk && !temNova(apk) && !siteVelho(apk) && <small className="em-dia">é a mais nova</small>}</dd></div>{espaco !== null && <div><dt>Espaço usado</dt><dd>{espaco < 1e6 ? 'menos de 1' : Math.round(espaco / 1e6)} MB</dd></div>}</dl></Quadro>
     {padrao && <Folha nome="padrao" titulo="Abrir livros aqui"><AbrirAqui p={padrao} /></Folha>}
     <Folha nome="widgets" titulo="Widgets"><div className="pilha escolha">{WIDGETS.map((w) => <button key={w.id} className="linha" onClick={() => { if (!android!.porWidget(w.id)) avisar('Segure um espaço vazio da tela inicial e escolha Widgets', 'erro'); }}><span className="linha-texto"><b>{w.nome}</b></span><Icone n="mais" t={20} /></button>)}</div></Folha>
     <Folha nome="apk" titulo="Ravenhall para Android"><div className="pilha"><ol className="passos"><li>Baixe e abra o arquivo.</li><li>Se o Android pedir, permita instalar deste navegador.</li>{livros.length > 0 && <li>O aplicativo começa vazio. Leve seus livros com um backup.</li>}</ol><a className="botao cor" href={`./ravenhall.apk?v=${apk?.codigo ?? 0}`} download={`ravenhall-${apk?.versao ?? ''}.apk`}><Icone n="baixar" t={20} />Baixar APK</a>{livros.length > 0 && <button className="botao vidro" onClick={() => trocar('/ajustes/dados')}>Fazer backup</button>}</div></Folha>
@@ -168,7 +169,7 @@ function OutrosApps() {
     <div className="lado-a-lado"><a className="botao vidro" href={`${SITE}wolfin/apresentacao.html`} target="_blank" rel="noopener">Conhecer</a><a className="botao cor" href={`${SITE}wolfin/`} target="_blank" rel="noopener">Abrir</a></div></section>;
 }
 function Sobre() {
-  return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={104} height={104} /><Letreiro /><p>{CONFIG.slogan}</p><small>Versão {instalada?.nome ?? CONFIG.versao}</small></section>
+  return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={104} height={104} /><Letreiro /><p>{CONFIG.slogan}</p><small>Versão {versaoAtual}</small></section>
     <Quadro><dl className="linha-bloco"><div><dt>Criado por</dt><dd>{CONFIG.autor}</dd></div><div><dt>Desenvolvimento</dt><dd>Com auxílio de inteligência artificial</dd></div></dl></Quadro>
     <Quadro titulo="Avisos importantes"><div className="avisos-sobre">
       <Mais titulo="Seus dados"><p className="corrido">Livros, notas, fotos e progresso ficam só neste aparelho. Não há conta nem servidor, e ninguém mais tem acesso. Por isso, se o aplicativo for apagado ou o celular for perdido, só um backup traz tudo de volta.</p></Mais>

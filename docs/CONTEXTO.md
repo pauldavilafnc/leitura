@@ -252,7 +252,8 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 
 ### Auditoria da 2.25
 - **Bateria:** `servicos/descanso.ts` para os enfeites depois de 30 s sem toque (`data-descanso`); `acesaLendo` solta a tela acesa após 10 min parada no leitor; o som da página suspende o áudio depois de tocar; widgets sem `updatePeriodMillis`, redesenhados ao ler e na virada do dia com alarme que não acorda o aparelho (`Lembretes.VIRAR`).
-- **Ajustes do celular:** letra do sistema (`textZoom`, de 0,85 a 1,3, exposta em `--escala`), economia de bateria (`economia()`, desliga animações), vibração ao toque, tema e "remover animações". Peça de medida fixa divide a fonte por `--escala`; a letra do livro também, porque ela tem controle próprio.
+- **Ajustes do celular:** letra do sistema (`textZoom`, de 0,85 a 1,3, exposta em `--escala`), economia de bateria (`economia()`: só encurta de 30 s para 10 s o descanso dos enfeites; até a 2.25.0 desligava todas as animações e o dono reclamou, não repetir), vibração ao toque, tema e "remover animações". Peça de medida fixa divide a fonte por `--escala`; a letra do livro também, porque ela tem controle próprio.
 - **Celular deitado:** menu só com as cinco abas em ícones (`max-height: 520px`); o do computador não muda.
 - **Lixeira:** o vencimento precisa ser visto duas vezes, com uma hora de intervalo, para um relógio errado não apagar nada.
 - Telas de editar e adicionar livro sem a barra inferior, com a seta.
+- **Versão na tela** (2.25.1): só três números, com "é a mais nova" quando confere com o `apk.json`. O quarto número é a montagem do APK e fazia parecer que o site estava atrasado. Site com cópia antiga guardada mostra Atualizar (`siteVelho`, `atualizarSite`).

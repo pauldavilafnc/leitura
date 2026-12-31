@@ -1,3 +1,4 @@
+import { CONFIG } from '../config';
 import type { Estado } from '../estado/loja';
 import { montarAgenda } from './avisos';
 import { paginasPorDia } from './calculos';
@@ -66,4 +67,10 @@ export const instalada: { nome: string; codigo: number } | null = android ? JSON
 export async function apkPublicado(): Promise<Apk | null> {
   try { const r = await fetch(`${android ? PUBLICADO : './'}apk.json`, { cache: 'no-store' }); if (!r.ok) return null; const j = (await r.json()) as Apk; return j.codigo > 0 && typeof j.versao === 'string' ? j : null; } catch { return null; }
 }
+/** "2.25.1.50" é a 2.25.1: o último número só conta as montagens do APK e confundia com outra versão. */
+export const versaoCurta = (v: string) => v.split('.').slice(0, 3).join('.');
+export const versaoAtual = versaoCurta(instalada?.nome ?? CONFIG.versao);
+const maior = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+/** O site aberto ainda é a cópia antiga guardada no aparelho. */
+export const siteVelho = (a: Apk | null): a is Apk => !android && !!a && maior(versaoCurta(a.versao), versaoAtual);
 export const temNova = (a: Apk | null): a is Apk => !!a && !!instalada && a.codigo > instalada.codigo;
