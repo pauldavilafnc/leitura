@@ -7,6 +7,7 @@ export function BarraMovel({ emCima, children }: { emCima: boolean; children: Re
   const por = (l: Lugar) => { const e = el.current!, m = 8; e.style.left = `${Math.max(m, Math.min(innerWidth - e.offsetWidth - m, l.x * innerWidth - e.offsetWidth / 2))}px`; e.style.top = `${Math.max(m, Math.min(innerHeight - e.offsetHeight - m, l.y * innerHeight - e.offsetHeight / 2))}px`; };
   // a barra muda de tamanho em "Mais": confere de novo se cabe
   useLayoutEffect(() => { if (!lugar) return; const f = () => por(lugar), o = new ResizeObserver(f); f(); o.observe(el.current!); addEventListener('resize', f); return () => { o.disconnect(); removeEventListener('resize', f); }; }, [lugar]);
+  useLayoutEffect(() => { if (lugar && !mao.current?.anda) por(lugar); }); // no mesmo quadro em que o conteúdo muda
   const mover = (e: PointerEvent<HTMLDivElement>) => {
     const m = mao.current; if (!m) return; const dx = e.clientX - m.x, dy = e.clientY - m.y; if (!m.anda) { if (Math.hypot(dx, dy) < 8) return; m.anda = engole.current = true; e.currentTarget.setPointerCapture(e.pointerId); }
     e.currentTarget.style.translate = `${Math.max(4 - m.r.left, Math.min(innerWidth - 4 - m.r.right, dx))}px ${Math.max(4 - m.r.top, Math.min(innerHeight - 4 - m.r.bottom, dy))}px`;
