@@ -23,6 +23,8 @@ interface Ponte {
   pastaLivros?(): string; escolherPastaLivros?(): boolean; largarPastaLivros?(): void; procurarLivros?(): void;
   /** Do APK 2.25 em diante: economia de bateria do celular. */
   economia?(): boolean;
+  /** Do APK 2.26 em diante: retângulo, em pixels da página, onde o gesto de voltar da beirada não vale. Tudo zero desfaz. */
+  semGesto?(e: number, c: number, d: number, b: number): void;
 }
 declare global { interface Window { RavenhallAndroid?: Ponte } }
 export const android = window.RavenhallAndroid;

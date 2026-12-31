@@ -257,3 +257,11 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Lixeira:** o vencimento precisa ser visto duas vezes, com uma hora de intervalo, para um relógio errado não apagar nada.
 - Telas de editar e adicionar livro sem a barra inferior, com a seta.
 - **Versão na tela** (2.25.1): só três números, com "é a mais nova" quando confere com o `apk.json`. O quarto número é a montagem do APK e fazia parecer que o site estava atrasado. Site com cópia antiga guardada mostra Atualizar (`siteVelho`, `atualizarSite`).
+
+## 2.26: sino, taça e a aba de atalhos
+
+- **Sino (`paginas/Lembretes.tsx`, rota `/lembretes`):** só lembretes e avisos automáticos. `/ajustes/avisos` leva para lá. O dono reclamou que o sino e a taça eram quase iguais: a semana e o registro do dia ficam **só** nos Troféus (e no cartão do Início). As metas moram no cartão do Início, que agora mostra também a semana, e em Ajustes > Leitura.
+- **Vitral de Bronze:** virou uma janelinha ogival lisa, menor que todos (tipo 5 em `ferramentas/trofeus.c`). É o primeiro troféu e não pode parecer melhor que os outros. O id continua `dia`.
+- **Aba de atalhos (`componentes/BotaoLateral.tsx`, `v226.css`):** grudada na beirada, solta ao arrastar, volta para o lado mais perto. Abre IA, nota rápida, continuar lendo e anotar leitura (`?f=atalhos`, então o Voltar fecha). No leitor, só com o menu aberto. Não aparece no sino, porque tampava as chaves. Liga e desliga em Aparência e em Assistente de IA (`ajustes.botaoIA`, nome antigo mantido por causa dos backups). Sem calculadora: o dono pediu para não ter.
+- **Nota rápida (`FolhaRapida`):** nota comum, sem título, gravada sozinha; no leitor já leva livro e página. Vazia não fica.
+- **Android:** `semGesto` tira o gesto de voltar só do retângulo da aba.

@@ -97,8 +97,8 @@ button.marca { width: 44px; height: 44px; margin-left: -11px; margin-right: -10p
 .resumo-imagem { width: min(100%, calc(56dvh * .8)); aspect-ratio: 4 / 5; margin-inline: auto; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: #d9ccf5; background: #211a3a; } .resumo-imagem img { width: 100%; height: 100%; display: block; }
 
 /* 2.11: botão flutuante da IA */
-.ia-botao { position: fixed; z-index: 18; right: 14px; bottom: calc(var(--barra-alt) + 24px + var(--baixo) + var(--y, 0) * (100vh - 260px)); width: 54px; height: 54px; border-radius: 27px; display: grid; place-items: center; color: #fff; background: linear-gradient(150deg, #8b4dff, #4a1d96); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28), 0 10px 22px -8px rgb(20 6 50 / .7); touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; } .ia-botao.esquerda { right: auto; left: 14px; } .ia-botao:active { filter: brightness(1.12); } .faixa-cronometro ~ .ia-botao { bottom: calc(var(--barra-alt) + 94px + var(--baixo) + var(--y, 0) * (100vh - 330px)); } .ia-botao.fixo { position: absolute; z-index: 6; bottom: calc(142px + var(--baixo)); touch-action: manipulation; }
-:root[data-app] .ia-botao { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28), 0 0 0 1px rgb(20 6 50 / .35); } :root:has(:is(input, textarea):focus) .ia-botao { visibility: hidden; } @media (min-width: 760px) { .ia-botao { right: 26px; bottom: calc(26px + var(--y, 0) * (100vh - 260px)); } .ia-botao.esquerda { left: 240px; } }
+
+
 .ia-ideias { display: grid; gap: 8px; } .ia-ideias button { min-height: 48px; padding: 10px 16px; border-radius: 14px; text-align: left; font-weight: 550; background: rgb(var(--superficie-t) / .5); box-shadow: inset 0 0 0 1px rgb(var(--tinta-t) / .16); } .ia-ideias button:active { background: rgb(var(--cor-t) / .16); } .ia-livro { font-weight: 600; color: var(--cor-texto); margin-top: -6px; } .ia-nova { justify-self: start; margin-left: -12px; min-height: 44px; }
 
 /* 2.13: previsão, notificações e livros novos */

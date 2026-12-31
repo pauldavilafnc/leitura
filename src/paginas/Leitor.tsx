@@ -16,7 +16,8 @@ import { Chave, Folha } from '../componentes/Pecas';
 import { Icone } from '../componentes/Icone';
 import { Importar } from '../componentes/Importar';
 import { Assistente } from '../componentes/Assistente';
-import { BotaoIA, FolhaConversa, useBotaoIA } from '../componentes/BotaoIA';
+import { FolhaConversa } from '../componentes/Conversar';
+import { BotaoLateral, FolhaRapida, useBotaoLateral } from '../componentes/BotaoLateral';
 import { Dicionario, Traducao, abrirTradutor } from '../componentes/Dicionario';
 import { BarraVoz, PainelVoz } from '../componentes/Ouvir';
 import { idiomaDe } from '../leitor/frases';
@@ -152,7 +153,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
   useEffect(() => setMais(false), [sel?.s, sel?.c, sel?.f]);
   const soltarSel = () => { getSelection()?.removeAllRanges(); setSel(null); };
   const excluirMarcados = () => void tentar(async () => { const l = jaMarcados; for (const m of l) await excluirMarca(m.id); soltarSel(); avisar('Destaque excluído', 'ok', { nome: 'Desfazer', fazer: () => void tentar(async () => { for (const m of l) await salvarMarca(m); }) }); });
-  const botaoIA = useBotaoIA(), temIA = useIA(), [ia, setIa] = useState<{ c: Contexto; pagina: number } | null>(null);
+  const lateral = useBotaoLateral(), temIA = useIA(), [ia, setIa] = useState<{ c: Contexto; pagina: number } | null>(null);
   const contextoIA = async () => {
     if (!sel) return; const { s, c, texto } = sel, antes = (await livro.texto(s)).slice(Math.max(0, c - 700), c).replace(/\s+/g, ' ').trim(); let cp = ''; for (const i of indice.sumario) if (i.s < s || (i.s === s && i.c <= c)) cp = i.t; else break;
     setIa({ c: { titulo: l.titulo, autor: l.autor, capitulo: cp, antes, trecho: texto }, pagina: paginaDe(indice, formato, { s, c }) }); };
@@ -172,7 +173,7 @@ function Aberta({ l, ab }: { l: Livro; ab: Aberto }) {
       <footer className="leitor-baixo" inert={!menu || !!sel}><label className="leitor-regua"><span>{Math.floor((fimPag / indice.total) * 100)}%</span><input type="range" min={1} max={indice.total} value={fimPag} aria-label="Ir para a página" aria-valuetext={`Página ${fimPag} de ${indice.total}`} onChange={(e) => { const n = Number(e.currentTarget.value); setArrasta(n); clearTimeout(regua.t); regua.t = window.setTimeout(() => { setArrasta(null); pular(lugarDaPagina(indice, formato, n)); }, 350); }} /><span>pág. {num(fimPag)}</span></label>
         <div className="leitor-botoes">{indice.sumario.length > 0 && <button onClick={() => abrirFolha('sumario')}><Icone n="lista" />Índice</button>}<button onClick={() => abrirFolha('marcas')}><Icone n="lapis" />Marcas</button><button onClick={() => abrirFolha('sons')}><Icone n="musica" />Música</button><button onClick={() => abrirFolha('visual')}><Icone n="paleta" />Visual</button>{temTelaCheia() && <button onClick={() => void alternarTelaCheia().catch(() => avisar('O navegador não permitiu a tela cheia', 'erro'))}><Icone n="cheia" />Tela cheia</button>}</div></footer>
       {narrando && !sel && <BarraVoz n={voz.current!} tocar={tocarVoz} fechar={() => voz.current!.fechar()} ajustes={() => abrirFolha('voz')} />}
-      {botaoIA && menu && !sel && <BotaoIA fixo />}
+      {lateral && menu && !sel && <BotaoLateral livro={id} />}<FolhaRapida livroId={id} pagina={paginaDe(indice, formato, lugar)} />
       {comVideo && <VideoFundo key={minhas!.link} url={minhas!.link} volume={prefs.volume} fechar={() => mudar({ musica: 'nenhuma' })} />}
       {volta && !sel && <button className="leitor-ficha pequena" onClick={() => { const v = volta; setVolta(null); void motor.current?.ir(v); }}><Icone n="desfazer" t={15} />Voltar à pág. {num(paginaDe(indice, formato, volta))}</button>}
       {fim && l.status !== 'concluido' && !sel && !volta && <button className="leitor-ficha cheia" onClick={concluir}><Icone n="ok" t={18} />Marcar como concluído</button>}

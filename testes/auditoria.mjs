@@ -39,7 +39,7 @@ await t('juntar um backup completo devolve os arquivos que faltavam', async () =
   await escolher(q, zip); await bt(q, 'Juntar com o que já tenho').click(); await q.waitForTimeout(700); assert.equal((await banco(q, 'arquivos')).length, 1); await q.context().close();
 });
 await t('restaurar num aplicativo sem livros traz também cores, metas e nome', async () => {
-  const a = await nova(); await semear(a, { livros: [livro('a')] }); await ir(a, '#/lembretes'); await a.locator('.metas-topo').click(); const d = a.getByRole('dialog'); await cx(d, 'Páginas por dia').fill('77'); await bt(d, 'Salvar metas').click(); await a.waitForTimeout(400); await ir(a, '#/ajustes/dados'); const f = await baixar(a, /^Exportar backup/); await a.context().close();
+  const a = await nova(); await semear(a, { livros: [livro('a')] }); await ir(a, '#/'); await a.locator('button.meta').click(); const d = a.getByRole('dialog'); await cx(d, 'Páginas por dia').fill('77'); await bt(d, 'Salvar metas').click(); await a.waitForTimeout(400); await ir(a, '#/ajustes/dados'); const f = await baixar(a, /^Exportar backup/); await a.context().close();
   const q = await nova(); await escolher(q, f); await bt(q, 'Restaurar').click(); await q.waitForTimeout(600); await ir(q, '#/'); assert.match(await q.locator('button.meta').innerText(), /77/); await q.context().close();
 });
 await t('quem só tem notas escolhe entre juntar e substituir', async () => {

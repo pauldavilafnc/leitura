@@ -7,7 +7,8 @@ import { registrarSW } from './servicos/aparelho';
 import { IconeSolido } from './componentes/IconeSolido';
 import { Letreiro, Selo } from './componentes/Ornamentos';
 import { Avisos, Chave, Contador, Folha } from './componentes/Pecas';
-import { BotaoIA, FolhaConversa, useBotaoIA } from './componentes/BotaoIA';
+import { FolhaConversa } from './componentes/Conversar';
+import { BotaoLateral, FolhaRapida, useBotaoLateral } from './componentes/BotaoLateral';
 import { FolhasProgresso, usePerguntaFim } from './componentes/Progresso';
 import { Tinteiro } from './componentes/Tinteiro';
 import { BoasVindas } from './paginas/BoasVindas';
@@ -22,7 +23,7 @@ import { DetalheLivro } from './paginas/DetalheLivro';
 import { Ajustes } from './paginas/Ajustes';
 import { Notas } from './paginas/Notas';
 import { EditarNota } from './paginas/EditarNota';
-import { Metas } from './paginas/Metas';
+import { Lembretes } from './paginas/Lembretes';
 import { Estatisticas } from './paginas/Estatisticas';
 import { Desafios } from './paginas/Desafios';
 import { FaixaRegistro } from './componentes/Registro';
@@ -77,7 +78,7 @@ export function App() {
   useEffect(() => { if (!dentro) return; const t = setTimeout(() => void conferirConquistas().then((n) => { novidades.current.push(...n); contar.current(); }, (x) => console.error(x)), 250); return () => clearTimeout(t); }, [dentro, e.livros, e.sessoes, e.marcas, e.notas, e.jornada.registro, e.ajustes.corvoRecorde]);
   useEffect(() => contar.current(), [lendo]);
   useEffect(() => { if (dentro) void limparNotasDaIA().catch((x) => console.error(x)); }, [dentro]);
-  const recebendo = useRecebido(dentro), botaoIA = useBotaoIA(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
+  const recebendo = useRecebido(dentro), lateral = useBotaoLateral(), livre = dentro && a !== 'ler' && e.ajustes.copiaCada > 0;
   useEffect(() => (livre ? vigiarCopias() : undefined), [livre]);
   const olha = dentro && a !== 'ler' && podeVigiar(); useEffect(() => (olha ? vigiarPasta() : undefined), [olha]);
   usePerguntaFim(dentro);
@@ -88,14 +89,14 @@ export function App() {
   if (e.fase === 'erro') return <Fundo><main className="pagina"><div className="nada"><Selo /><h2>Não consegui abrir seus dados</h2><p>{e.erro}</p><button className="botao cor" onClick={() => location.reload()}>Tentar de novo</button></div></main></Fundo>;
   if (e.bloqueado) return <Fundo><Trava /><Avisos /></Fundo>;
   if (!e.perfil) return <Fundo><BoasVindas /><Avisos /></Fundo>;
-  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Metas /> : a === 'estatisticas' ? <Estatisticas /> : a === 'desafios' ? <Desafios /> : a === 'continuar' ? <ContinuarLendo /> : a === 'nova-nota' ? <NovaNota /> : a === 'abrindo' && android ? <main /> : <Perdida />;
+  const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Lembretes /> : a === 'estatisticas' ? <Estatisticas /> : a === 'desafios' ? <Desafios /> : a === 'continuar' ? <ContinuarLendo /> : a === 'nova-nota' ? <NovaNota /> : a === 'abrindo' && android ? <main /> : <Perdida />;
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Recebendo texto={recebendo} /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
     <Fundo><div className={`casca${['ajustes', 'desafios', 'lembretes', 'nota', 'editar', 'adicionar'].includes(a) ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>
       {SECOES.filter((s) => s.pronta).map((s) => <button key={s.id} className={s.id === 'explorar' ? 'nav-mais' : s.barra ? '' : 'so-larga'} aria-current={atual === s.id ? 'page' : undefined} aria-label={s.nome} onClick={() => (s.caminho === rota.caminho ? scrollTo({ top: 0, behavior: 'smooth' }) : s.id === atual && b ? trocar(s.caminho) : ir(s.caminho))}><span className="nav-icone"><IconeSolido n={s.icone} /></span><span className="nav-nome">{s.nome}</span></button>)}</nav>
       <div className="tela" key={rota.caminho}>{tela}</div></div>
-      <FaixaCronometro />{botaoIA && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'lembretes', 'desafios'].includes(a)) && <BotaoIA />}<FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaNovos /><FolhaMeta />{!rota.folha && !e.ajustes.novato && <Entrega />}{!e.ajustes.novato && <FaixaRegistro />}<Recebendo texto={recebendo} /><Avisos /></Fundo>);
+      <FaixaCronometro />{lateral && !e.ajustes.novato && ((a === 'explorar' && b !== 'escanear') || ['', 'biblioteca', 'livro', 'notas', 'estatisticas', 'desafios'].includes(a)) && <BotaoLateral />}<FolhaRapida livroId={a === 'livro' ? b : undefined} /><FolhaConversa livroId={a === 'livro' ? b : undefined} /><FolhasProgresso /><FolhaNovos /><FolhaMeta />{!rota.folha && !e.ajustes.novato && <Entrega />}{!e.ajustes.novato && <FaixaRegistro />}<Recebendo texto={recebendo} /><Avisos /></Fundo>);
 }
 const Fundo = ({ children }: { children: ReactNode }) => <><div className="fundo" aria-hidden="true" />{children}</>;
 /** O leitor é a parte mais pesada do aplicativo; só é carregado quando um livro é aberto. */

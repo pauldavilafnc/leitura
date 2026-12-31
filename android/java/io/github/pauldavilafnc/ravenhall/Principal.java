@@ -314,6 +314,11 @@ public class Principal extends Activity {
         @JavascriptInterface public boolean emTelaCheia() { return cheia; }
         /** Economia de bateria do Android ligada. */
         @JavascriptInterface public boolean economia() { return getSystemService(android.os.PowerManager.class).isPowerSaveMode(); }
+        /** A aba de atalhos fica na beirada: ali o arrasto dela vale mais que o gesto de voltar. O Android limita a 200 dp de altura por lado. */
+        @JavascriptInterface public void semGesto(float e, float c, float d, float b) {
+            if (Build.VERSION.SDK_INT < 29) return;
+            runOnUiThread(() -> { float k = getResources().getDisplayMetrics().density; tela.setSystemGestureExclusionRects(d > e ? java.util.Collections.singletonList(new android.graphics.Rect((int) (e * k), (int) (c * k), (int) Math.ceil(d * k), (int) Math.ceil(b * k))) : java.util.Collections.emptyList()); });
+        }
         @JavascriptInterface public void telaCheia(boolean v) {
             cheia = v;
             runOnUiThread(() -> {

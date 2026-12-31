@@ -25,7 +25,6 @@ import { ler } from '../db/banco';
 import { FONTES, PAPEIS, type ArquivoLivro } from '../leitor/tipos';
 import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
 import { Lixeira } from '../componentes/Lixeira';
-import { Notificacoes } from '../componentes/Notificacoes';
 import { PastaDeLivros } from '../componentes/LivrosNovos';
 import { CopiaAutomatica } from '../componentes/CopiaAutomatica';
 import { TutorialBackup } from '../componentes/Tutorial';
@@ -41,8 +40,9 @@ const GRUPOS: { titulo: string; areas: Area[] }[] = [
   { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'lixeira', nome: 'Lixeira', icone: 'lixo' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
   { titulo: 'Ravenhall', areas: [{ id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' }, { id: 'apps', nome: 'Nossos outros apps', icone: 'apps' }, { id: 'sobre', nome: 'Sobre', icone: 'info' }] },
 ];
-const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, avisos: Notificacoes, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, lixeira: Lixeira, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
+const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, lixeira: Lixeira, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
 export function Ajustes({ area }: { area?: string }) {
+  useEffect(() => { if (area === 'avisos') trocar('/lembretes'); }, [area]); if (area === 'avisos') return null; // os avisos moram na tela do sino
   const a = GRUPOS.flatMap((g) => g.areas).find((x) => x.id === area); if (!a) return <Indice />;
   const Tela = TELAS[a.id];
   return <main className="pagina ajustes-area"><Topo titulo={a.nome} reserva="/ajustes" /><Tela /></main>;
@@ -57,7 +57,7 @@ function Indice() {
     <main className="pagina ajustes"><Topo titulo="Ajustes"><BotaoTema /></Topo>
       {!ajustes.viuBackup && <TutorialBackup />}
       <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><span><b>{perfil?.nome}</b><small>{livros.length ? `${num(livros.length)} ${livros.length === 1 ? 'livro' : 'livros'}, ${num(lidas)} páginas lidas` : 'Estante vazia por enquanto'}</small></span><Icone n="lapis" t={20} /></button>
-      {GRUPOS.map((g) => <section key={g.titulo} className="menu-grupo" aria-label={g.titulo}><h2>{g.titulo}</h2><div className="cartao">{g.areas.map((x) => { const v = valores[x.id]; return <button key={x.id} className="menu-item" data-area={x.id} aria-label={x.nome} onClick={() => ir(`/ajustes/${x.id}`)}><span className="menu-icone"><Icone n={x.icone} t={21} /></span><b>{x.nome}</b>{v && <small className={x.id === 'dados' && atrasado ? 'alerta' : ''}>{v}</small>}<Icone n="seta" t={17} /></button>; })}</div></section>)}
+      {GRUPOS.map((g) => <section key={g.titulo} className="menu-grupo" aria-label={g.titulo}><h2>{g.titulo}</h2><div className="cartao">{g.areas.map((x) => { const v = valores[x.id]; return <button key={x.id} className="menu-item" data-area={x.id} aria-label={x.nome} onClick={() => ir(x.id === 'avisos' ? '/lembretes' : `/ajustes/${x.id}`)}><span className="menu-icone"><Icone n={x.icone} t={21} /></span><b>{x.nome}</b>{v && <small className={x.id === 'dados' && atrasado ? 'alerta' : ''}>{v}</small>}<Icone n="seta" t={17} /></button>; })}</div></section>)}
       <JanelaDoCorvo />
       <Folha nome="perfil" titulo="Seu perfil"><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (nome.trim()) void tentar(async () => { await salvarPerfil({ nome: nome.trim() }); fecharFolha(); }); }}><div className="perfil-foto"><button type="button" className="trocar-foto" aria-label={perfil?.foto ? 'Trocar foto' : 'Escolher foto'} onClick={() => arq.current?.click()}><Avatar tam={112} /><i><Icone n="foto" t={18} /></i></button>{perfil?.foto && <button type="button" className="botao texto perigosa" onClick={() => void tentar(() => salvarPerfil({ foto: null }))}>Remover foto</button>}</div><div className="campo"><span>Ou escolha uma imagem</span><EscolherAvatar usar={(a) => void tentar(async () => { await salvarPerfil({ foto: await fotoDoAvatar(a) }); })} /></div>
         <input ref={arq} type="file" hidden accept={TIPOS_IMAGEM} aria-label="Arquivo da foto" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void tentar(async () => { setFoto(await prepararImagem(f, 1000)); abrirFolha('foto'); }); }} />
@@ -72,19 +72,19 @@ function Aparencia() {
   return <><EscolherCor />
     <Quadro><div className="linha-bloco"><b>Tema</b><Segmentos rotulo="Tema" valor={ajustes.tema} mudar={(tema) => ajustar({ tema })} opcoes={[{ id: 'claro', nome: 'Claro' }, { id: 'escuro', nome: 'Escuro' }, { id: 'sistema', nome: 'Celular' }]} />{ajustes.tema === 'sistema' && <small>Acompanha o tema do seu celular.</small>}</div><div className="linha-bloco"><b>Fundo</b><Segmentos rotulo="Fundo" valor={ajustes.fundo} mudar={(fundo) => ajustar({ fundo })} opcoes={[{ id: 'cenario', nome: 'Ilustrado' }, { id: 'simples', nome: 'Simples' }]} />{ajustes.fundo === 'cenario' && <small>O simples é mais leve para o celular.</small>}</div>
       <div className="linha-bloco"><b>Vidro</b><Segmentos rotulo="Efeito de vidro" valor={ajustes.vidro} mudar={(vidro) => ajustar({ vidro })} opcoes={[{ id: 'leve', nome: 'Leve' }, { id: 'equilibrado', nome: 'Médio' }, { id: 'intenso', nome: 'Intenso' }]} /></div>
-      <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Introdução ao abrir" valor={ajustes.intro !== false} mudar={(intro) => ajustar({ intro })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /></Quadro></>;
+      <Chave nome="Animações" valor={ajustes.movimento} mudar={(movimento) => ajustar({ movimento })} /><Chave nome="Introdução ao abrir" valor={ajustes.intro !== false} mudar={(intro) => ajustar({ intro })} /><Chave nome="Corvo" valor={ajustes.mascote} mudar={(mascote) => ajustar({ mascote })} /><Chave nome="Botão flutuante" ajuda="Fica na beirada da tela, com IA, nota rápida e atalhos. Segure e arraste para mudar de lugar." valor={ajustes.botaoIA !== false} mudar={(botaoIA) => ajustar({ botaoIA })} /></Quadro></>;
 }
 function Leitura() {
   const { ajustes } = useEstado(), l = ajustes.leitor, papel = l.papel === 'proprio' ? l : PAPEIS[l.papel];
-  return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} por dia`} fazer={() => abrirFolha('meta')} /><Linha icone="sino" nome="Lembretes" fazer={() => ir('/lembretes')} /></Quadro><PastaDeLivros />
+  return <><Quadro><Linha icone="gota" nome="Metas" ajuda={`${ajustes.metaDiaria} por dia`} fazer={() => abrirFolha('meta')} /></Quadro><PastaDeLivros />
     <Quadro><div className="linha-bloco"><div className="amostra" style={{ '--l-fundo': papel.fundo } as never}><p className="conteudo" style={{ '--l-tinta': papel.tinta, '--l-tam': `${l.tamanho}px`, '--l-linhas': l.linhas, '--l-fonte': FONTES.find((f) => f.id === l.fonte)!.css, '--l-alinhar': l.alinhar === 'justificado' ? 'justify' : 'left' } as never}>O corvo pousou na estante e escolheu, com calma, a próxima página.</p></div><PainelLeitor prefs={l} mudar={(p) => ajustar({ leitor: { ...l, ...p } })} /></div></Quadro><Quadro titulo="Música e sons"><div className="linha-bloco"><PainelSom prefs={l} mudar={(p) => ajustar({ leitor: { ...l, ...p } })} /></div></Quadro></>;
 }
 function AjustesIA() {
   const { ajustes } = useEstado(), ligada = useIA(), [k, setK] = useState(''), [ok, setOk] = useState(false), [erro, setErro] = useState(''), [indo, setIndo] = useState(false);
   if (ligada === undefined) return null;
   const ligar = async () => { setErro(''); setIndo(true); try { await ligarIA(k); setK(''); avisar('Assistente ligado'); } catch (e) { setErro(e instanceof ErroIA ? e.message : 'Não consegui guardar a chave. Tente de novo.'); } finally { setIndo(false); } };
-  if (ligada) return <><Quadro><div className="linha-bloco"><b>Pronto para usar</b><p className="corrido">Toque no botão da IA para conversar sobre livros. Dentro de um livro, segure o dedo no texto para selecionar um trecho e toque em <strong>IA</strong>. Dá para explicar, resumir ou perguntar.</p></div></Quadro>
-    <Quadro><Chave nome="Botão flutuante" ajuda="Segure e arraste para mudar de lugar." valor={ajustes.botaoIA !== false} mudar={(botaoIA) => ajustar({ botaoIA })} /></Quadro>
+  if (ligada) return <><Quadro><div className="linha-bloco"><b>Pronto para usar</b><p className="corrido">Abra os atalhos na beirada da tela e toque em <strong>Conversar com a IA</strong> para conversar sobre livros. Dentro de um livro, segure o dedo no texto para selecionar um trecho e toque em <strong>IA</strong>. Dá para explicar, resumir ou perguntar.</p></div></Quadro>
+    <Quadro><Chave nome="Botão flutuante" ajuda="Fica na beirada da tela, com IA, nota rápida e atalhos. Segure e arraste para mudar de lugar." valor={ajustes.botaoIA !== false} mudar={(botaoIA) => ajustar({ botaoIA })} /></Quadro>
     <Quadro><Linha icone="lixo" nome="Desligar e apagar a chave" perigo fazer={() => void tentar(async () => { await desligarIA(); avisar('Assistente desligado'); })} /></Quadro><p className="nota-conta">Sua chave fica só neste aparelho e não entra no backup.</p></>;
   return <><Quadro><div className="linha-bloco"><b>Tire dúvidas sobre o que está lendo</b><p className="corrido">Selecione um trecho do livro e peça para explicar, resumir ou pergunte algo. Usa o Google Gemini no plano grátis, com uma chave que é só sua.</p></div></Quadro>
     <Quadro titulo="Como ligar"><div className="linha-bloco"><ol className="passos"><li>Abra o Google AI Studio e entre com sua conta Google.</li><li>Crie uma chave de API e copie. Não precisa de cartão: se pedirem pagamento, não ative.</li><li>Cole a chave aqui embaixo.</li></ol><a className="botao vidro" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Abrir o Google AI Studio</a></div></Quadro>

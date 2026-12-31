@@ -7,5 +7,5 @@
 @keyframes chega { from { opacity: 0; transform: scale(.4); } 60% { transform: scale(1.15); } } .sete .leu i, .semana .leu .icone { animation: chega .42s backwards; }
 :is(.sete, .semana ol) li:nth-child(2) :is(i, .icone) { animation-delay: .06s; } :is(.sete, .semana ol) li:nth-child(3) :is(i, .icone) { animation-delay: .12s; } :is(.sete, .semana ol) li:nth-child(4) :is(i, .icone) { animation-delay: .18s; } :is(.sete, .semana ol) li:nth-child(5) :is(i, .icone) { animation-delay: .24s; } :is(.sete, .semana ol) li:nth-child(6) :is(i, .icone) { animation-delay: .3s; } :is(.sete, .semana ol) li:nth-child(7) :is(i, .icone) { animation-delay: .36s; } .sete i > .icone { animation: none !important; }
 /* a estrela da IA cintila de vez em quando */
-.ia-botao .icone { animation: cintila 7s ease-in-out 2s infinite; } @keyframes cintila { 0%, 12%, 100% { transform: none; } 4% { transform: scale(.72) rotate(-24deg); } 8% { transform: scale(1.18) rotate(10deg); } }
+
 :root[data-movimento=nao] :is(.bolha, .reflexo, .tinteiro-vivo .tf-faisca, .tf-luz.fraca ~ .tf-faisca) { display: none; }

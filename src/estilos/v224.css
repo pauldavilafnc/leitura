@@ -27,7 +27,7 @@
 .lixeira { padding: 4px 6px 4px 14px; } .lixeira li { display: flex; align-items: center; gap: 12px; padding: 10px 0; } .lixeira li + li { border-top: 1px solid rgb(var(--tinta-t) / .10); } .lixeira .linha-texto { flex: 1; min-width: 0; } .lixeira .linha-texto b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .lixeira .redondo { flex: none; box-shadow: none; background: none; margin-left: -8px; } .lixeira .alerta { color: var(--perigo); }
 dd .em-dia { display: block; font-size: 13px; font-weight: 400; color: var(--tinta2); }
 /* parado há meio minuto (servicos/descanso.ts) */
-:root[data-descanso] :is(.onda, .ponta, .corvo-corpo, .olho-iris, .tf-luz img, .tf-faisca, .entrega-raios, .registrar .icone, .bolha, .reflexo, .ia-botao .icone) { animation-play-state: paused !important; }
+:root[data-descanso] :is(.onda, .ponta, .corvo-corpo, .olho-iris, .tf-luz img, .tf-faisca, .entrega-raios, .registrar .icone, .bolha, .reflexo) { animation-play-state: paused !important; }
 /* auditoria 2.25 */
 .aviso > button { flex: none; min-width: 48px; min-height: 44px; margin-right: -8px; } .aviso > span { flex: 1; min-width: 0; }
 .lembrete strong { flex: none; } dl dt { flex: none; } dl dd { min-width: 0; text-align: right; overflow-wrap: anywhere; }
