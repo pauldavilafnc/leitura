@@ -9,7 +9,7 @@ export type CorTexto = '' | (typeof CORES_TEXTO)[number];
 const ATRIBUTOS = /^([\u2061\u2062]?)([\uFE00-\uFE04]?)/, TAMS: Record<string, Tam> = { '\u2061': 'grande', '\u2062': 'media' };
 const tirar = (l: string): [string, string] => { const a = ATRIBUTOS.exec(l)![0]; return [a, l.slice(a.length)]; };
 export const atributos = (tam: Tam, cor: CorTexto) => (tam === 'grande' ? '\u2061' : tam === 'media' ? '\u2062' : '') + (cor ? String.fromCharCode(0xfe00 + CORES_TEXTO.indexOf(cor)) : '');
-const PEDACO = /\[\[livro:([^\]|\n]+)\|([^\]\n]*)\]\]|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"“”]+)|\*\*([^*\n]+)\*\*|\[\[icone:([a-z]+)\]\]/gi;
+const PEDACO = /\[\[livro:([^\]|\n]+)\|([^\]\n]*)\]\]|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)(?:(?!\[\[(?:livro|icone):)[^\s<>"“”])+)|\*\*([^*\n]+)\*\*|\[\[icone:([a-z]+)\]\]/gi;
 /** Ponto ou parêntese no fim da frase não faz parte do endereço. */
 function aparar(u: string) { for (;;) { const f = u[u.length - 1]; if (/[.,;:!?'…]/.test(f) || (f === ')' && !u.includes('(')) || (f === ']' && !u.includes('['))) u = u.slice(0, -1); else return u; } }
 export function endereco(s: string): string | null {
