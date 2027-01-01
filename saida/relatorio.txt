@@ -6,3 +6,4 @@ f1 abre2 0.89 4.6 Não precise esvaziar a mente. Só acompanhe a respiração. 1
 f1 inspire1 1.0 1.4 Inspire! 17:30
 f1 inspire2 1.0 3.0 Inspire com calma. 17:31
 f1 expire1 0.0 2.0 Espira. 17:31
+f1 expire2 0.75 3.2 Solto o ar devagar. 17:32
