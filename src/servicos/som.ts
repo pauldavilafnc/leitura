@@ -19,14 +19,15 @@ export async function somDePagina() {
 /* ---------- música de fundo: dois tocadores se revezam, para emendar uma faixa na outra ---------- */
 const TROCA = 2.5;
 export class Fundo {
-  private a: HTMLAudioElement[] = []; private vez = 0; private urls: string[] = []; private faixa = 0; private ruins = 0; private chave = 'nenhuma'; private vol = .4; private relogio = 0; private rampa = 0; private fim = false;
+  private a: HTMLAudioElement[] = []; private vez = 0; private urls: string[] = []; private faixa = 0; private ruins = 0; private chave = 'nenhuma'; private vol = .4; private relogio = 0; private rampa = 0; private fim = false; private quieto = false;
   /** Avisa quando a música não pôde tocar. */
   constructor(private falhou: (dela: boolean) => void) { document.addEventListener('visibilitychange', this.ver); addEventListener('pointerup', this.retomar); }
   private ver = () => { if (document.hidden) this.a.forEach((x) => x.pause()); else this.retomar(); };
-  private retomar = () => { const x = this.a[this.vez]; if (x?.paused && !document.hidden) void x.play().catch(() => { /* espera um toque */ }); };
+  private retomar = () => { const x = this.a[this.vez]; if (x?.paused && !document.hidden && !this.quieto) void x.play().catch(() => { /* espera um toque */ }); };
+  pausar(v: boolean) { this.quieto = v; if (v) this.a.forEach((x) => x.pause()); else this.retomar(); }
   volume(v: number) { this.vol = (v / 100) ** 1.6; const x = this.a[this.vez]; if (x && !this.rampa) x.volume = this.vol; }
   /** `minhas` são os áudios da pessoa: tocam em ordem e recomeçam. */
-  async tocar(nome: Musica, minhas: { id: string; blob: Blob }[] = []) {
+  async tocar(nome: string, minhas: { id: string; blob: Blob }[] = []) {
     const dela = nome === 'arquivo', chave = dela ? `arquivo:${minhas.map((x) => x.id).join()}` : nome; if (chave === this.chave) return; this.parar(); this.chave = chave; if (nome === 'nenhuma' || nome === 'link' || (dela && !minhas.length)) return;
     try {
       const bs = dela ? minhas.map((x) => x.blob) : [await baixar(nome)]; if (this.fim || this.chave !== chave) return;

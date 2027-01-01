@@ -1,3 +1,4 @@
+import { FOCO_PADRAO, type PrefsFoco } from './foco';
 import { PREFS_PADRAO, type Formato, type PrefsLeitor } from '../leitor/tipos';
 
 export type StatusLivro = 'quero' | 'lendo' | 'pausado' | 'abandonado' | 'concluido';
@@ -54,9 +55,9 @@ export type Visao = 'grade' | 'lista' | 'prateleira';
 export type Ordem = 'adicao' | 'titulo' | 'autor' | 'genero' | 'progresso' | 'status';
 export type Agrupar = 'status' | 'genero' | 'autor';
 
-export type SecaoInicio = 'continuar' | 'trecho' | 'meta' | 'desafio' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
+export type SecaoInicio = 'continuar' | 'foco' | 'trecho' | 'meta' | 'desafio' | 'resumo' | 'lembretes' | 'recentes' | 'favoritos' | 'atividade';
 export const SECOES_INICIO: { id: SecaoInicio; nome: string }[] = [
-  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'desafio', nome: 'Troféus' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
+  { id: 'continuar', nome: 'Continuar lendo' }, { id: 'foco', nome: 'Momento de foco' }, { id: 'trecho', nome: 'Trecho do dia' }, { id: 'meta', nome: 'Meta' }, { id: 'desafio', nome: 'Troféus' }, { id: 'resumo', nome: 'Resumo' }, { id: 'lembretes', nome: 'Lembrete' },
   { id: 'recentes', nome: 'Recentes' }, { id: 'favoritos', nome: 'Favoritos' }, { id: 'atividade', nome: 'Atividade' },
 ];
 
@@ -147,6 +148,7 @@ export interface Ajustes {
   copiaCada: 0 | 1 | 7 | 30; copiaLivros: boolean; ultimaCopia: number;
   avisos: Avisos;
   leitor: PrefsLeitor;
+  foco: PrefsFoco;
 }
 
 export interface Perfil { nome: string; foto: Blob | null; criadoEm: number }
@@ -180,5 +182,5 @@ export const AJUSTES_PADRAO: Ajustes = {
   tema: 'sistema', cor: 'roxo', vidro: 'equilibrado', fundo: 'cenario', movimento: true, intro: true, mascote: true, botaoIA: true, metaDiaria: 20, metaSemanal: 0, historicoMetas: [],
   visao: 'grade', ordem: 'adicao', agrupar: 'status', bloquearApos: 5,
   secoesInicio: SECOES_INICIO.map((s) => s.id), secoesOcultas: [], novato: false, viuBackup: false, ultimoBackup: 0, copiaCada: 0, copiaLivros: true, ultimaCopia: 0,
-  avisos: { ativos: true, tipos: { desafio: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO,
+  avisos: { ativos: true, tipos: { desafio: true, hora: true, volta: true, sequencia: true, quase: true, marcos: true, semana: true, trecho: false, backup: true }, voltaDias: 3 }, leitor: PREFS_PADRAO, foco: FOCO_PADRAO,
 };

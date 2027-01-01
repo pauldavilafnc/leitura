@@ -11,6 +11,7 @@ import { Capa } from '../componentes/Capa';
 import { CorvoFalante } from '../componentes/CorvoFalante';
 import { Livro3D } from '../componentes/Livro3D';
 import { BotaoTema } from '../componentes/Aparencia';
+import { Rosacea } from '../componentes/Respiro';
 import { Icone } from '../componentes/Icone';
 import { IconeSolido } from '../componentes/IconeSolido';
 import { CartaoTrofeu } from './Desafios';
@@ -35,6 +36,7 @@ export function Inicio() {
           <div className="destaque-texto"><h2>{l.titulo}</h2><div className="destaque-num"><strong>{textoPorcentagem(l)}</strong><span>{l.paginas ? `${num(l.paginaAtual)} de ${num(l.paginas)}` : `página ${num(l.paginaAtual)}`}</span></div><Barra livro={l} /><button className="botao claro" onClick={() => (l.arquivo ? ir(`/ler/${l.id}`) : abrirProgresso(l))}>{l.arquivo ? 'Continuar' : 'Registrar'}</button></div></article>))}</div></section>
     ) : (
       <section key="continuar" className="destaque vazio"><div className="destaque-texto"><h2>{livros.length ? 'Nenhum livro em andamento' : 'Comece pela sua estante'}</h2><button className="botao claro" onClick={() => ir(livros.length ? '/biblioteca' : '/adicionar')}>{livros.length ? 'Abrir biblioteca' : 'Adicionar livro'}</button></div></section>),
+    foco: <button key="foco" className="cartao convite-foco" onClick={() => ir('/foco')}><Rosacea /><span><b>Momento de foco</b><small>Respire antes de ler</small></span><Icone n="seta" t={18} /></button>,
     trecho: trecho && <button key="trecho" className="cartao trecho-dia" aria-label={`Trecho do dia, de ${trecho.livro}`} onClick={() => ir(trecho.rota)}><q>{trecho.texto.replace(/^["“”«»]+|["“”«»]+$/g, '')}</q>{trecho.livro && <small>{trecho.livro}</small>}</button>,
     meta: (
       <button key="meta" className="cartao meta" onClick={() => abrirFolha('meta')}><TinteiroVivo nivel={r.hoje / meta} tam={78} /><span><strong>{num(r.hoje)}<i> de {num(meta)}</i></strong><small>{r.hoje === 1 ? 'página hoje' : 'páginas hoje'}</small><span className="barra grossa" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, r.hoje / meta)})` }} /></span>{ajustes.metaSemanal > 0 && <small className="meta-semana">{num(paginasNaSemana(dias))} de {num(ajustes.metaSemanal)} na semana</small>}</span></button>),

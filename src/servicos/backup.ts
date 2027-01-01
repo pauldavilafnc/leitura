@@ -1,3 +1,4 @@
+import { arrumarFoco } from '../tipos/foco';
 import type { Ajustes, Capa, Desafio, Foto, FotoNota, ItemDesafio, Lembrete, Livro, Nota, Perfil, Sessao } from '../tipos/modelos';
 import { AJUSTES_PADRAO, SECOES_INICIO, FUNDOS_NOTA, STATUS, TIPOS_AVISO, TIPOS_NOTA } from '../tipos/modelos';
 import { CORES, COR_NOVA } from '../temas/cores';
@@ -139,7 +140,7 @@ async function lerJson(arquivo: Blob, senha?: string): Promise<BackupLido> {
     historicoMetas: lista(a.historicoMetas).flatMap((h) => { const desde = diaOk(h.desde); return desde ? [{ desde, diaria: int(h.diaria, 1, 1000, P.metaDiaria), semanal: int(h.semanal, 0, 9999, 0) }] : []; }),
     secoesInicio: secoes(a.secoesInicio), secoesOcultas: secoes(a.secoesOcultas), visao: um(a.visao, ['grade', 'lista', 'prateleira'] as const, P.visao),
     ordem: um(a.ordem, ['adicao', 'titulo', 'autor', 'genero', 'progresso', 'status'] as const, P.ordem), agrupar: um(a.agrupar, ['status', 'genero', 'autor'] as const, P.agrupar),
-    bloquearApos: int(a.bloquearApos, -1, 1440, P.bloquearApos), viuBackup: a.viuBackup === true, ultimoBackup: int(a.ultimoBackup, 0, 9e15, 0), copiaCada: P.copiaCada, copiaLivros: P.copiaLivros, ultimaCopia: P.ultimaCopia, avisos: avisosDe(a.avisos), leitor: arrumarPrefs(a.leitor),
+    bloquearApos: int(a.bloquearApos, -1, 1440, P.bloquearApos), viuBackup: a.viuBackup === true, ultimoBackup: int(a.ultimoBackup, 0, 9e15, 0), copiaCada: P.copiaCada, copiaLivros: P.copiaLivros, ultimaCopia: P.ultimaCopia, avisos: avisosDe(a.avisos), leitor: arrumarPrefs(a.leitor), foco: arrumarFoco(a.foco),
   };
   let perfil: Perfil | null = null;
   if (obj(d.perfil) && txt(d.perfil.nome).trim()) {

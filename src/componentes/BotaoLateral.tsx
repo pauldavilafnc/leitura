@@ -48,7 +48,7 @@ export function BotaoLateral({ livro }: { livro?: string }) {
   };
   const folha = (f: string, mais: Record<string, string> = {}) => { const q = new URLSearchParams(rotaAtual().consulta); for (const [k, v] of Object.entries({ f, ...mais })) q.set(k, v); trocar(`${rotaAtual().caminho}?${q}`); };
   const itens: [NomeIcone, string, () => void][] = [
-    ['faisca', ia ? 'Conversar com a IA' : 'Ligar a IA', () => (ia ? folha('conversa') : sairPara('/ajustes/ia'))], ['lapis', 'Nota rápida', () => folha('rapida')],
+    ['faisca', ia ? 'Conversar com a IA' : 'Ligar a IA', () => (ia ? folha('conversa') : sairPara('/ajustes/ia'))], ['lapis', 'Nota rápida', () => folha('rapida')], ...(livro ? [] : [['vitral', 'Momento de foco', () => sairPara('/foco')]] as [NomeIcone, string, () => void][]),
     ...(livro ? [] : l ? [['livro', l.arquivo ? 'Continuar lendo' : 'Ver o livro', () => sairPara(l.arquivo ? `/ler/${l.id}` : `/livro/${l.id}`)], ['marcador', 'Anotar leitura', () => folha('progresso', { livro: l.id })]] as [NomeIcone, string, () => void][] : [['mais', 'Adicionar livro', () => sairPara('/adicionar')]] as [NomeIcone, string, () => void][]),
   ];
   const lado = lugar.lado === 'e' ? ' esquerda' : '';

@@ -21,6 +21,7 @@ import { Escanear } from './paginas/Escanear';
 import { FormLivro } from './paginas/FormLivro';
 import { DetalheLivro } from './paginas/DetalheLivro';
 import { Ajustes } from './paginas/Ajustes';
+import { Foco } from './paginas/Foco';
 import { Notas } from './paginas/Notas';
 import { EditarNota } from './paginas/EditarNota';
 import { Lembretes } from './paginas/Lembretes';
@@ -91,6 +92,7 @@ export function App() {
   if (!e.perfil) return <Fundo><BoasVindas /><Avisos /></Fundo>;
   const tela = a === '' ? <Inicio /> : a === 'biblioteca' ? <Biblioteca /> : a === 'explorar' ? (b === 'escanear' ? <Escanear /> : b ? <Catalogado key={b} id={b} /> : <Explorar />) : a === 'adicionar' ? <FormLivro key="novo" /> : a === 'editar' && b ? <FormLivro key={b} id={b} /> : a === 'livro' && b ? <DetalheLivro id={b} /> : a === 'ajustes' ? <Ajustes area={b} /> : a === 'notas' ? <Notas /> : a === 'nota' && b ? <EditarNota key={b} id={b} /> : a === 'lembretes' ? <Lembretes /> : a === 'estatisticas' ? <Estatisticas /> : a === 'desafios' ? <Desafios /> : a === 'continuar' ? <ContinuarLendo /> : a === 'nova-nota' ? <NovaNota /> : a === 'abrindo' && android ? <main /> : <Perdida />;
   if (a === 'ler' && b) return <Fundo><LeitorTardio id={b} /><FolhasProgresso /><Recebendo texto={recebendo} /><Avisos /></Fundo>;
+  if (a === 'foco') return <Fundo><Foco /><Avisos /></Fundo>;
   const atual = a === '' ? 'inicio' : a === 'livro' || a === 'editar' ? 'biblioteca' : a === 'nota' ? 'notas' : a;
   return (
     <Fundo><div className={`casca${['ajustes', 'desafios', 'lembretes', 'nota', 'editar', 'adicionar'].includes(a) ? ' sem-barra' : ''}`}><nav className="nav" aria-label="Principal"><div className="nav-marca"><img src="./icone-192.png" alt="" width={46} height={46} /><Letreiro /></div>

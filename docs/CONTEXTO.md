@@ -1,6 +1,6 @@
 # Contexto do projeto: aplicativo de leitura (Ravenhall)
 
-Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. Atualizado em 28/12/2026, versão 2.17.0.
+Este documento serve para outra IA ou pessoa entender o projeto e opinar sem precisar de explicação extra. As seções do fim são as mais novas e valem mais que as do começo.
 
 ## Links
 
@@ -12,7 +12,7 @@ Este documento serve para outra IA ou pessoa entender o projeto e opinar sem pre
 
 ## O que é
 
-Aplicativo pessoal de leitura em português, inspirado nas funções do Cabeceira e do ReadEra, com identidade visual própria. É um PWA: abre no navegador, pode ser instalado no Android e funciona sem internet. Não há servidor nem conta. Tudo fica no aparelho.
+Aplicativo pessoal de leitura em português, inspirado nas funções do Cabeceira e do ReadEra, com identidade visual própria. É um PWA: abre no navegador, pode ser instalado no Android e funciona sem internet. Tudo fica no aparelho; desde a 2.27 há uma conta opcional na nuvem.
 
 - Dono do projeto: Paul. É editor e designer, não programador.
 - Aparelho principal: Motorola Moto G06. Também deve funcionar em tablets Xiaomi.
@@ -278,3 +278,11 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - Ordem de envio: lixeira, depois o resto, apagados por último, e só então os arquivos. Mudar essa ordem deixa o outro aparelho ver livro sem dono.
 - `.github/workflows/cutucao.yml` chama `cutucar()` todo dia para o projeto não hibernar.
 - Teste: `testes/nuvem.mjs`, com servidor de mentira (`nuvem-falsa.mjs`) de mesmas regras. Ele monta o site apontado para o servidor de mentira e refaz no fim.
+
+## 2.28: Momento de foco
+- Respiração de 1, 3 ou 5 minutos antes de ler. Rotas `#/foco` (escolher) e `#/foco/agora` (respirar); `?livro=ID` diz qual livro abrir depois. Entradas: cartão no Início (seção `foco`, pode ser escondida), atalhos da aba lateral e "Respirar antes de ler" na página do livro. Nunca abre sozinho.
+- `tipos/foco.ts` tem as escolhas e a conta do tempo. Tela, voz, sino e vibração saem de `instante(t)`, então não descompassam. `componentes/Respiro.tsx` tem as figuras: a rosácea (círculo) e a pena (gráfico). Elas só recebem `transform` e `opacity`.
+- Ritmos sem prender o ar, soltando mais longo do que puxando. Não colocar retenção, nota por desempenho, sequência nem promessa de resultado. O texto de "Por que respirar antes?" cita só estudos conferidos.
+- Som em `servicos/somFoco.ts`: guia (voz ou sino), música e ambiente com volumes separados. A voz fala no começo, lembra de voltar a atenção a cada cinco respirações e termina a sessão.
+- Vozes: `public/sons/voz/f` e `/m`, criadas por `ferramentas/vozes/`: o Qwen3-TTS humaniza a partir de uma voz brasileira do Kokoro (os dois Apache 2.0). Descrever a voz direto no Qwen deu sotaque de Portugal; não repetir. Para trocar, gere os 12 arquivos com os mesmos nomes.
+- As escolhas ficam em `ajustes.foco`: entram no backup e na conta. Teste: `testes/foco.mjs`.
