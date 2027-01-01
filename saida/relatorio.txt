@@ -4,3 +4,4 @@ m2 1 nota 1.0 dur 14.9 levou 968 Olá! Vamos respirar juntos por um instante, an
 m2 abre1 1.0 4.9 Encontre uma posição confortável e deixe o corpo descansar. 18:53
 m2 abre2 1.0 5.3 Não precisa esvaziar a mente, só acompanhe a respiração. 19:56
 m2 inspire1 1.0 1.1 Inspire! 20:09
+m2 inspire2 1.0 2.6 Inspire com calma. 20:24
