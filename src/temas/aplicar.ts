@@ -16,7 +16,7 @@ export function aplicarTema(a: Ajustes) {
   atual = a;
   const raiz = document.documentElement, escuro = ehEscuro(a), p = paleta(a.cor, escuro);
   for (const [k, v] of Object.entries(variaveis(p))) raiz.style.setProperty(k, v);
-  raiz.dataset.tema = escuro ? 'escuro' : 'claro';
+  raiz.dataset.tema = escuro ? 'escuro' : 'claro'; raiz.dataset.cor = a.cor;
   raiz.dataset.vidro = a.vidro; raiz.dataset.fundo = a.fundo;
   // a economia de bateria do celular não entra aqui: ela só encurta o descanso dos enfeites (servicos/descanso.ts)
   raiz.dataset.movimento = a.movimento && !menosMovimento.matches ? 'sim' : 'nao';

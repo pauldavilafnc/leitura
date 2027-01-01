@@ -19,6 +19,9 @@ const GUARDADO = 'botao-ia', lerLugar = (): Lugar => { try { const l = JSON.pars
 export const useBotaoLateral = () => useEstado().ajustes.botaoIA !== false;
 const mola = { duration: 260, easing: 'cubic-bezier(.2, .9, .3, 1.1)' };
 
+/** O símbolo da aba: um livro aberto cujas páginas são as asas do corvo, e a ideia que nasce delas. Cada metade se mexe sozinha. */
+const ASA = 'M23 42.500C19.500 37 12.500 34.600 3.800 35.600 6 33.400 6.700 31.700 6.800 29.700 4.400 29.500 2.400 28.300 1 26.300c2.800.1 4.500-.8 5.400-2.300C3.800 22.600 2 20 1.500 16.500 11.500 17 20.500 22.300 23 31z';
+const LivroAsas = () => <svg className="livro-asas" width="43" height="43" viewBox="0 0 48 48" fill="currentColor"><g className="asa-e"><path d={ASA} /></g><g transform="matrix(-1 0 0 1 48 0)"><g className="asa-d"><path d={ASA} /></g></g><path className="asa-estrela" d="M24 1.500c1.200 7 3 8.900 10 10.300-7 1.400-8.800 3.300-10 10.300-1.200-7-3-8.900-10-10.300 7-1.400 8.800-3.300 10-10.300z" /></svg>;
 /**
  * Aba grudada na beirada da tela. Um toque abre os atalhos. Arrastando, ela se solta e segue o dedo por qualquer canto;
  * ao soltar, volta para a beirada mais próxima, na altura em que foi deixada.
@@ -52,7 +55,7 @@ export function BotaoLateral({ livro }: { livro?: string }) {
   return <>{aberto && <div className="lateral-fora" aria-hidden="true" onClick={fecharFolha} />}
     <button ref={ref} className={`lateral${lado}${solto ? ' solta' : ''}${aberto ? ' aberta' : ''}${livro ? ' no-leitor' : ''}`} style={{ '--y': lugar.y } as never} aria-label="Atalhos" aria-expanded={aberto} aria-haspopup="menu" hidden={!!rota.folha && !aberto}
       onPointerDown={(e) => { arrastou.current = false; if (aberto || e.button) return; mao.current = { x: e.clientX, y: e.clientY, r: e.currentTarget.getBoundingClientRect(), anda: false }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={mover} onPointerUp={(e) => { mover(e); soltar(e); }} onPointerCancel={soltar}
-      onClick={() => { if (arrastou.current) { arrastou.current = false; return; } if (aberto) fecharFolha(); else abrirFolha('atalhos'); }}><span className="lateral-aba" aria-hidden="true"><i><Icone n="faisca" t={13} cheio /></i><i><Icone n="lapis" t={13} /></i><i><Icone n="livro" t={13} /></i><i><Icone n="marcador" t={13} cheio /></i></span></button>
+      onClick={() => { if (arrastou.current) { arrastou.current = false; return; } if (aberto) fecharFolha(); else abrirFolha('atalhos'); }}><span className="lateral-aba" aria-hidden="true"><LivroAsas /></span></button>
     {aberto && <div ref={painel} className={`lateral-painel${lado}${livro ? ' no-leitor' : ''}`} style={{ '--y': lugar.y } as never} role="menu" aria-label="Atalhos">{itens.map(([i, nome, fazer]) => <button key={nome} role="menuitem" onClick={fazer}><span className="menu-icone"><Icone n={i} t={20} /></span><b>{nome}</b></button>)}</div>}</>;
 }
 /** Anotação sem cerimônia: abre escrevendo e guarda sozinha nas Notas. */
