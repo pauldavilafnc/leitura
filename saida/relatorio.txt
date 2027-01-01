@@ -6,3 +6,4 @@ pm_alex expire1 0.0 0.7 Espiri. 17:50
 pm_alex expire2 1.0 1.4 Solte o ar devagar. 17:50
 pm_alex volta1 1.0 3.5 Se a mente fugiu, tudo bem. Volte para a respiração. 17:50
 pm_alex volta2 1.0 2.2 Perceba o ar entrando e saindo. 17:50
+pm_alex volta3 1.0 3.5 Os pensamentos aparecem. Deixe passar e volte. 17:51
