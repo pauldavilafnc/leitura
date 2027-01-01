@@ -10,3 +10,9 @@ pm_alex volta3 1.0 3.5 Os pensamentos aparecem. Deixe passar e volte. 17:51
 pm_alex volta4 1.0 2.5 Respire do seu jeito sem fazer força. 17:51
 pm_alex fim1 1.0 3.5 Pronto! Leve essa atenção para a primeira página. 17:51
 pm_alex fim2 1.0 2.5 Agora é com você e com a sua história. 17:52
+fonemas REF o l a v ɐ m ʊ z ʁ e s p i ɾ a ʁ ʒ u ŋ t ʊ ʃ p ʊ ɾ u m eɪ ŋ s t ɐ̃ ŋ t ɨ ɐ̃ ŋ t ɨ ʒ d ɨ ɐ b ɹ i ɾ ʊ l i v ɹ ʊ n ɐ̃ʊ̃ ŋ t eɪ ŋ ɐ p ɹ ɛ s ɐ f i k ɐ v ɐ̃ʊ̃ ŋ t a d ɨ n ʊ s e u ʁ i tʃ m ʊ i d eɪ ʃ ʊ dʒ i ɐ d ʊ l a d ʊ d ɨ f ɔ ɾ ɐ
+fonemas abre1 eɪ ŋ k o ŋ t ɹ ʊ m ɐ p o z ɨ s ɐ̃ʊ̃ k u f o ɾ t a v ʊ i d eɪ ʃ ʊ k o ʁ p ʊ d ɨ ʃ k ɐ̃ ŋ s a
+fonemas abre2 n ɐ̃ʊ̃ p ɹ i s i z ɐ ʒ v ɐ z i a ɾ ɐ m eɪ ŋ t ɨ s o ɐ k u m p ɐ̃ ɲ ɐ ʁ e ʃ p i ɾ ɐ s ɐ̃ʊ̃
+fonemas volta1 s i ɐ m eɪ ŋ t ɨ f u ʒ i w t u d ʊ b eɪ ŋ v ɔ l t ɨ p ɐ ɾ ɐ ʁ e s p i ɾ ɐ s ɐ̃ʊ̃
+fonemas volta4 e s p i ɾ ɨ d ʊ s ɨ ʒ eɪ t ʊ s eɪ ŋ f ɐ z ɨ f o ɾ s ɐ
+fonemas expire2 s ɔ t ʊ a ʁ d ɨ v ɐ ɡ a
