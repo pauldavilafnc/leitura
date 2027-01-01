@@ -5,7 +5,7 @@ def diz(*a):
     s=' '.join(map(str,a)); print(s,flush=True); log.append(s); open('saida/relatorio.txt','w').write('\n'.join(log))
 from faster_whisper import WhisperModel
 W=WhisperModel('small',device='cpu',compute_type='int8')
-n=lambda s:re.sub(r'[^a-z ]','',unicodedata.normalize('NFD',s.lower())).split()
+n=lambda s:re.sub('^exp|(?<= )exp','esp',re.sub(r'[^a-z ]','',unicodedata.normalize('NFD',s.lower()))).split()
 def ouvir(p):
     try:
         import scipy.signal as SS; a,r=sf.read(p,dtype='float32'); a=a if a.ndim==1 else a.mean(1); a=SS.resample_poly(a,16000,r).astype('float32'); g,i=W.transcribe(np.r_[np.zeros(4000,'float32'),a,np.zeros(8000,'float32')],language='pt',beam_size=5); return ' '.join(x.text.strip() for x in g)
@@ -18,21 +18,10 @@ V={
  'm1':'Voz masculina brasileira, homem de uns quarenta anos, sotaque brasileiro neutro de São Paulo. Timbre grave, macio e natural, tom baixo e acolhedor. Fala devagar, sereno, com pausas, como quem guia uma respiração tranquila. Brazilian Portuguese native speaker.',
  'm2':'Brazilian Portuguese male narrator, native Brazilian accent, deep warm gentle voice, calm, slow, soothing and close to the microphone, like a mindfulness guide. Natural human breathing, not theatrical.'}
 import subprocess
-Q=sys.argv[1]; V={Q:V[Q]}
+Q=sys.argv[1]; 
 def manda(): subprocess.run('git add -f saida; git commit -qm v; git push -qf origin HEAD:refs/heads/voz-'+Q,shell=True)
 from qwen_tts import Qwen3TTSModel
-refs={}
-try:
-    t=time.time(); D=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign',device_map='cpu',dtype=torch.bfloat16); diz('modelo desenho',round(time.time()-t))
-    for k,d in V.items():
-        melhor=None
-        for v in range(2):
-            torch.manual_seed(11+v*7); t=time.time(); w,sr=D.generate_voice_design(text=REF,language='Portuguese',instruct=d); p=f'saida/ref-{k}-{v}.wav'; sf.write(p,w[0],sr); x=ouvir(p); q=nota(REF,x); diz(k,v,'nota',round(q,2),'dur',round(len(w[0])/sr,1),'levou',round(time.time()-t),x)
-            if melhor is None or q>melhor[0]: melhor=(q,p)
-            manda()
-        refs[k]=melhor[1]; manda()
-    del D
-except Exception: diz(traceback.format_exc())
+refs={Q:f'ref-{Q}.wav'}
 import gc; gc.collect()
 try:
     B=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base',device_map='cpu',dtype=torch.bfloat16)
@@ -40,7 +29,7 @@ try:
         os.makedirs(f'saida/{k}',exist_ok=True); pr=B.create_voice_clone_prompt(ref_audio=p,ref_text=REF,x_vector_only_mode=False)
         for f,txt in F.items():
             melhor=None
-            for v in range(3):
+            for v in range(5):
                 torch.manual_seed(5+v*13); w,sr=B.generate_voice_clone(text=txt,language='Portuguese',voice_clone_prompt=pr,max_new_tokens=110); a=np.asarray(w[0]); q_='/tmp/x.wav'; sf.write(q_,a,sr); x=ouvir(q_); q=nota(txt,x); d=len(a)/sr
                 if d>12: q-=.5
                 if melhor is None or q>melhor[0]: melhor=(q,a,x,d)
@@ -55,8 +44,8 @@ try:
     nome='facebook/wav2vec2-lv-60-espeak-cv-ft'; fe=AutoFeatureExtractor.from_pretrained(nome); mo=Wav2Vec2ForCTC.from_pretrained(nome)
     from huggingface_hub import hf_hub_download
     voc={v:k for k,v in json.load(open(hf_hub_download(nome,'vocab.json'))).items()}
-    for f in ('abre1','abre2','volta1','volta4','expire2'):
-        a,r=sf.read(f'saida/{Q}/{f}.wav',dtype='float32'); a=SS.resample_poly(a,16000,r); ids=mo(**fe(a,sampling_rate=16000,return_tensors='pt')).logits.argmax(-1)[0].tolist(); o=[]; ant=None
+    for f in ('REF','abre1','abre2','volta1','volta4','expire2'):
+        a,r=sf.read(f'ref-{Q}.wav' if f=='REF' else f'saida/{Q}/{f}.wav',dtype='float32'); a=SS.resample_poly(a,16000,r); ids=mo(**fe(a,sampling_rate=16000,return_tensors='pt')).logits.argmax(-1)[0].tolist(); o=[]; ant=None
         for i in ids:
             if i!=ant and voc[i] not in ('<pad>','<s>','</s>','|'): o.append(voc[i])
             ant=i
