@@ -1,3 +1,4 @@
 modelo desenho 33
 m1 0 nota 0.97 dur 15.2 levou 99 Olá! Vamos respirar juntos por um instante, antes de abrir o livro. Não tenha pressa. Fique à vontade, no seu ritmo, e deixe o dia do lado do fora.
 m1 1 nota 1.0 dur 11.8 levou 80 Olá, vamos respirar juntos por um instante, antes de abrir o livro. Não tenha pressa. Fique à vontade no seu ritmo e deixe o dia do lado de fora.
+m1 abre1 1.0 4.6 Encontre uma posição confortável e deixe o corpo descansar. 17:32
