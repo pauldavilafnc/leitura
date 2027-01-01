@@ -5,3 +5,4 @@ m1 abre1 1.0 4.6 Encontre uma posição confortável e deixe o corpo descansar. 
 m1 abre2 1.0 5.0 Não precisa esvaziar a mente. Só acompanhe a respiração. 17:34
 m1 inspire1 1.0 1.4 Inspire! 17:35
 m1 inspire2 1.0 2.4 Inspire com calma! 17:35
+m1 expire1 0.0 1.2 Espíri! 17:37
