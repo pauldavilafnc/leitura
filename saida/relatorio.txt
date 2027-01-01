@@ -1,2 +1,3 @@
 modelo desenho 16
 f2 0 nota 1.0 dur 14.5 levou 732 Olá, vamos respirar juntos por um instante antes de abrir o livro. Não tenha pressa. Fique à vontade no seu ritmo e deixe o dia do lado de fora.
+f2 1 nota 1.0 dur 14.2 levou 936 Olá! Vamos respirar juntos por um instante antes de abrir o livro. Não tenha pressa, fique à vontade, no seu ritmo e deixe o dia do lado de fora.
