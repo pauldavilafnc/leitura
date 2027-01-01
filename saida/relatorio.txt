@@ -8,3 +8,4 @@ f1 inspire2 1.0 3.0 Inspire com calma. 17:31
 f1 expire1 0.0 2.0 Espira. 17:31
 f1 expire2 0.75 3.2 Solto o ar devagar. 17:32
 f1 volta1 0.78 5.7 Semento fugiu, tudo bem. Volte para a respiração. 17:33
+f1 volta2 1.0 3.5 Perceba o ar entrando e saindo. 17:33
