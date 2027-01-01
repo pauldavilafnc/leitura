@@ -148,7 +148,7 @@ export interface Ajustes {
   copiaCada: 0 | 1 | 7 | 30; copiaLivros: boolean; ultimaCopia: number;
   avisos: Avisos;
   leitor: PrefsLeitor;
-  foco: PrefsFoco;
+  foco: PrefsFoco; /** Já viu a explicação do Momento de foco, ao abrir o primeiro livro. */ viuFoco?: boolean;
 }
 
 export interface Perfil { nome: string; foto: Blob | null; criadoEm: number }

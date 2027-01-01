@@ -286,3 +286,11 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - Som em `servicos/somFoco.ts`: guia (voz ou sino), música e ambiente com volumes separados. A voz fala no começo, lembra de voltar a atenção a cada cinco respirações e termina a sessão.
 - Vozes: `public/sons/voz/f` e `/m`, criadas por `ferramentas/vozes/`: o Qwen3-TTS humaniza a partir de uma voz brasileira do Kokoro (os dois Apache 2.0). Descrever a voz direto no Qwen deu sotaque de Portugal; não repetir. Para trocar, gere os 12 arquivos com os mesmos nomes.
 - As escolhas ficam em `ajustes.foco`: entram no backup e na conta. Teste: `testes/foco.mjs`.
+
+## 2.29: Momento de foco, segunda versão
+- Dois tipos de respiração: contínua (padrão) e com pausas (`suave` 4-2-6-2 e `quadrado` 4-4-4-4), em `RITMOS`. A pausa nunca vem ligada de fábrica; `Por que respirar antes?` diz quem deve evitar.
+- `arEm` é reta com dobras arredondadas: flor, ponto, contagem e barra saem dela. A figura `pena` virou a linha com ponto de luz; o nome guardado continua `pena`.
+- Um toque na tela esconde ou mostra os botões, e fica como a pessoa deixou. `RodaSons` gira com o dedo e dá a volta.
+- `toque`: som da virada, sintetizado na hora em `somFoco.ts` (`virada`, uma nota por fase, e `magia` no fim). Sem corvo na sessão.
+- Voz com poucas palavras: `relaxe`, `foque`, `inspire`, `expire`, `segure1`, `segure`, `bem`. `FALAS` lista as que já têm arquivo nas duas pastas; ao pôr uma nova, acrescente ali.
+- `AntesDoLivro` aparece uma vez, ao abrir o primeiro livro (`ajustes.viuFoco`, mais `foco-visto` no aparelho). Slide novo nas boas-vindas.

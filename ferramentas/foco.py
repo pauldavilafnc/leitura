@@ -37,6 +37,21 @@ for f,per,pul,p,vol in ((4250,1.15,4,.25,.30),(4620,.86,3,.72,.22),(3900,1.62,6,
         k+=per*rng.uniform(.94,1.08)+(rng.uniform(1.5,4) if rng.random()<.07 else 0)
 guardar('noite',laco(n_*.3+baixa(gr,6500,1)*3,N,C),-30)
 
+# gotas numa gruta e pássaros ao longe, com a mesma sala de eco das músicas
+def eco(x,seg,mis):
+    n=int(seg*sr); h=rng.standard_normal((n,2))*np.exp(-np.arange(n)/sr*6.9/seg)[:,None]; h[:int(.02*sr)]=0; h=baixa(h,3600,1); h/=np.sqrt(np.sum(h**2,0)); return x*(1-mis)+np.stack([S.fftconvolve(x[:,c],h[:,c])[:len(x)] for c in (0,1)],1)*mis
+g=np.zeros((M,2)); k=.4
+while k<M/sr-1:
+    f=rng.choice([523,659,784,880,1047,1175])*rng.uniform(.98,1.02); d=int(.22*sr); t=np.arange(d)/sr; s=np.sin(2*np.pi*(f*t+f*1.1*t*t))*np.exp(-t*26)*np.minimum(1,t/.002)*rng.uniform(.25,1); p=rng.uniform(.15,.85); i=int(k*sr); g[i:i+d,0]+=s*np.sqrt(1-p); g[i:i+d,1]+=s*np.sqrt(p); k+=rng.choice([rng.uniform(.5,1.4),rng.uniform(1.6,3.4)])
+guardar('gotas',laco(eco(g,3.4,.6)+igual(faixa(rosa(M),90,400,1))*.0025,N,C),-31)
+g=np.zeros((M,2)); k=.6
+while k<M/sr-3:
+    base=rng.choice([2300,2700,3200,3700]); p=rng.uniform(.1,.9); v=rng.uniform(.25,1)*.5; tipo=rng.integers(0,3); q=k
+    for _ in range(rng.integers(2,6)):
+        d=int(rng.uniform(.07,.2)*sr); t=np.arange(d)/d; w=base*(1+rng.uniform(-.08,.08))*(1+(.22*np.sin(np.pi*t) if tipo==0 else .28*(1-t)**2 if tipo==1 else .06*np.sin(2*np.pi*t*rng.integers(3,6)))); s=v*np.sin(2*np.pi*np.cumsum(w)/sr)*np.sin(np.pi*t)**1.4; i=int(q*sr); g[i:i+d,0]+=s*np.sqrt(1-p); g[i:i+d,1]+=s*np.sqrt(p); q+=d/sr+rng.uniform(.04,.16)
+    k+=rng.uniform(1.1,4.2)
+ar=igual(faixa(rosa(M),200,1400,1))*.02*lento(M,20,.4); guardar('passaros',laco(eco(baixa(g,5200,1),2.2,.55)+ar,N,C),-30)
+
 # ---------- músicas ----------
 def sala(x,seg=4.2,mis=.5,corte=3800):
     n=int(seg*sr); h=rng.standard_normal((n,2))*np.exp(-np.arange(n)/sr*6.9/seg)[:,None]; h[:int(.018*sr)]=0; h=baixa(h,corte,1); h/=np.sqrt(np.sum(h**2,0)); m=np.stack([S.fftconvolve(x[:,c],h[:,c])[:len(x)] for c in (0,1)],1); return x*(1-mis)+m*mis
