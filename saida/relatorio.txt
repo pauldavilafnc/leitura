@@ -7,3 +7,4 @@ pf_dora expire2 1.0 2.0 Solte o ar devagar. 17:50
 pf_dora volta1 1.0 3.7 Se a mente fugiu, tudo bem. Volte para a respiração. 17:50
 pf_dora volta2 1.0 2.2 Perceba o ar entrando e saindo. 17:51
 pf_dora volta3 1.0 3.9 Os pensamentos aparecem. Deixe passar e volte. 17:51
+pf_dora volta4 1.0 2.2 Respire do seu jeito sem fazer força. 17:51
