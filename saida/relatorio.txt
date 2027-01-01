@@ -1,2 +1,3 @@
 modelo desenho 34
 f1 0 nota 1.0 dur 12.0 levou 34 Olá! Vamos respirar juntos por um instante. Antes de abrir o livro, não tenha pressa. Fique à vontade, no seu ritmo e deixe o dia do lado de fora.
+f1 1 nota 0.98 dur 12.7 levou 35 Olá, vamos respirar juntos por um instante antes de abrir o livro. Ah, não tenha pressa. Fique à vontade, no seu ritmo e deixe o dia do lado de fora.
