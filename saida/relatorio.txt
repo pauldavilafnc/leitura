@@ -3,3 +3,4 @@ pf_dora abre2 1.0 3.4 Não precisa esvaziar a mente, só acompanhe a respiraçã
 pf_dora inspire1 1.0 0.8 Inspire! 17:49
 pf_dora inspire2 1.0 1.6 Inspire com calma. 17:49
 pf_dora expire1 0.0 0.7 Espíri. 17:50
+pf_dora expire2 1.0 2.0 Solte o ar devagar. 17:50
