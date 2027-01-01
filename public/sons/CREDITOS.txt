@@ -8,6 +8,5 @@ sombria     Burt's Requiem, de Alexander Nakarada (freepd.com), encurtada
 pagina1 a 3 RPG Audio, de Kenney (kenney.nl)
 
 chuva e lareira foram sintetizadas para o Ravenhall (ferramentas/ambiente.py).
-mar, riacho, vento, noite, vitral, sinos e harpa também (ferramentas/foco.py).
+mar, riacho, vento, noite, gotas, passaros, tempestade, vitral, sinos, harpa, aurora e profundo também (ferramentas/foco.py).
 
-voz/ (Momento de foco): vozes artificiais, criadas com os modelos abertos Kokoro (vozes pf_dora e pm_alex, português do Brasil) e Qwen3-TTS, os dois com licença Apache 2.0. Não são de nenhuma pessoa real. Receita em ferramentas/vozes/.

@@ -52,6 +52,12 @@ while k<M/sr-3:
     k+=rng.uniform(1.1,4.2)
 ar=igual(faixa(rosa(M),200,1400,1))*.02*lento(M,20,.4); guardar('passaros',laco(eco(baixa(g,5200,1),2.2,.55)+ar,N,C),-30)
 
+# trovoada: chuva cheia e trovões ao longe, sem estalo de susto
+r=rosa(M); x=(igual(faixa(r,300,6500,1))+igual(faixa(r,90,350,1))*.5)*lento(M,30,.1)*.42; g=np.zeros((M,2)); k=5.
+while k<M/sr-9:
+    d=int(rng.uniform(5,8)*sr); t=np.arange(d)/sr; z=faixa(rosa(d),28,210,1); z=z/np.std(z); e=np.minimum(1,t/rng.uniform(.25,.8))*np.exp(-t*rng.uniform(.5,.9))*(1+.55*np.interp(t,np.linspace(0,t[-1],26),rng.standard_normal(26))); p=rng.uniform(.25,.75); i=int(k*sr); g[i:i+d]+=z*np.clip(e,0,2)[:,None]*np.array([np.sqrt(1-p),np.sqrt(p)])*rng.uniform(.6,1.2); k+=rng.uniform(9,17)
+guardar('tempestade',laco(x+g*.9,N,C),-23)
+
 # ---------- músicas ----------
 def sala(x,seg=4.2,mis=.5,corte=3800):
     n=int(seg*sr); h=rng.standard_normal((n,2))*np.exp(-np.arange(n)/sr*6.9/seg)[:,None]; h[:int(.018*sr)]=0; h=baixa(h,corte,1); h/=np.sqrt(np.sum(h**2,0)); m=np.stack([S.fftconvolve(x[:,c],h[:,c])[:len(x)] for c in (0,1)],1); return x*(1-mis)+m*mis
@@ -90,3 +96,13 @@ def harpa(x):
             p=.35+.06*j; s=corda(m,(.34 if j==0 else .2)*rng.uniform(.8,1.05)); por(x,np.stack([s*np.sqrt(1-p),s*np.sqrt(p)],1),t+j*(.62 if k%2==0 else .95)+rng.uniform(0,.03))
         if k%2==0: por(x,nota_pad(ac[0]-12 if ac[0]>48 else ac[0],15,.16,.4),t)
 guardar('harpa',musica(96,harpa),-24)
+
+def aurora(x): # acordes claros e abertos, em ré maior, com uma nota alta que passeia
+    for k,ac in enumerate([(38,57,62,66,69,76),(43,55,62,66,71,74),(35,54,62,66,69,73),(45,57,61,64,69,76),(38,57,62,66,69,78),(43,59,62,67,71,74),(40,55,59,62,66,71),(45,57,62,64,69,73)]):
+        for j,m in enumerate(ac): por(x,nota_pad(m,19,.45 if j==0 else .19/(1+.1*j),.5),k*12+j*.6)
+        por(x,taca([81,78,74,76,81,83,78,76][k],.05,9),k*12+5.5)
+guardar('aurora',musica(96,aurora),-24)
+def profundo(x): # quase um zumbido: graves que respiram devagar
+    for k in range(8):
+        for m,v in ((38,.5),(45,.34),(50,.26),(57,.13),((62,64,60,62,65,64,62,57)[k],.1)): por(x,nota_pad(m,20,v,.42),k*12+rng.uniform(0,2))
+guardar('profundo',musica(96,profundo),-23)

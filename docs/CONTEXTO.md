@@ -294,3 +294,9 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - `toque`: som da virada, sintetizado na hora em `somFoco.ts` (`virada`, uma nota por fase, e `magia` no fim). Sem corvo na sessão.
 - Voz com poucas palavras: `relaxe`, `foque`, `inspire`, `expire`, `segure1`, `segure`, `bem`. `FALAS` lista as que já têm arquivo nas duas pastas; ao pôr uma nova, acrescente ali.
 - `AntesDoLivro` aparece uma vez, ao abrir o primeiro livro (`ajustes.viuFoco`, mais `foco-visto` no aparelho). Slide novo nas boas-vindas.
+
+## 2.30: Momento de foco só com sons
+- As vozes saíram. `FALAS` está vazia, então `TEM_VOZ` é falso e nenhuma opção de voz aparece. Para ligar: arquivos em `public/sons/voz/f` e `/m`, nomes de `Fala`, final `.webm`, e listar em `FALAS` os que existem nas duas pastas.
+- Som da respiração (`sopro`): `SomFoco.respirar` leva ruído ou notas até o nível do fim de cada fase, com rampa do tamanho dela. Junto com `toque`, usa `volToque` e passa por um eco gerado na hora.
+- Ritmos em `RITMOS`, mais `meu` (tempos livres em `foco.meu`). O suspiro tem a fase `mais`, a segunda puxada. `ciclos` maior que zero vale no lugar dos minutos.
+- A linha é um canvas: traço chapado, sem sombra, máscara nem brilho. Paul achou a versão anterior com cara de "png falso"; não voltar a halos e degradês com borda na linha.
