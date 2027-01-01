@@ -13,3 +13,8 @@ f1 volta3 1.0 5.6 Os pensamentos aparecem. Deixe passar e volte. 17:33
 f1 volta4 1.0 3.8 Respire do seu jeito sem fazer força. 17:33
 f1 fim1 1.0 4.6 Pronto. Leve essa atenção para a primeira página. 17:34
 f1 fim2 1.0 4.3 Agora é com você e com a sua história. 17:34
+fonemas abre1 eɪ ŋ k o ŋ t ɹ ʊ m ɐ p u z i s ɐ̃ʊ̃ ŋ k o m f u ɾ t a v ɐ l i d a ʃ ʊ k o ɾ p ʊ d ʃ k ɐ ŋ s a ɾ
+fonemas abre2 n ɐ̃ʊ̃ m p ɹ ɨ s i z ɐ ʒ v ɐ z i a ɾ ɐ m e ŋ t s o ɐ k o m p ɐ ŋ ɐ ʁ ʃ p i ɾ ɐ s ɐ̃
+fonemas volta1 s e m eɪ ŋ t f u ʒ i u t u d ʊ b aɪ v ɔ l t p ə ɾ a x ʃ k i ɾ ɐ s a l
+fonemas volta4 ʁ e ʃ p i ɾ d ʊ s ɨ ʒ a t ʊ s eɪ ŋ f ɐ z ɨ ɾ f o ɾ s ɐ
+fonemas expire2 s ɔ l t uː a r d v ə ɡ a r
