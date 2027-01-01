@@ -6,6 +6,7 @@ export const CONFIG = {
   versao: '2.26.0',
   autor: 'Paul D’Ávila',
   /** Vira sozinho à meia-noite de 1º de janeiro, pelo relógio do aparelho. Nunca mostra menos que o ano de criação. */
+  anoDeCriacao: 2026,
   get ano() { return Math.max(2026, new Date().getFullYear()); },
   /** Identificador interno do banco e do backup. Não mude depois de ter dados salvos. */
   idInterno: 'app-leitura',
