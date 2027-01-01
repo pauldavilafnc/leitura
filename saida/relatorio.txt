@@ -1,2 +1,3 @@
 modelo desenho 19
 m2 0 nota 1.0 dur 15.6 levou 791 Olá! Vamos respirar juntos por um instante, antes de abrir o livro. Não tenha pressa. Fique à vontade, no seu ritmo, e deixe o dia do lado de fora.
+m2 1 nota 1.0 dur 14.9 levou 968 Olá! Vamos respirar juntos por um instante, antes de abrir o livro. Não tenha pressa. Fique à vontade, no seu ritmo, e deixe o dia do lado de fora.
