@@ -1,0 +1,21 @@
+name: Gerar vozes
+on: { push: { branches: [vozes] } }
+permissions: { contents: write }
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android; sudo apt-get update -q; sudo apt-get install -yq espeak-ng ffmpeg sox
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper soundfile
+          python -m venv --system-site-packages /tmp/k && /tmp/k/bin/pip install -q kokoro && mkdir -p saida && /tmp/k/bin/python kokoro_.py || echo kokoro falhou
+      - run: pip install -q qwen-tts && python gerar.py
+        continue-on-error: true
+      - if: always()
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com; git checkout --orphan vozes-saida; git rm -rfq --cached .; git add -f saida; git commit -qm vozes; git push -f origin vozes-saida
