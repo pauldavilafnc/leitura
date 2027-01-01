@@ -8,7 +8,7 @@ W=WhisperModel('small',device='cpu',compute_type='int8')
 n=lambda s:re.sub(r'[^a-z ]','',unicodedata.normalize('NFD',s.lower())).split()
 def ouvir(p):
     try:
-        g,i=W.transcribe(p,language='pt',beam_size=5); return ' '.join(x.text.strip() for x in g)
+        import scipy.signal as SS; a,r=sf.read(p,dtype='float32'); a=a if a.ndim==1 else a.mean(1); a=SS.resample_poly(a,16000,r).astype('float32'); g,i=W.transcribe(np.r_[np.zeros(4000,'float32'),a,np.zeros(8000,'float32')],language='pt',beam_size=5); return ' '.join(x.text.strip() for x in g)
     except Exception as e: return 'ERRO '+str(e)
 nota=lambda a,b:difflib.SequenceMatcher(None,n(a),n(b)).ratio()
 REF='Olá. Vamos respirar juntos por um instante, antes de abrir o livro. Não tenha pressa. Fique à vontade, no seu ritmo, e deixe o dia do lado de fora.'
@@ -47,3 +47,19 @@ try:
                 if q>=.99: break
             sf.write(f'saida/{k}/{f}.wav',melhor[1],sr); diz(k,f,round(melhor[0],2),round(melhor[3],1),melhor[2],time.strftime('%H:%M')); manda()
 except Exception: diz(traceback.format_exc())
+
+# sotaque: no Brasil, "mente" e "gente" terminam em tch
+try:
+    from transformers import Wav2Vec2ForCTC, AutoFeatureExtractor
+    import scipy.signal as SS, urllib.request
+    nome='facebook/wav2vec2-lv-60-espeak-cv-ft'; fe=AutoFeatureExtractor.from_pretrained(nome); mo=Wav2Vec2ForCTC.from_pretrained(nome)
+    from huggingface_hub import hf_hub_download
+    voc={v:k for k,v in json.load(open(hf_hub_download(nome,'vocab.json'))).items()}
+    for f in ('abre1','abre2','volta1','volta4','expire2'):
+        a,r=sf.read(f'saida/{Q}/{f}.wav',dtype='float32'); a=SS.resample_poly(a,16000,r); ids=mo(**fe(a,sampling_rate=16000,return_tensors='pt')).logits.argmax(-1)[0].tolist(); o=[]; ant=None
+        for i in ids:
+            if i!=ant and voc[i] not in ('<pad>','<s>','</s>','|'): o.append(voc[i])
+            ant=i
+        diz('fonemas',f,' '.join(o))
+except Exception: diz(traceback.format_exc())
+manda()

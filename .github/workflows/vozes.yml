@@ -2,16 +2,6 @@ name: Gerar vozes
 on: { push: { branches: [vozes2] } }
 permissions: { contents: write }
 jobs:
-  kokoro:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: |
-          sudo apt-get update -q; sudo apt-get install -yq espeak-ng; pip install -q torch --index-url https://download.pytorch.org/whl/cpu; pip install -q kokoro soundfile; mkdir -p saida; python kokoro_.py
-          git config user.name a; git config user.email a@b.c; git add -f saida; git commit -qm k; git push -qf origin HEAD:refs/heads/voz-kokoro
   gerar:
     strategy: { fail-fast: false, matrix: { v: [f1, f2, m1, m2] } }
     runs-on: ubuntu-latest
