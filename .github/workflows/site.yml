@@ -17,6 +17,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run teste
+      # os testes montam o site apontando para um servidor de mentira; o que vai ao ar é montado de novo
+      - run: npm run build && grep -q hqvknclwidynujeekbce dist/*.js && ! grep -q 'http://localhost:5232' dist/*.js
       # O aplicativo Android sai do mesmo código do site, com o número da publicação como código de versão.
       - name: Montar e assinar o APK
         env: { CHAVE_APK: "${{ secrets.CHAVE_APK }}" }

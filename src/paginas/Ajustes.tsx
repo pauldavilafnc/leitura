@@ -27,6 +27,8 @@ import { desligarIA, ErroIA, ligarIA, useIA } from '../servicos/ia';
 import { Lixeira } from '../componentes/Lixeira';
 import { PastaDeLivros } from '../componentes/LivrosNovos';
 import { CopiaAutomatica } from '../componentes/CopiaAutomatica';
+import { Conta, resumoConta } from '../componentes/Conta';
+import { temConta, useNuvem } from '../servicos/nuvem';
 import { TutorialBackup } from '../componentes/Tutorial';
 import { diaDe, diasEntre, hoje, diaBonito, num } from '../servicos/datas';
 import { padraoDeLivros, type Padrao } from '../servicos/recebido';
@@ -37,10 +39,10 @@ import { assinarInstalacao, atualizarSite, espacoUsado, instalado, instalar, pod
 type Area = { id: string; nome: string; icone: NomeIcone };
 const GRUPOS: { titulo: string; areas: Area[] }[] = [
   { titulo: 'Do seu jeito', areas: [{ id: 'aparencia', nome: 'Aparência', icone: 'pincel' }, { id: 'leitura', nome: 'Leitura', icone: 'livro' }, { id: 'avisos', nome: 'Notificações', icone: 'sino' }, { id: 'inicio', nome: 'Tela inicial', icone: 'painel' }, { id: 'ia', nome: 'Assistente de IA', icone: 'faisca' }] },
-  { titulo: 'Seus dados', areas: [{ id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'lixeira', nome: 'Lixeira', icone: 'lixo' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
+  { titulo: 'Seus dados', areas: [{ id: 'conta', nome: 'Conta', icone: 'nuvem' }, { id: 'dados', nome: 'Backup', icone: 'cofre' }, { id: 'lixeira', nome: 'Lixeira', icone: 'lixo' }, { id: 'seguranca', nome: 'Segurança', icone: 'escudo' }] },
   { titulo: 'Ravenhall', areas: [{ id: 'aplicativo', nome: 'Aplicativo', icone: 'celular' }, { id: 'apps', nome: 'Nossos outros apps', icone: 'apps' }, { id: 'sobre', nome: 'Sobre', icone: 'info' }] },
 ];
-const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, dados: Dados, lixeira: Lixeira, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
+const TELAS: Record<string, () => ReactNode> = { aparencia: Aparencia, leitura: Leitura, inicio: TelaInicial, ia: AjustesIA, seguranca: Seguranca, conta: Conta, dados: Dados, lixeira: Lixeira, aplicativo: Aplicativo, apps: OutrosApps, sobre: Sobre };
 export function Ajustes({ area }: { area?: string }) {
   useEffect(() => { if (area === 'avisos') trocar('/lembretes'); }, [area]); if (area === 'avisos') return null; // os avisos moram na tela do sino
   const a = GRUPOS.flatMap((g) => g.areas).find((x) => x.id === area); if (!a) return <Indice />;
@@ -49,13 +51,13 @@ export function Ajustes({ area }: { area?: string }) {
 }
 function Indice() {
   const { perfil, ajustes, livros, seguranca, lixeira } = useEstado(), lidas = livros.reduce((n, l) => n + l.paginaAtual, 0), ultimo = Math.max(ajustes.ultimoBackup, ajustes.ultimaCopia ?? 0), dias = ultimo ? diasEntre(diaDe(new Date(ultimo)), hoje()) : -1, [foto, setFoto] = useState<Blob | null>(null), [nome, setNome] = useState(perfil?.nome ?? ''), arq = useRef<HTMLInputElement>(null);
-  const atrasado = livros.length > 0 && (dias < 0 || dias > 14), ia = useIA(), valores: Record<string, string> = { ia: ia === undefined ? '' : ia ? 'Ligado' : 'Desligado',
+  const atrasado = livros.length > 0 && !temConta() && (dias < 0 || dias > 14), ia = useIA(), nuvem = useNuvem(), valores: Record<string, string> = { conta: resumoConta(nuvem), ia: ia === undefined ? '' : ia ? 'Ligado' : 'Desligado',
     aparencia: { sistema: 'Automática', claro: 'Clara', escuro: 'Escura' }[ajustes.tema], leitura: `${ajustes.metaDiaria} páginas por dia`, dados: dias < 0 ? 'Nunca feito' : dias === 0 ? 'Feito hoje' : dias === 1 ? 'Feito ontem' : `Há ${dias} dias`,
     lixeira: !lixeira.length ? 'Vazia' : lixeira.length === 1 ? '1 item' : `${lixeira.length} itens`, seguranca: seguranca?.pin ? 'PIN ligado' : seguranca ? 'Senha ligada' : 'Sem PIN', aplicativo: `Versão ${versaoAtual}`,
   };
   return (
     <main className="pagina ajustes"><Topo titulo="Ajustes"><BotaoTema /></Topo>
-      {!ajustes.viuBackup && <TutorialBackup />}
+      {!ajustes.viuBackup && !temConta() && <TutorialBackup />}
       <button className="cartao perfil" aria-label="Editar perfil" onClick={() => abrirFolha('perfil')}><Avatar tam={60} /><span><b>{perfil?.nome}</b><small>{livros.length ? `${num(livros.length)} ${livros.length === 1 ? 'livro' : 'livros'}, ${num(lidas)} páginas lidas` : 'Estante vazia por enquanto'}</small></span><Icone n="lapis" t={20} /></button>
       {GRUPOS.map((g) => <section key={g.titulo} className="menu-grupo" aria-label={g.titulo}><h2>{g.titulo}</h2><div className="cartao">{g.areas.map((x) => { const v = valores[x.id]; return <button key={x.id} className="menu-item" data-area={x.id} aria-label={x.nome} onClick={() => ir(x.id === 'avisos' ? '/lembretes' : `/ajustes/${x.id}`)}><span className="menu-icone"><Icone n={x.icone} t={21} /></span><b>{x.nome}</b>{v && <small className={x.id === 'dados' && atrasado ? 'alerta' : ''}>{v}</small>}<Icone n="seta" t={17} /></button>; })}</div></section>)}
       <JanelaDoCorvo />
@@ -127,8 +129,8 @@ function Dados() {
     <Quadro><Linha icone="livros" nome="Limpar biblioteca" perigo fazer={() => abrirFolha('limpar')} /><Linha icone="lixo" nome="Excluir todos os dados" perigo fazer={() => { setFrase(''); abrirFolha('apagar'); }} /></Quadro>
     <Folha nome="senha-backup" titulo="Senha do backup"><SenhaBackup indo={indo} pronto={(x) => void exportar(completo_, x)} /></Folha>
     <Folha nome="restaurar" titulo="Restaurar backup"><Restaurar pronto={fecharFolha} /></Folha>
-    <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length === 1 ? "O livro vai" : `Os ${livros.length} livros vão`} para a lixeira, com arquivos, marcas e histórico. Depois de 30 dias, some tudo de vez. Perfil, notas e ajustes ficam.`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { const x = await limparBiblioteca(); fecharFolha(); avisar('Livros na lixeira', 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => tirarDoLixo(x)) }); })} />
-    <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, notas, lembretes, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta.</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha></>;
+    <Confirmar nome="limpar" titulo="Limpar a biblioteca?" texto={`${livros.length === 1 ? "O livro vai" : `Os ${livros.length} livros vão`} para a lixeira, com arquivos, marcas e histórico. Depois de 30 dias, some tudo de vez. Perfil, notas e ajustes ficam.${temConta() ? ' Vale para todos os aparelhos da sua conta.' : ''}`} botao="Limpar biblioteca" fazer={() => void tentar(async () => { const x = await limparBiblioteca(); fecharFolha(); avisar('Livros na lixeira', 'ok', { nome: 'Desfazer', fazer: () => void tentar(() => tirarDoLixo(x)) }); })} />
+    <Folha nome="apagar" titulo="Excluir todos os dados?"><div className="pilha"><p className="folha-texto">Livros, notas, lembretes, histórico, perfil, senha e ajustes serão apagados deste aparelho, sem volta.{temConta() && ' Você também sai da conta; o que está guardado nela continua lá.'}</p><label className="campo"><span>Digite APAGAR para confirmar</span><input value={frase} autoCapitalize="characters" autoComplete="off" onChange={(e) => setFrase(e.currentTarget.value)} /></label><div className="lado-a-lado"><button className="botao vidro" onClick={fecharFolha}>Cancelar</button><button className="botao perigo" disabled={frase.trim().toUpperCase() !== 'APAGAR'} onClick={() => void tentar(async () => { await apagarTudo(); trocar('/'); })}>Excluir tudo</button></div></div></Folha></>;
 }
 /** Quem já tem senha usa a mesma; quem não tem cria uma só para o arquivo. */
 function SenhaBackup({ indo, pronto }: { indo: boolean; pronto: (s: string) => void }) {
@@ -172,7 +174,7 @@ function Sobre() {
   return <><section className="cartao sobre"><img src="./icone-192.png" alt="" width={104} height={104} /><Letreiro /><p>{CONFIG.slogan}</p><small>Versão {versaoAtual}</small></section>
     <Quadro><dl className="linha-bloco"><div><dt>Criado por</dt><dd>{CONFIG.autor}</dd></div><div><dt>Desenvolvimento</dt><dd>Com auxílio de inteligência artificial</dd></div></dl></Quadro>
     <Quadro titulo="Avisos importantes"><div className="avisos-sobre">
-      <Mais titulo="Seus dados"><p className="corrido">Livros, notas, fotos e progresso ficam só neste aparelho. Não há conta nem servidor, e ninguém mais tem acesso. Por isso, se o aplicativo for apagado ou o celular for perdido, só um backup traz tudo de volta.</p></Mais>
+      <Mais titulo="Seus dados"><p className="corrido">Sem conta, livros, notas, fotos e progresso ficam só neste aparelho, e só um backup traz tudo de volta se ele for perdido. Com a conta ligada, uma cópia fica no servidor do Ravenhall (Supabase), protegida pela sua senha, para aparecer nos seus outros aparelhos. O PIN e a chave da IA nunca saem daqui.</p></Mais>
       <Mais titulo="Livros e direitos autorais"><p className="corrido">O Ravenhall não vende nem fornece livros. Importe apenas arquivos que você tem o direito de usar. Capas, títulos e marcas pertencem aos seus autores e editoras.</p></Mais>
       <Mais titulo="Internet"><p className="corrido">Só o Explorar, os links das notas, o assistente de IA, o dicionário, a tradução, a busca por atualização e o download das músicas no site usam a internet. Para mostrar o nome e a logo de um link, o aplicativo consulta aquele site. O dicionário envia ao Wikcionário só a palavra que você consultou. O Explorar envia o que você pesquisou à Open Library e à BrasilAPI. As informações dos livros vêm dessas bases e podem ter erros.</p></Mais>
       <Mais titulo="Segurança"><p className="corrido">O PIN tranca a tela, mas não criptografa os dados do aparelho. O backup só fica protegido se você ligar “Proteger com senha”; as cópias automáticas ficam sem senha. Uma senha esquecida não pode ser recuperada por ninguém.</p></Mais>

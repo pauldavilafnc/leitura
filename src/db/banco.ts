@@ -47,12 +47,26 @@ function abrir(): Promise<IDBDatabase> {
 
 const pedido = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, falha) => { r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); });
 
-/** Executa tudo em uma única transação: ou grava tudo, ou não grava nada. */
-export async function transacao(lojas: readonly Loja[], escrever: (loja: (l: Loja) => IDBObjectStore) => void, fechar = false): Promise<void> {
+/** Avisa a conta de que algo mudou no aparelho. Fica vazio até ela se apresentar. */
+let aoGravar: (lojas: readonly Loja[]) => void = () => undefined;
+export const ouvirGravacoes = (f: typeof aoGravar) => { aoGravar = f; };
+/** Tudo o que existe agora, em uma leitura só: nada muda no meio. */
+export async function retrato(lojas: readonly Loja[], chaves: readonly string[], soIds: readonly Loja[]): Promise<{ listas: Record<string, { id: string }[]>; chaves: Record<string, unknown>; ids: Record<string, Set<string>> }> {
+  const db = await abrir();
+  return new Promise((ok, falha) => {
+    const tx = db.transaction([...new Set([...lojas, ...soIds, 'chaves' as const])]), o = { listas: {} as Record<string, { id: string }[]>, chaves: {} as Record<string, unknown>, ids: {} as Record<string, Set<string>> };
+    for (const l of lojas) tx.objectStore(l).getAll().onsuccess = (e) => { o.listas[l] = (e.target as IDBRequest<{ id: string }[]>).result; };
+    for (const k of chaves) tx.objectStore('chaves').get(k).onsuccess = (e) => { o.chaves[k] = (e.target as IDBRequest).result as unknown; };
+    for (const l of soIds) tx.objectStore(l).getAllKeys().onsuccess = (e) => { o.ids[l] = new Set((e.target as IDBRequest<IDBValidKey[]>).result.map(String)); };
+    tx.oncomplete = () => ok(o); tx.onerror = tx.onabort = () => falha(tx.error);
+  });
+}
+/** Executa tudo em uma única transação: ou grava tudo, ou não grava nada. `calada` não avisa a conta. */
+export async function transacao(lojas: readonly Loja[], escrever: (loja: (l: Loja) => IDBObjectStore) => void, fechar = false, calada = false): Promise<void> {
   const db = await abrir();
   return new Promise((ok, falha) => {
     const tx = db.transaction([...lojas], 'readwrite');
-    tx.oncomplete = () => ok();
+    tx.oncomplete = () => { ok(); if (!calada) aoGravar(lojas); };
     tx.onerror = () => falha(tx.error);
     tx.onabort = () => falha(tx.error ?? new Error('Gravação cancelada.'));
     try { escrever((l) => tx.objectStore(l)); if (fechar) tx.commit?.(); } catch (e) { tx.abort(); falha(e); }

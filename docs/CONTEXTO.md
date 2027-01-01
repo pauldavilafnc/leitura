@@ -266,3 +266,15 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - **Nota rápida (`FolhaRapida`):** nota comum, sem título, gravada sozinha; no leitor já leva livro e página. Vazia não fica.
 - **Android:** `semGesto` tira o gesto de voltar só do retângulo da aba.
 - **Símbolo da aba (2.26.1):** um livro aberto cujas páginas são as asas do corvo, com uma estrela nascendo delas (`LivroAsas`). O dono não quis os quatro iconezinhos nem o botão estreito: é um ícone só, em 58 × 62 px. Tudo que flutua sobre o leitor precisa declarar a própria `color`, porque `.leitor` usa a cor da página do livro.
+
+## 2.27: conta na nuvem
+- Opcional. Sem entrar, nada sai do aparelho e nada mudou. Servidor: Supabase grátis, receita em `servidor/supabase.sql` (pode rodar de novo). Aceita uma conta só; quem cria o login é o dono, no painel. Endereço e chave pública em `CONFIG.nuvem`; chave secreta nunca entra aqui.
+- `src/servicos/nuvem.ts`: `chaves/nuvem` (sombra) guarda a impressão de cada item no último acerto. Diferente da sombra = mudou aqui e sobe. O que tem `versao` maior no servidor desce. Nenhuma tela precisa avisar; `transacao` avisa por `ouvirGravacoes`. Tipo novo de dado: acrescente em `colher` e em `receber` (loja).
+- Por item, vale a mudança mais nova, mesmo que chegue depois. Sem internet, a hora da mudança fica anotada. Ajustes são um item por campo.
+- Entrar em aparelho com dados junta, nunca apaga. Perfil e ajustes passam a ser os da conta. Sair deixa tudo no aparelho.
+- Nunca sobem: PIN e senha local (`seguranca`), chave do Gemini (`ia`), ajustes só daqui (`SO_AQUI`) e o "já avisou hoje" dos lembretes. A senha da conta não é guardada.
+- Capas, fotos e livros vão para o balde `ravenhall`, com nome igual ao SHA-256. Capas e fotos descem sozinhas; livro desce ao abrir ou em "Baixar todos". Limites: 50 MB por arquivo, 1 GB no total (paramos em 950 MB).
+- Lixeira é a mesma nos aparelhos; o arquivo só sai da conta um dia depois de ficar sem dono.
+- Ordem de envio: lixeira, depois o resto, apagados por último, e só então os arquivos. Mudar essa ordem deixa o outro aparelho ver livro sem dono.
+- `.github/workflows/cutucao.yml` chama `cutucar()` todo dia para o projeto não hibernar.
+- Teste: `testes/nuvem.mjs`, com servidor de mentira (`nuvem-falsa.mjs`) de mesmas regras. Ele monta o site apontado para o servidor de mentira e refaz no fim.

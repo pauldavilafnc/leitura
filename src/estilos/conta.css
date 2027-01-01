@@ -1,0 +1,8 @@
+/* Conta */
+.grupo .cartao.conta { display: grid; gap: 15px; padding-block: 18px 16px; }
+.conta-topo { display: flex; align-items: center; gap: 13px; } .conta-topo > span:last-child { display: grid; gap: 2px; min-width: 0; } .conta-topo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-selo { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; background: rgb(var(--tinta-t) / .07); color: var(--cor-texto, inherit); }
+.conta-selo.andando svg { animation: conta-respira 1.5s ease-in-out infinite alternate; } .conta-selo.semrede svg, .conta-selo.erro svg { opacity: .5; }
+@keyframes conta-respira { from { transform: translateY(1.5px); opacity: .6; } to { transform: translateY(-1.5px); } }
+.conta-uso { display: grid; gap: 7px; } .conta-uso i { display: block; height: 7px; border-radius: 9px; background: rgb(var(--tinta-t) / .1); overflow: hidden; } .conta-uso u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--cor), var(--cor2)); }
+.abertura-volta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }

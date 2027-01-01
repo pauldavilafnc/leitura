@@ -33,7 +33,7 @@ const INICIO: Passo[] = [
 export const TutorialInicio = () => <Passeio nome="Tutorial" passos={INICIO} fim={() => void ajustar({ novato: false })} />;
 
 const BACKUP: Passo[] = [
-  { icone: 'celular', titulo: 'Tudo fica só neste celular', texto: 'Seus livros, notas e progresso não vão para nenhum servidor. É mais privado, mas ninguém consegue recuperar por você.' },
+  { icone: 'celular', titulo: 'Tudo fica só neste celular', texto: 'Sem uma conta, seus livros, notas e progresso não saem daqui. É mais privado, mas ninguém consegue recuperar por você.' },
   { icone: 'cofre', titulo: 'O backup é a sua cópia', texto: 'Se o celular quebrar, for trocado ou o aplicativo for apagado, só o backup traz seus livros de volta.', alvo: '[data-area=dados]' },
   { icone: 'escudo', titulo: 'Guarde fora do celular', texto: 'Salve o arquivo no Google Drive ou envie para você mesmo, de vez em quando. Dá para proteger com senha.', acao: { nome: 'Ir para o backup', fazer: () => ir('/ajustes/dados') } },
 ];

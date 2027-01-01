@@ -1,7 +1,8 @@
 import { Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { iniciar } from './estado/loja';
+import { iniciar, pegar } from './estado/loja';
+import { ligarNuvem } from './servicos/nuvem';
 import { android } from './servicos/nativo';
 import { repintarDepoisDeMudar } from './temas/repintar';
 import { aquecerCapas } from './servicos/capasWeb';
@@ -17,4 +18,4 @@ class Rede extends Component<{ children: ReactNode }, { erro: boolean }> {
 createRoot(document.getElementById('raiz')!).render(<Rede><App /></Rede>);
 if (android) repintarDepoisDeMudar(document.getElementById('raiz')!);
 ligarGestos();
-void aquecerCapas(); void iniciar();
+void aquecerCapas(); void iniciar().then(() => { if (pegar().fase === 'pronto') void ligarNuvem(); });

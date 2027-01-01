@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { arquivoVelho, emDiaOu, temConta, trazerLivro } from '../servicos/nuvem';
 import { ajustar, avisar, excluirMarca, novoId, pegar, registrarProgresso, salvarArquivo, salvarLeitura, salvarMarca, tentar, useEstado } from '../estado/loja';
 import { abrirFolha, fecharFolha, rotaAtual, trocar, useRota, voltar } from '../nav/rota';
 import { ler } from '../db/banco';
@@ -45,8 +46,9 @@ export function Leitor({ id }: { id: string }) {
     let vivo = true, meu: LivroAberto | null = null; setAb(null); setErro(''); setFalta(false);
     void (async () => {
       try {
-        const [a, leitura] = await Promise.all([ler<ArquivoLivro>('arquivos', id), ler<Leitura>('leituras', id)]);
-        if (!a) { if (vivo) setFalta(true); return; }
+        await emDiaOu(2500); let a = await ler<ArquivoLivro>('arquivos', id); const ficha = pegar().livros.find((x) => x.id === id);
+        if (ficha && temConta() && (!a || await arquivoVelho(ficha))) try { if (vivo) setAnda('Baixando o livro da sua conta…'); if (await trazerLivro(id, (n) => { if (vivo) { setNivel(.1 + n * .5); setAnda(`Baixando o livro, ${Math.round(n * 100)}%`); } })) a = await ler<ArquivoLivro>('arquivos', id); } catch (e) { if (!a) throw e; } // sem internet, vale o arquivo que já estava aqui
+        if (vivo) setAnda(''); if (!a) { if (vivo) setFalta(true); return; } const leitura = await ler<Leitura>('leituras', id);
         let { indice } = a; if (vivo) setNivel(.6);
         if (!indice) { ({ indice } = await preparar(a.blob, a.nome, a.formato, (x, y) => { if (vivo) { setNivel(.6 + (x / y) * .3); setAnda(`Preparando o livro, ${Math.round((x / y) * 100)}%`); } })); const at = pegar().livros.find((x) => x.id === id); if (at) await salvarArquivo(at, { ...a, indice }); }
         if (vivo) setNivel(.95); meu = await abrirLivro(a.blob, a.formato, indice); if (vivo) setAb({ livro: meu, leitura }); else meu.fechar();

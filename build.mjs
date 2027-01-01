@@ -18,7 +18,7 @@ const r = await esbuild.build({
   entryPoints: { app: 'src/main.tsx' }, bundle: true, splitting: true, chunkNames: 'parte-[hash]', minify: true, format: 'esm', target: ['chrome107', 'firefox110', 'safari16'], jsx: 'automatic',
   outdir: saida, entryNames: '[name]-[hash]', assetNames: '[name]', metafile: true, legalComments: 'none',
   loader: { '.webp': 'file', '.woff2': 'file', '.woff': 'file' },
-  define: { 'process.env.NODE_ENV': '"production"', __PREVIA__: 'false' },
+  define: { 'process.env.NODE_ENV': '"production"', __PREVIA__: 'false', __NUVEM__: process.env.NUVEM_TESTE || 'null' /* os testes apontam para um servidor de mentira */ },
   nodePaths: process.env.NODE_PATH?.split(':') ?? [],
 });
 /**

@@ -1,0 +1,25 @@
+# O projeto grátis do Supabase hiberna depois de uma semana parado. Este cutucão mexe no banco uma vez por dia. Não lê dado nenhum.
+name: Cutucão diário
+on:
+  schedule: [{ cron: '23 10 * * *' }]
+  workflow_dispatch:
+permissions: { contents: read, actions: write }
+jobs:
+  cutucar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cutucar o servidor
+        run: |
+          U=$(sed -n "s/.*nuvem: { url: '\([^']*\)', chave: '\([^']*\)'.*/\1/p" src/config.ts); C=$(sed -n "s/.*nuvem: { url: '\([^']*\)', chave: '\([^']*\)'.*/\2/p" src/config.ts)
+          for i in 1 2 3 4 5; do
+            R=$(curl -sS --max-time 40 -X POST "$U/rest/v1/rpc/cutucar" -H "apikey: $C" -H 'content-type: application/json' -d '{}' || true); echo "Resposta: $R"
+            [ "$R" = '"acordado"' ] && exit 0; sleep $((i * 20))
+          done
+          echo "::error::O servidor da conta não respondeu. Se ele hibernou, abra supabase.com/dashboard, entre no projeto e toque em Resume."; exit 1
+      # O GitHub desliga agendamentos de repositório sem novidade por 60 dias. Religar conta como novidade.
+      - name: Manter o agendamento ligado
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/cutucao.yml/enable"

@@ -316,6 +316,36 @@ async function vencerLixeira() {
   } catch (e) { console.error(e); }
 }
 
+/* ---------- conta ---------- */
+/** Uma coisa que veio da conta. `dados` nulo quer dizer que foi apagada em outro aparelho. */
+export interface Vindo { tipo: string; id: string; dados: unknown }
+const EM_LISTA = ['livros', 'sessoes', 'marcas', 'notas', 'lembretes'] as const;
+/**
+ * Põe no aparelho o que veio da conta. A tela muda no mesmo instante em que a gravação é pedida, para nada que a pessoa faça em seguida partir de dados velhos.
+ * `sombra` é a anotação da conta: entra junto, ou nada entra. `antes` confere, na hora, se ainda vale gravar.
+ */
+export const receber = (itens: Vindo[], sombra: unknown, antes: () => Promise<boolean>) => naVez(async (): Promise<boolean> => {
+  if (!(await antes())) return false;
+  const p: Partial<Estado> = {}, de = (t: string) => itens.filter((x) => x.tipo === t), porIdDe = (t: string) => new Map(de(t).map((x) => [x.id, x.dados]));
+  const lista = <T,>(l: T[], m: Map<string, unknown>, id: (x: T) => string): T[] => { const resto = new Map(m); return [...l.flatMap((x) => { const k = id(x); if (!resto.has(k)) return [x]; const d = resto.get(k) as T | null; resto.delete(k); return d ? [d] : []; }), ...([...resto.values()].filter(Boolean) as T[])]; };
+  const lembra = porIdDe('lembretes'); for (const [id, d] of lembra) if (d) lembra.set(id, { ...(d as Lembrete), avisadoEm: estado.lembretes.find((x) => x.id === id)?.avisadoEm ?? null }); // cada aparelho sabe se já avisou
+  for (const t of EM_LISTA) { const m = t === 'lembretes' ? lembra : porIdDe(t); if (m.size) (p as Record<string, unknown>)[t] = lista(estado[t] as { id: string }[], m, (x) => x.id); }
+  const d = porIdDe('desafios'); if (d.size) p.desafios = lista(estado.desafios, d, (x) => x.id);
+  const x = porIdDe('lixeira'); if (x.size) p.lixeira = lista(estado.lixeira, x, (y) => y.chave).sort((a, b) => b.quando - a.quando);
+  const c = porIdDe('conquistas'); if (c.size) p.conquistas = { ...estado.conquistas, ...(Object.fromEntries([...c].filter(([, v]) => v)) as Guardadas) };
+  const j = porIdDe('jornada').get('1'); if (j) p.jornada = j as Jornada;
+  const pf = porIdDe('perfil').get('1'); if (pf) p.perfil = pf as Perfil;
+  const a = porIdDe('ajustes'); if (a.size) { const novo = { ...estado.ajustes, ...Object.fromEntries([...a].filter(([, v]) => v !== null && v !== undefined)) } as Ajustes; novo.leitor = arrumarPrefs(novo.leitor); if (!CORES.some((y) => y.id === novo.cor)) novo.cor = estado.ajustes.cor; p.ajustes = novo; aplicarTema(novo); }
+  const gravar = transacao(['livros', 'sessoes', 'marcas', 'notas', 'lembretes', 'leituras', 'chaves'], (loja) => {
+    for (const t of [...EM_LISTA, 'leituras'] as const) for (const [id, v] of t === 'lembretes' ? lembra : porIdDe(t)) if (v) loja(t).put(v); else loja(t).delete(id);
+    for (const [id, v] of porIdDe('pesos')) if (v) loja('chaves').put(v, peso(id)); else loja('chaves').delete(peso(id));
+    for (const k of ['desafios', 'lixeira', 'conquistas', 'jornada', 'perfil', 'ajustes'] as const) if (p[k]) loja('chaves').put(p[k], k);
+    loja('chaves').put(sombra, 'nuvem');
+  }, false, true);
+  if (Object.keys(p).length) mudar(p); await gravar; return true;
+});
+export const pesoDoLixo = peso;
+
 export async function apagarTudo() {
   android?.esquecerCopias?.(); android?.largarPastaLivros?.();
   await transacao(LOJAS, (loja) => LOJAS.forEach((n) => loja(n).clear()));
