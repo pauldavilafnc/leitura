@@ -7,7 +7,7 @@ import { Icone, type NomeIcone } from '../componentes/Icone';
 import { Livro3D } from '../componentes/Livro3D';
 import { Chave, Contador, Folha, Segmentos } from '../componentes/Pecas';
 import { Linha, moverLinha, moverRosacea, Poeira, Rosacea, Traco } from '../componentes/Respiro';
-import { arEm, arrumarFoco, ciclosDe, falaDe, GUIAS, instante, MAX_CICLOS, MUSICAS_FOCO, ritmoDe, RITMOS, SONS_FOCO, SOPROS, TEM_VOZ, temposDe, TOQUES, voltaDe, type Guia, type Instante, type MusicaFoco, type PrefsFoco, type RitmoFoco, type SomFoco as Som, type Sopro, type Tempos, type Toque } from '../tipos/foco';
+import { arEm, arrumarFoco, ciclosDe, falasDe, GUIAS, instante, MAX_CICLOS, MUSICAS_FOCO, ritmoDe, RITMOS, SONS_FOCO, SOPROS, temposDe, TOQUES, voltaDe, type Guia, type Instante, type MusicaFoco, type PrefsFoco, type RitmoFoco, type SomFoco as Som, type Sopro, type Tempos, type Toque } from '../tipos/foco';
 import { SomFoco } from '../servicos/somFoco';
 import { ultimoLido } from '../servicos/calculos';
 import { iniciar as cronometrar, relogio } from '../servicos/cronometro';
@@ -17,7 +17,7 @@ import { manterAcesa } from '../servicos/tela';
 
 const FIG_SOM: Record<Som, NomeIcone> = { nenhum: 'mudo', chuva: 'chuva', tempestade: 'raio', mar: 'mar', riacho: 'riacho', passaros: 'passaro', vento: 'vento', noite: 'lua', gotas: 'gota', lareira: 'chama' };
 const FIG_MUSICA: Record<MusicaFoco, NomeIcone> = { nenhuma: 'mudo', vitral: 'vitral', aurora: 'sol', profundo: 'profundo', sinos: 'sino', harpa: 'harpa', relaxante: 'musica', piano: 'piano' };
-const FIG_GUIA: Record<Guia, NomeIcone> = { mulher: 'voz', homem: 'voz', nenhuma: 'mudo' }, FIG_TOQUE: Record<Toque, NomeIcone> = { nenhum: 'mudo', tigela: 'tigela', arpejo: 'harpa', cristal: 'faisca', sino: 'sino', triangulo: 'triangulo', caixinha: 'musica', gota: 'gota' }, FIG_SOPRO: Record<Sopro, NomeIcone> = { nenhum: 'mudo', onda: 'mar', brisa: 'vento', coral: 'castelo', tigela: 'tigela' };
+const FIG_GUIA: Record<Guia, NomeIcone> = { mulher: 'voz', mulher2: 'voz', homem: 'voz', nenhuma: 'mudo' }, FIG_TOQUE: Record<Toque, NomeIcone> = { nenhum: 'mudo', tigela: 'tigela', arpejo: 'harpa', cristal: 'faisca', sino: 'sino', triangulo: 'triangulo', caixinha: 'musica', gota: 'gota' }, FIG_SOPRO: Record<Sopro, NomeIcone> = { nenhum: 'mudo', onda: 'mar', brisa: 'vento', coral: 'castelo', tigela: 'tigela' };
 const mudarFoco = (p: Partial<PrefsFoco>) => void ajustar({ foco: { ...arrumarFoco(pegar().ajustes.foco), ...p } });
 const suave = () => document.documentElement.dataset.movimento === 'nao';
 
@@ -36,7 +36,7 @@ export function Foco() {
   return <main className={`foco${agora ? ' respirando' : ''}`}><Poeira />
     {!agora ? <Preparo p={p} livro={livro?.titulo} comecar={() => { chegou.current = true; som.current ??= new SomFoco(falhou); trocar(`/foco/agora${q}`); }} ler={ler} />
       : acabou ? <Depois livro={livro} ler={ler} mais={() => { som.current?.fechar(); som.current = null; setAcabou(false); }} mascote={ajustes.mascote} />
-        : chegou.current && <Sessao p={p} som={som} sair={() => trocar(`/foco${q}`)} fim={() => setAcabou(true)} />}
+        : chegou.current && <Sessao p={p} livro={!!livro} som={som} sair={() => trocar(`/foco${q}`)} fim={() => setAcabou(true)} />}
     <Folha nome="som-foco" titulo="Sons"><Painel p={p} ouvir={(f) => setTimeout(() => som.current && f(som.current), 200)} respirando={agora} /></Folha>
     <Folha nome="meu-ritmo" titulo="Do seu jeito"><MeuRitmo p={p} /></Folha>
     <Folha nome="por-que" titulo="Por que respirar antes?"><div className="pilha foco-porque"><p>Ler pede atenção, e a atenção não muda de assunto na hora. Um instante acompanhando a própria respiração é um jeito simples de treinar isto: perceber que a mente fugiu e trazê-la de volta. É o mesmo gesto que a leitura pede.</p>
@@ -64,7 +64,7 @@ function Preparo({ p, livro, comecar, ler }: { p: PrefsFoco; livro?: string; com
   // as duas amostras respiram de verdade, no ritmo escolhido
   useEffect(() => { const fs = [moverRosacea(a.current!), moverLinha(b.current!, r)]; let q = 0; const t0 = performance.now(); if (suave()) { fs.forEach((f) => f.por(arEm(r.entra, r), r.entra)); return; } const passo = () => { const t = (performance.now() - t0) / 1000; if (!document.hidden) fs.forEach((f) => f.por(arEm(t, r), t)); q = requestAnimationFrame(passo); }; passo(); return () => cancelAnimationFrame(q); }, [chave]);
   useEffect(() => { const e = fila.current!, x = e.querySelector<HTMLElement>('[aria-checked=true]'); if (x) e.scrollTo({ left: x.offsetLeft - (e.clientWidth - x.offsetWidth) / 2, behavior: 'auto' }); }, []);
-  const nome = <T extends string>(l: { id: T; nome: string }[], v: T) => (v === 'nenhum' || v === 'nenhuma' ? [] : [l.find((x) => x.id === v)!.nome]), resumo = [...nome(SOPROS, p.sopro), ...nome(MUSICAS_FOCO, p.musica), ...nome(SONS_FOCO, p.som)].join(', ');
+  const nome = <T extends string>(l: { id: T; nome: string }[], v: T) => (v === 'nenhum' || v === 'nenhuma' ? [] : [l.find((x) => x.id === v)!.nome]), resumo = [...(p.guia === 'nenhuma' ? [] : ['Voz']), ...nome(SOPROS, p.sopro), ...nome(MUSICAS_FOCO, p.musica), ...nome(SONS_FOCO, p.som)].join(', ');
   return <div className="foco-preparo"><header><button className="redondo" aria-label="Voltar" onClick={() => voltar('/')}><Icone n="voltar" /></button><h1>Momento de foco</h1><button className="redondo" aria-label="Por que respirar antes?" onClick={() => abrirFolha('por-que')}><Icone n="info" /></button></header>
     <div className="foco-estilos" role="radiogroup" aria-label="Estilo">
       <button role="radio" aria-checked={p.estilo === 'vitral'} onClick={() => mudarFoco({ estilo: 'vitral' })}><span className="foco-mini"><Rosacea ref={a} /></span><b>Vitral</b></button>
@@ -84,12 +84,12 @@ function MeuRitmo({ p }: { p: PrefsFoco }) {
 function Painel({ p, ouvir }: { p: PrefsFoco; ouvir: (f: (s: SomFoco) => void) => void; respirando: boolean }) {
   const efeitos = p.sopro !== 'nenhum' || p.toque !== 'nenhum';
   return <div className="pilha foco-painel">
+    <Escolha titulo="Voz · elevenlabs.io" nomeVolume="Volume da voz" itens={GUIAS} figuras={FIG_GUIA} valor={p.guia} mudar={(guia) => { mudarFoco({ guia }); ouvir((s) => void s.amostra(rotaAtual().partes[1] === 'agora' ? 'inspire' : 'relaxe')); }} volume={p.guia === 'nenhuma' ? null : p.volGuia} porVolume={(volGuia) => mudarFoco({ volGuia })} />
+    {p.guia !== 'nenhuma' && <Chave nome="Voz só no começo" ajuda="Ensina o ritmo em três respirações e depois silencia" valor={p.soInicio} mudar={(soInicio) => mudarFoco({ soInicio })} />}
     <Escolha titulo="Som da respiração" ajuda="Sobe quando você puxa o ar e desce quando solta" itens={SOPROS} figuras={FIG_SOPRO} valor={p.sopro} mudar={(sopro) => { mudarFoco({ sopro }); if (rotaAtual().partes[1] !== 'agora') ouvir((s) => (sopro === 'nenhum' ? s.esvaziar(.4) : s.provar(sopro))); }} />
     <Escolha titulo="Toque na virada" itens={TOQUES} figuras={FIG_TOQUE} valor={p.toque} mudar={(toque) => { mudarFoco({ toque }); ouvir((s) => s.virada('topo', toque)); }} volume={efeitos ? p.volToque : null} nomeVolume="Volume da respiração e dos toques" porVolume={(volToque) => mudarFoco({ volToque })} />
     <Escolha titulo="Música" itens={MUSICAS_FOCO} figuras={FIG_MUSICA} valor={p.musica} mudar={(musica) => mudarFoco({ musica })} volume={p.musica === 'nenhuma' ? null : p.volMusica} porVolume={(volMusica) => mudarFoco({ volMusica })} />
     <Escolha titulo="Ambiente" itens={SONS_FOCO} figuras={FIG_SOM} valor={p.som} mudar={(som) => mudarFoco({ som })} volume={p.som === 'nenhum' ? null : p.volSom} porVolume={(volSom) => mudarFoco({ volSom })} />
-    {TEM_VOZ && <Escolha titulo="Voz" itens={GUIAS} figuras={FIG_GUIA} valor={p.guia} mudar={(guia) => { mudarFoco({ guia }); ouvir((s) => s.amostra()); }} volume={p.guia === 'nenhuma' ? null : p.volGuia} porVolume={(volGuia) => mudarFoco({ volGuia })} />}
-    {TEM_VOZ && p.guia !== 'nenhuma' && <Chave nome="Voz só no começo" ajuda="Ensina o ritmo em três respirações e depois silencia" valor={p.soInicio} mudar={(soInicio) => mudarFoco({ soInicio })} />}
     <Chave nome="Vibrar nas viradas" valor={p.vibrar} mudar={(v) => { if (v) vibrar(25); mudarFoco({ vibrar: v }); }} /></div>;
 }
 function Escolha<T extends string>({ titulo, ajuda, itens, figuras, valor, mudar, volume = null, porVolume, nomeVolume }: { titulo: string; ajuda?: string; itens: { id: T; nome: string }[]; figuras: Record<T, NomeIcone>; valor: T; mudar: (v: T) => void; volume?: number | null; porVolume?: (v: number) => void; nomeVolume?: string }) {
@@ -98,18 +98,18 @@ function Escolha<T extends string>({ titulo, ajuda, itens, figuras, valor, mudar
 }
 
 /* ---------- respirar ---------- */
-const PALAVRA = { entra: 'Inspire', mais: 'Mais um pouco', topo: 'Segure', sai: 'Expire', fundo: 'Segure' } as const;
-function Sessao({ p, som, sair, fim }: { p: PrefsFoco; som: { current: SomFoco | null }; sair: () => void; fim: () => void }) {
+const PALAVRA = { entra: 'Inspire', mais: 'Mais um pouco', topo: 'Segure', sai: 'Expire', fundo: 'Fique assim' } as const;
+function Sessao({ p, livro, som, sair, fim }: { p: PrefsFoco; livro: boolean; som: { current: SomFoco | null }; sair: () => void; fim: () => void }) {
   // ritmo e duração valem até o fim da sessão; sons e volumes mudam na hora
   const [{ r, ciclos }] = useState(() => ({ r: ritmoDe(p), ciclos: ciclosDe(p) })), total = voltaDe(r) * ciclos, pref = useRef(p); pref.current = p;
-  const figura = useRef<HTMLDivElement>(null), [x, setX] = useState<Instante | null>(null), [antes, setAntes] = useState(0), [feito, setFeito] = useState(false), [pausado, setPausado] = useState(false), [resta, setResta] = useState(total), [controles, setControles] = useState(true), tempo = useRef({ soma: 0, desde: 0 }), parado = useRef(false), despede = useRef(0);
+  const figura = useRef<HTMLDivElement>(null), [x, setX] = useState<Instante | null>(null), [antes, setAntes] = useState(0), [feito, setFeito] = useState(0), [pausado, setPausado] = useState(false), [resta, setResta] = useState(total), [controles, setControles] = useState(true), tempo = useRef({ soma: 0, desde: 0 }), parado = useRef(false), despede = useRef(0);
   useEffect(() => { const solta = manterAcesa(); return () => { solta(); clearTimeout(despede.current); }; }, []);
   const pausar = (v: boolean) => { if (v === parado.current) return; parado.current = v; const t = tempo.current; if (v) { t.soma += t.desde ? performance.now() - t.desde : 0; t.desde = 0; } else t.desde = performance.now(); som.current?.pausar(v); setPausado(v); };
   useEffect(() => { const f = () => { if (document.hidden) pausar(true); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
   useLayoutEffect(() => {
-    let q = 0, vivo = true, ultimo = '', ultimoS = -1, passoAbre = 0, acabou = 0, pronto = false; const fig = p.estilo === 'vitral' ? moverRosacea(figura.current!) : moverLinha(figura.current!, r), calmo = suave(), voz = () => TEM_VOZ && pref.current.guia !== 'nenhuma'; fig.por(calmo ? 1 : arEm(0, r), 0);
+    let q = 0, vivo = true, ultimo = '', ultimoS = -1, passoAbre = 0, acabou = 0, pronto = false; const fig = p.estilo === 'vitral' ? moverRosacea(figura.current!) : moverLinha(figura.current!, r), calmo = suave(), voz = () => pref.current.guia !== 'nenhuma'; fig.por(calmo ? 1 : arEm(0, r), 0);
     // "Relaxe", "Foque" e um silêncio comprido antes da primeira inspiração
-    let foque = 3.4, abertura = 7.4; const fecha = () => { setFeito(true); som.current?.magia(); if (voz()) setTimeout(() => vivo && som.current?.falar('bem'), 500); som.current?.sumir(7); if (pref.current.vibrar) vibrar(40); despede.current = window.setTimeout(fim, 4200); };
+    let foque = 3.4, abertura = 7.4; const fecha = () => { setFeito(1); const s = som.current, ultima = livro ? 'leitura' : 'calma', bem = voz() ? s?.duracao('bem') ?? 0 : 0, vai = 1.3 + bem; s?.magia(); if (bem) { s!.falar('bem', .5); s!.falar(ultima, vai); setTimeout(() => vivo && setFeito(2), vai * 1000); } s?.sumir(7); if (pref.current.vibrar) vibrar(40); despede.current = window.setTimeout(fim, bem ? Math.max(4200, (vai + s!.duracao(ultima) + .9) * 1000) : 4200); };
     const passo = () => {
       q = requestAnimationFrame(passo); const c = tempo.current; if (!c.desde || !pronto) return; const s = (c.soma + performance.now() - c.desde) / 1000, t = s - abertura;
       if (acabou) { const k = Math.min(1, (s - acabou) / 2.6); if (!calmo) { if (p.estilo === 'vitral') fig.por(.5 - .5 * Math.cos(k * Math.PI), t); else fig.por(arEm(total, r), total); } return; }
@@ -117,14 +117,14 @@ function Sessao({ p, som, sair, fim }: { p: PrefsFoco; som: { current: SomFoco |
       const i = instante(t, r, ciclos); if (i.acabou) { acabou = s; setX(null); fecha(); return; }
       if (calmo) figura.current!.style.opacity = String(.55 + i.ar * .45); else fig.por(i.ar, t);
       const k = `${i.ciclo}${i.fase}`;
-      if (!ultimo.startsWith(k + '/')) { const g = pref.current, f = voz() ? falaDe(i.ciclo, i.fase, g.soInicio) : null; if (g.vibrar) vibrar(i.fase === 'entra' ? 22 : 12); som.current?.respirar(i.fase, i.dura, g.sopro, r.mais > 0); if (ultimo) { som.current?.virada(i.fase, g.toque); fig.virou(); } if (f) setTimeout(() => vivo && som.current?.falar(f), ultimo && g.toque !== 'nenhum' ? 180 : 0); }
+      if (!ultimo.startsWith(k + '/')) { const g = pref.current, falas = voz() ? falasDe(i.ciclo, i.fase, r, ciclos, g.soInicio) : [], folga = ultimo && g.toque !== 'nenhum' ? .18 : 0; if (g.vibrar) vibrar(i.fase === 'entra' ? 22 : 12); som.current?.respirar(i.fase, i.dura, g.sopro, r.mais > 0); if (ultimo) { som.current?.virada(i.fase, g.toque); fig.virou(); } falas.forEach(([f, depois]) => som.current?.falar(f, depois + folga)); }
       if (`${k}/${i.conta}` !== ultimo) { ultimo = `${k}/${i.conta}`; setX(i); } const inteiro = Math.ceil(total - t); if (inteiro !== ultimoS) { ultimoS = inteiro; setResta(inteiro); }
     };
     // espera a voz abrir, mas nunca mais do que dois segundos e meio
-    void Promise.race([som.current?.usar(p) ?? Promise.resolve(), new Promise((ok) => setTimeout(ok, 2500))]).then(() => { if (!vivo) return; const d = (f: 'relaxe' | 'foque') => (voz() ? som.current?.duracao(f) ?? 0 : 0); foque = Math.max(3.4, 1.6 + d('relaxe')); abertura = foque + Math.max(4, d('foque') + 3); pronto = true; if (!parado.current) tempo.current.desde = performance.now(); });
+    void Promise.race([som.current?.usar(p) ?? Promise.resolve(), new Promise((ok) => setTimeout(ok, 2500))]).then(() => { if (!vivo) return; const d = (f: 'relaxe' | 'foque') => (voz() ? som.current?.duracao(f) ?? 0 : 0); foque = Math.max(3.4, 1.4 + d('relaxe')); abertura = foque + Math.max(4, d('foque') + 2.2); pronto = true; if (!parado.current) tempo.current.desde = performance.now(); });
     q = requestAnimationFrame(passo); return () => { vivo = false; cancelAnimationFrame(q); };
   }, []);
-  const segura = x?.fase === 'topo' || x?.fase === 'fundo', frase = feito ? 'Muito bem' : pausado ? 'Em pausa' : x ? PALAVRA[x.fase] : antes ? 'Foque em sua respiração' : 'Relaxe e fique confortável', visivel = (controles || pausado) && !feito;
+  const segura = x?.fase === 'topo' || x?.fase === 'fundo', frase = feito ? (feito < 2 ? 'Muito bem' : livro ? 'Boa leitura' : 'Leve essa calma com você') : pausado ? 'Em pausa' : x ? PALAVRA[x.fase] : antes ? 'Foque em sua respiração' : 'Relaxe e fique confortável', visivel = (controles || pausado) && !feito;
   const conta = <span className="sessao-conta">{x && (segura ? <i className="sessao-barras" role="img" aria-label={String(x.conta)}><u /><u /></i> : x.conta)}</span>;
   return <div className={`sessao de-${p.estilo}${visivel ? ' com-controles' : ''}${x ? '' : feito ? ' no-fim' : ' abrindo'}${segura ? ' segurando' : ''}`} onClick={(e) => { if (!pausado && !(e.target as Element).closest('button, [role=slider], .roda, dialog')) setControles(!controles); }}>
     <header inert={!visivel}><button className="solto" aria-label="Encerrar" onClick={sair}><Icone n="voltar" /></button><time aria-label="Tempo restante">{x ? relogio(resta) : ''}</time><button className="solto" aria-label="Sons" onClick={() => abrirFolha('som-foco')}><Icone n="ajustes" /></button></header>

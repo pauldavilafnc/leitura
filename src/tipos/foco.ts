@@ -1,6 +1,6 @@
 /** O Momento de foco: uma respiração curta antes de abrir o livro. Aqui só as escolhas e as contas, sem tela nem som. */
 export type EstiloFoco = 'vitral' | 'pena';
-export type Guia = 'mulher' | 'homem' | 'nenhuma';
+export type Guia = 'mulher' | 'mulher2' | 'homem' | 'nenhuma';
 export type RitmoFoco = 'calmo' | 'leve' | 'longo' | 'par' | 'suspiro' | 'suave' | 'quadrado' | 'meu';
 export type MusicaFoco = 'nenhuma' | 'vitral' | 'aurora' | 'profundo' | 'sinos' | 'harpa' | 'relaxante' | 'piano';
 export type SomFoco = 'nenhum' | 'chuva' | 'tempestade' | 'mar' | 'riacho' | 'passaros' | 'vento' | 'noite' | 'gotas' | 'lareira';
@@ -9,8 +9,8 @@ export type SomFoco = 'nenhum' | 'chuva' | 'tempestade' | 'mar' | 'riacho' | 'pa
 export type Sopro = 'nenhum' | 'onda' | 'brisa' | 'coral' | 'tigela';
 export type Toque = 'nenhum' | 'tigela' | 'arpejo' | 'cristal' | 'sino' | 'triangulo' | 'caixinha' | 'gota';
 export interface PrefsFoco { estilo: EstiloFoco; minutos: 1 | 3 | 5; /** Quantidade escolhida a dedo; 0 segue os minutos. */ ciclos: number; ritmo: RitmoFoco; /** Os tempos de "Do seu jeito". */ meu: Tempos; guia: Guia; volGuia: number; soInicio: boolean; sopro: Sopro; toque: Toque; /** Vale para o som da respiração e para os toques. */ volToque: number; musica: MusicaFoco; volMusica: number; som: SomFoco; volSom: number; vibrar: boolean }
-export const FOCO_PADRAO: PrefsFoco = { estilo: 'vitral', minutos: 3, ciclos: 0, ritmo: 'calmo', meu: { entra: 4, topo: 0, sai: 6, fundo: 0 }, guia: 'nenhuma', volGuia: 80, soInicio: false, sopro: 'onda', toque: 'tigela', volToque: 60, musica: 'vitral', volMusica: 50, som: 'nenhum', volSom: 50, vibrar: false };
-export const GUIAS: { id: Guia; nome: string }[] = [{ id: 'mulher', nome: 'Feminina' }, { id: 'homem', nome: 'Masculina' }, { id: 'nenhuma', nome: 'Sem voz' }];
+export const FOCO_PADRAO: PrefsFoco = { estilo: 'vitral', minutos: 3, ciclos: 0, ritmo: 'calmo', meu: { entra: 4, topo: 0, sai: 6, fundo: 0 }, guia: 'mulher', volGuia: 80, soInicio: false, sopro: 'onda', toque: 'tigela', volToque: 60, musica: 'vitral', volMusica: 50, som: 'nenhum', volSom: 50, vibrar: false };
+export const GUIAS: { id: Guia; nome: string }[] = [{ id: 'mulher', nome: 'Feminina 1' }, { id: 'mulher2', nome: 'Feminina 2' }, { id: 'homem', nome: 'Masculina' }, { id: 'nenhuma', nome: 'Sem voz' }];
 export const MUSICAS_FOCO: { id: MusicaFoco; nome: string }[] = [{ id: 'nenhuma', nome: 'Nenhuma' }, { id: 'vitral', nome: 'Vitral' }, { id: 'aurora', nome: 'Aurora' }, { id: 'profundo', nome: 'Profundo' }, { id: 'sinos', nome: 'Sinos' }, { id: 'harpa', nome: 'Harpa' }, { id: 'relaxante', nome: 'Kalimba' }, { id: 'piano', nome: 'Piano' }];
 export const SONS_FOCO: { id: SomFoco; nome: string }[] = [{ id: 'nenhum', nome: 'Nenhum' }, { id: 'mar', nome: 'Mar' }, { id: 'chuva', nome: 'Chuva' }, { id: 'tempestade', nome: 'Trovoada' }, { id: 'riacho', nome: 'Riacho' }, { id: 'passaros', nome: 'Pássaros' }, { id: 'vento', nome: 'Vento' }, { id: 'noite', nome: 'Grilos' }, { id: 'gotas', nome: 'Gotas' }, { id: 'lareira', nome: 'Lareira' }];
 export const TOQUES: { id: Toque; nome: string }[] = [{ id: 'nenhum', nome: 'Nenhum' }, { id: 'tigela', nome: 'Tigela' }, { id: 'arpejo', nome: 'Arpejo' }, { id: 'cristal', nome: 'Cristal' }, { id: 'sino', nome: 'Sino' }, { id: 'triangulo', nome: 'Triângulo' }, { id: 'caixinha', nome: 'Caixinha' }, { id: 'gota', nome: 'Gota' }];
@@ -40,13 +40,19 @@ const reta = (x: number, r: Ritmo) => { const c = voltaDe(r), d = ((x % c) + c) 
 /** Sobe e desce em ritmo constante, como o ar, com as dobras bem arredondadas: a média de uma janela de quase um segundo. */
 export function arEm(d: number, r: Ritmo): number { let s = 0; for (let k = -8; k <= 8; k++) s += reta(d + k * .055, r); return s / 17; }
 
-/**
- * Encaixe da voz, hoje sem nenhuma gravação: com a lista vazia, as opções de voz nem aparecem.
- * Para ligar: ponha os arquivos em public/sons/voz/f e /m, com estes nomes e final .webm, e liste aqui os que existem nas duas pastas.
- */
-export type Fala = 'relaxe' | 'foque' | 'inspire' | 'expire' | 'segure1' | 'segure' | 'bem';
-export const FALAS: Fala[] = [], TEM_VOZ = FALAS.length > 0;
-export function falaDe(ciclo: number, fase: Fase, soInicio: boolean): Fala | null { if (soInicio && ciclo > 3) return null; return fase === 'entra' ? 'inspire' : fase === 'mais' ? null : fase === 'sai' ? 'expire' : ciclo === 1 && fase === 'topo' ? 'segure1' : 'segure'; }
+/** As falas gravadas, com os mesmos nomes dos arquivos em public/sons/voz/{f,f2,m}. Todas existem nas três vozes. */
+export const FALAS = ['relaxe', 'foque', 'inspire', 'mais', 'segure1', 'segure', 'expire', 'solte', 'assim', 'ombros', 'mente', 'vez', 'bem', 'leitura', 'calma'] as const;
+export type Fala = (typeof FALAS)[number];
+/** O que a voz diz quando uma fase começa, e quantos segundos depois. Uma palavra por fase; as frases maiores aparecem uma vez só, e apenas onde cabem no tempo de soltar o ar. */
+export function falasDe(ciclo: number, fase: Fase, r: Ritmo, ciclos: number, soInicio: boolean): [Fala, number][] {
+  if (soInicio && ciclo > 3) return [];
+  if (fase !== 'sai') return [[({ entra: 'inspire', mais: 'mais', topo: ciclo === 1 && r.topo > 1 ? 'segure1' : 'segure', fundo: 'assim' } as const)[fase], 0]];
+  if (soInicio || r.sai < 4) return [['expire', 0]];
+  if (ciclos > 3 && ciclo === ciclos - 1) return [['expire', 0], ['vez', r.sai - 1.9]];
+  if (ciclos > 7 && ciclo === Math.round(ciclos * .35)) return [['expire', 0], ['ombros', 2]];
+  if (ciclos > 11 && r.sai > 5 && ciclo === Math.round(ciclos * .65)) return [['mente', 0]];
+  return [[ciclo % 4 ? 'expire' : 'solte', 0]];
+}
 export const MAX_CICLOS = 60;
 const um = <T,>(v: unknown, l: readonly { id: T }[], p: T): T => (l.some((x) => x.id === v) ? (v as T) : p), vol = (v: unknown, p: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : p);
 /** Aceita o que vier de backup, da conta ou de versão antiga e devolve escolhas que existem. */

@@ -300,3 +300,9 @@ O desafio que precisava ser montado (2.14) pedia informação demais. Agora ning
 - Som da respiração (`sopro`): `SomFoco.respirar` leva ruído ou notas até o nível do fim de cada fase, com rampa do tamanho dela. Junto com `toque`, usa `volToque` e passa por um eco gerado na hora.
 - Ritmos em `RITMOS`, mais `meu` (tempos livres em `foco.meu`). O suspiro tem a fase `mais`, a segunda puxada. `ciclos` maior que zero vale no lugar dos minutos.
 - A linha é um canvas: traço chapado, sem sombra, máscara nem brilho. Paul achou a versão anterior com cara de "png falso"; não voltar a halos e degradês com borda na linha.
+
+## 2.31: as vozes voltam, agora do ElevenLabs
+- Três vozes (`f`, `f2`, `m`), 15 falas cada, em `public/sons/voz`. Cortadas e igualadas por `ferramentas/vozes.py`; os originais ficam com Paul. Substitui o que as seções 2.28 a 2.30 dizem sobre voz.
+- O roteiro é `falasDe` em `tipos/foco.ts`. Frases maiores aparecem uma vez só e só onde cabem no tempo de soltar o ar. A unidade confere que nada se atropela.
+- As falas são marcadas no relógio do AudioContext, então param junto com a pausa.
+- Licença: geradas no plano grátis do ElevenLabs, sem uso comercial e com crédito obrigatório no título (por isso "Voz · elevenlabs.io"). Antes de ganhar dinheiro com o aplicativo, gerar de novo em plano pago.

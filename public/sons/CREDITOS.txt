@@ -10,3 +10,5 @@ pagina1 a 3 RPG Audio, de Kenney (kenney.nl)
 chuva e lareira foram sintetizadas para o Ravenhall (ferramentas/ambiente.py).
 mar, riacho, vento, noite, gotas, passaros, tempestade, vitral, sinos, harpa, aurora e profundo também (ferramentas/foco.py).
 
+
+As vozes do Momento de foco (pasta voz) foram geradas no elevenlabs.io e NÃO são de domínio público. Foram feitas no plano gratuito, que exige o crédito e não permite uso comercial: antes de vender o aplicativo ou ganhar dinheiro com ele, gere as falas de novo em um plano pago.
